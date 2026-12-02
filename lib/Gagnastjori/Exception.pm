@@ -10,7 +10,7 @@ use Mojo::Base 'Mojo::Exception';
 
 # HTTP status and API error fields; message() mirrors "error".
 has 'status' => 500;
-has 'error'  => sub ($self) { $self->message; };
+has 'error'  => sub ($self) { return $self->message; };
 
 # provider_status, retry_after, category: answers of an AI provider;
 # permission: the capability a 403 lacks

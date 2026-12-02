@@ -32,7 +32,7 @@ use Gagnastjori::Service::Password;
 use Gagnastjori::Service::Terminal;
 use Gagnastjori::Sessions;
 
-our $VERSION = '0.007';
+our $VERSION = '0.008';
 
 my $MIN_MASTER_KEY_LENGTH = 32;
 
@@ -67,13 +67,13 @@ sub startup ($self) {
     $self->_setup_sessions($config);
 
     my $crypto = Gagnastjori::Service::Crypto->new('master_key' => $self->master_key);
-    $self->helper('crypto' => sub ($c) { $crypto; });
+    $self->helper('crypto' => sub ($c) { return $crypto; });
 
     my $passwords = Gagnastjori::Service::Password->new(%{$config->{'argon2'}});
-    $self->helper('passwords' => sub ($c) { $passwords; });
+    $self->helper('passwords' => sub ($c) { return $passwords; });
 
-    $self->helper('current_user' => sub ($c) { $c->stash('current_user'); });
-    $self->helper('session_id'   => sub ($c) { $c->stash('current_user') && $c->session('session_id'); });
+    $self->helper('current_user' => sub ($c) { return $c->stash('current_user'); });
+    $self->helper('session_id'   => sub ($c) { return $c->stash('current_user') && $c->session('session_id'); });
 
     push @{$self->commands->namespaces}, 'Gagnastjori::Command';
 
@@ -83,19 +83,19 @@ sub startup ($self) {
     $self->_setup_terminals($config->{'terminal'});
 
     my $inspector = Gagnastjori::Service::Inspector->new;
-    $self->helper('inspector' => sub ($c) { $inspector; });
+    $self->helper('inspector' => sub ($c) { return $inspector; });
 
     # AI assistant; "ai": {"enabled": false} switches it off completely
     my $assistant = Gagnastjori::Service::AI->new('options' => $config->{'ai'}, 'log' => $self->log);
-    $self->helper('ai'                 => sub ($c) { $assistant; });
-    $self->helper('ai_enabled'         => sub ($c) { $config->{'ai'}{'enabled'}                   // 1; });
-    $self->helper('server_log_enabled' => sub ($c) { ($config->{'server_log'} // {})->{'enabled'} // 1; });
+    $self->helper('ai'                 => sub ($c) { return $assistant; });
+    $self->helper('ai_enabled'         => sub ($c) { return $config->{'ai'}{'enabled'}                   // 1; });
+    $self->helper('server_log_enabled' => sub ($c) { return ($config->{'server_log'} // {})->{'enabled'} // 1; });
 
     $self->_setup_i18n;
 
     # Per-response nonce for <style> elements created by CodeMirror; exposed to
     # the frontend via <meta name="csp-nonce">.
-    $self->helper('csp_nonce' => sub ($c) { $c->stash->{'gagnastjori.csp_nonce'} //= encode_b64u(random_bytes(18)); });
+    $self->helper('csp_nonce' => sub ($c) { return $c->stash->{'gagnastjori.csp_nonce'} //= encode_b64u(random_bytes(18)); });
     $self->hook('after_dispatch' => \&_security_headers);
 
     $self->_routes;
@@ -176,7 +176,7 @@ sub _session_secrets ($self, $config) {
 # for a throwaway database (tests).
 sub _setup_app_db ($self, $app_db) {
     my $sqlite = Mojo::SQLite->new;
-    $sqlite->on('connection' => sub ($sql, $dbh) { $dbh->do('PRAGMA foreign_keys = ON'); });
+    $sqlite->on('connection' => sub ($sql, $dbh) { $dbh->do('PRAGMA foreign_keys = ON'); return; });
 
     if ($app_db eq ':temp:') {
         $sqlite->from_filename(':temp:');
@@ -429,18 +429,18 @@ sub _setup_permission_helpers ($self) {
 # logged-in user's preference, else the best match for Accept-Language.
 sub _setup_i18n ($self) {
     my $i18n = Gagnastjori::Service::I18N->new('dir' => $self->home->child('po')->to_string);
-    $self->helper('i18n' => sub ($c) { $i18n; });
+    $self->helper('i18n' => sub ($c) { return $i18n; });
     $self->helper(
         'language' => sub ($c) {
             return $c->stash->{'gagnastjori.language'} //= do {
                 my $user_id = $c->session('user_id');
                 my $user    = $c->stash('current_user') // (defined $user_id ? $c->users->find($user_id) : undef);
                 my $stored  = $user ? $user->{'locale'} : undef;
-                $i18n->is_supported($stored) ? $stored : $i18n->negotiate($c->req->headers->accept_language);
+                return $i18n->is_supported($stored) ? $stored : $i18n->negotiate($c->req->headers->accept_language);
             };
         },
     );
-    $self->helper('text_direction' => sub ($c) { $i18n->direction($c->language); });
+    $self->helper('text_direction' => sub ($c) { return $i18n->direction($c->language); });
 
     # Colour theme of the page: "light", "dark" or "auto" (the user's choice
     # is rendered into <html data-theme>, so the page loads without flashing)
@@ -451,7 +451,7 @@ sub _setup_i18n ($self) {
             return $user && $user->{'theme'} ? $user->{'theme'} : 'auto';
         },
     );
-    $self->helper('l' => sub ($c, $msgid) { $i18n->translate($c->language, $msgid); });
+    $self->helper('l' => sub ($c, $msgid) { return $i18n->translate($c->language, $msgid); });
     return;
 }
 
@@ -488,8 +488,8 @@ sub _setup_terminals ($self, $options) {
         'connmgr' => $self->connmgr,
         'log'     => $self->log,
     )->validate;
-    $self->helper('terminals'        => sub ($c) { $terminals; });
-    $self->helper('terminal_enabled' => sub ($c) { $enabled; });
+    $self->helper('terminals'        => sub ($c) { return $terminals; });
+    $self->helper('terminal_enabled' => sub ($c) { return $enabled; });
     $self->hook('after_logout' => sub ($c, $session_id) { $terminals->close_session($session_id); return; });
     return;
 }
@@ -522,7 +522,7 @@ sub _routes ($self) {
 
     $api->get(
         '/health' => sub ($c) {
-            $c->render('json' => {'status' => 'ok', 'version' => $VERSION});
+            return $c->render('json' => {'status' => 'ok', 'version' => $VERSION});
         },
     )->name('health');
 

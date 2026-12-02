@@ -94,7 +94,7 @@ sub open_terminal ($self, %args) {
     my $key = refaddr $process;
     $self->{'terminals'}{$key} = $process;
     weaken(my $weak = $self);
-    $process->on('exit' => sub ($process, $info) { delete $weak->{'terminals'}{$key} if $weak; });
+    $process->on('exit' => sub ($process, $info) { delete $weak->{'terminals'}{$key} if $weak; return; });
     $self->_start_sweeper;
     $self->log->info("Terminal for server $server->{'id'} (database \"$dbname\") started, pid " . $process->pid) if $self->log;
     return $process;
@@ -270,7 +270,7 @@ sub _prepare_files ($self, $dir, $server, $password, $user_id) {
     if (defined $password && length $password) {
         my $user = $server->{'username'} // '';
         my $line = sub ($host_name) {
-            join(':', map { _pgpass_quote($_) } $host_name, $server->{'port'} // 5432, '*', $user, $password) . "\n";
+            return join(':', map { _pgpass_quote($_) } $host_name, $server->{'port'} // 5432, '*', $user, $password) . "\n";
         };
         my $pass  = $dir->child('pgpass');
         my $lines = $line->($host) . ($host =~ m{\A/}x ? $line->('localhost') : '');
@@ -312,6 +312,7 @@ sub _start_sweeper ($self) {
             return unless $weak;
             $weak->sweep;
             $loop->remove(delete $weak->{'sweeper'}) unless %{$weak->{'terminals'} // {}};
+            return;
         },
     );
     return;
