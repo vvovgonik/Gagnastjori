@@ -31,6 +31,8 @@ $target->db->query($_) for split m/;\n/x, <<~'SQL';
   CREATE TABLE shop.item (order_id bigint, pos int, sku text, PRIMARY KEY (order_id, pos), FOREIGN KEY (order_id) REFERENCES shop.orders);
   CREATE TABLE shop.profile (customer int PRIMARY KEY REFERENCES shop.customer, bio text);
   CREATE TABLE shop.note (order_id bigint, pos int, txt text, FOREIGN KEY (order_id, pos) REFERENCES shop.item ON UPDATE SET NULL);
+  CREATE TABLE shop.tag (id serial PRIMARY KEY, name text NOT NULL);
+  CREATE TABLE shop.customer_tag (customer int REFERENCES shop.customer, tag int REFERENCES shop.tag, PRIMARY KEY (customer, tag));
   CREATE TABLE shop.events (id int, at date) PARTITION BY RANGE (at);
   CREATE TABLE shop.events_2026 PARTITION OF shop.events FOR VALUES FROM ('2026-01-01') TO ('2027-01-01');
   CREATE VIEW shop.v AS SELECT 1 AS x;
@@ -86,7 +88,7 @@ subtest 'schema' => sub {
     $alice->get_ok("$erd?schema=shop")->status_is(200)->json_is('/truncated' => 0)->json_is('/max_tables' => 300);
     my $tables = tables($alice);
     is_deeply [sort keys %{$tables}],
-        [qw(ref.country shop.customer shop.events shop.item shop.note shop.orders shop.profile)],
+        [qw(ref.country shop.customer shop.customer_tag shop.events shop.item shop.note shop.orders shop.profile shop.tag)],
         'tables of the schema plus referenced ones; no partitions or views';
     is $tables->{'ref.country'}{'external'}, 1,                   'referenced table of another schema';
     is $tables->{'shop.orders'}{'external'}, 0,                   'own table';
@@ -102,12 +104,13 @@ subtest 'schema' => sub {
         [['order_id', 1, 1], ['pos', 1, 0], ['sku', 0, 0]], 'composite primary key, key column that is also a foreign key';
 
     my $fks = fks($alice);
-    is scalar(keys %{$fks}), 6, 'foreign keys';
+    is scalar(keys %{$fks}), 8, 'foreign keys';
     is_deeply $fks->{'note_order_id_pos_fkey'},
         {
         'name'          => 'note_order_id_pos_fkey', 'schema' => 'shop', 'table' => 'note', 'columns' => [qw(order_id pos)],
         'target_schema' => 'shop',     'target_table' => 'item',      'target_columns' => [qw(order_id pos)],
         'on_update'     => 'SET NULL', 'on_delete'    => 'NO ACTION', 'one_to_one'     => 0, 'optional' => 1,
+        'many_to_many'  => 0,
         },
         'composite foreign key';
     is $fks->{'customer_country_fkey'}{'target_schema'}, 'ref',      'across schemas';
@@ -115,6 +118,12 @@ subtest 'schema' => sub {
     is $fks->{'profile_customer_fkey'}{'one_to_one'},    1,          'unique key column: 1:1';
     is $fks->{'orders_customer_fkey'}{'optional'},       0,          'NOT NULL: required';
     is $fks->{'orders_customer_fkey'}{'on_delete'},      'CASCADE',  'ON DELETE';
+
+    is $tables->{'shop.customer_tag'}{'junction'}, 1, 'primary key of two foreign keys: junction table';
+    is $tables->{'shop.item'}{'junction'},         0, 'primary key with one foreign key: no junction table';
+    is $tables->{'shop.profile'}{'junction'},      0, 'primary key that is one foreign key: no junction table';
+    is_deeply [map { $fks->{$_}{'many_to_many'} } qw(customer_tag_customer_fkey customer_tag_tag_fkey orders_customer_fkey)],
+        [1, 1, 0], 'the keys of the junction table are n:m';
 };
 
 subtest 'around a table' => sub {
@@ -207,7 +216,7 @@ subtest 'DDL script' => sub {
     $target->db->query('CREATE INDEX extra_net_idx ON shop.extra (net DESC)');
     $target->db->query(q{COMMENT ON COLUMN shop.extra.code IS 'it''s the code'});
 
-    $alice->get_ok("$erd/script?schema=shop")->status_is(200)->json_is('/truncated' => 0)->json_is('/tables' => 7);
+    $alice->get_ok("$erd/script?schema=shop")->status_is(200)->json_is('/truncated' => 0)->json_is('/tables' => 9);
     my $sql   = $alice->tx->res->json('/sql');
     my %lines = map { $_ => 1 } split m/\n/x, $sql;
     my $has   = sub ($text) {

@@ -44,7 +44,7 @@ msgstr "Verwaltung"
 
 #: public/js/admin.js:96 public/js/admin.js:508 public/js/admin.js:715
 #: public/js/ai.js:230 public/js/connections.js:290 public/js/databases.js:160
-#: public/js/ddl.js:364 public/js/functions.js:187 public/js/objects.js:627
+#: public/js/ddl.js:364 public/js/functions.js:187 public/js/objects.js:630
 #: public/js/roles.js:174 public/js/rowedit.js:219 public/js/sequences.js:147
 #: public/js/structure.js:159 public/js/tables.js:311 public/js/triggers.js:139
 #: public/js/types.js:301 public/js/views.js:166
@@ -60,8 +60,8 @@ msgstr "Bitte Eingaben prüfen."
 #: public/js/ai-explain.js:66 public/js/ai-fix.js:36
 #: public/js/ai-optimize.js:84 public/js/ai-sql-panel.js:77 public/js/ai.js:64
 #: public/js/ai.js:228 public/js/connections.js:289 public/js/ddl.js:362
-#: public/js/ddl.js:474 public/js/dialog.js:132 public/js/erd.js:1071
-#: public/js/erd.js:1220 public/js/erd.js:1298
+#: public/js/ddl.js:474 public/js/dialog.js:132 public/js/erd.js:1154
+#: public/js/erd.js:1303 public/js/erd.js:1381
 #: public/js/maintenance-progress.js:111 public/js/monitor.js:352
 msgid "Cancel"
 msgstr "Abbrechen"
@@ -71,7 +71,7 @@ msgstr "Abbrechen"
 msgid "Error: {message}"
 msgstr "Fehler: {message}"
 
-#: public/js/admin.js:180 public/js/erd.js:152 public/js/grid.js:108
+#: public/js/admin.js:180 public/js/erd.js:165 public/js/grid.js:108
 #: public/js/log-viewer.js:79 public/js/maintenance-status.js:103
 #: public/js/monitor.js:96
 msgid "⟳ Refresh"
@@ -99,11 +99,11 @@ msgid "Groups …"
 msgstr "Gruppen …"
 
 #: public/js/admin.js:201 public/js/admin.js:311 public/js/connections.js:97
-#: public/js/erd.js:742 public/js/index-overview.js:85 public/js/objects.js:207
-#: public/js/objects.js:265 public/js/objects.js:316 public/js/objects.js:433
-#: public/js/objects.js:442 public/js/objects.js:479 public/js/objects.js:488
-#: public/js/objects.js:501 public/js/objects.js:521 public/js/objects.js:550
-#: public/js/objects.js:750 public/js/objects.js:800
+#: public/js/erd.js:825 public/js/index-overview.js:85 public/js/objects.js:210
+#: public/js/objects.js:268 public/js/objects.js:319 public/js/objects.js:436
+#: public/js/objects.js:445 public/js/objects.js:482 public/js/objects.js:491
+#: public/js/objects.js:504 public/js/objects.js:524 public/js/objects.js:553
+#: public/js/objects.js:753 public/js/objects.js:803
 msgid "Delete …"
 msgstr "Löschen …"
 
@@ -212,7 +212,7 @@ msgstr "Mitglieder"
 #: public/js/admin.js:317 public/js/admin.js:327 public/js/admin.js:406
 #: public/js/admin.js:425 public/js/admin.js:652 public/js/connections.js:189
 #: public/js/databases.js:45 public/js/databases.js:107
-#: public/js/functions.js:133 public/js/objects.js:589 public/js/objects.js:613
+#: public/js/functions.js:133 public/js/objects.js:592 public/js/objects.js:616
 #: public/js/roles.js:85 public/js/roles.js:135 public/js/sequences.js:69
 #: public/js/sequences.js:105 public/js/structure.js:67
 #: public/js/structure.js:100 public/js/structure.js:248
@@ -311,7 +311,7 @@ msgstr "+ Neues Login"
 
 #: public/js/admin.js:468 public/js/ai-explain.js:153 public/js/ai-fix.js:177
 #: public/js/ai-sql-panel.js:163 public/js/ai-sql-panel.js:164
-#: public/js/dialog.js:36 public/js/editor.js:665 public/js/erd.js:1103
+#: public/js/dialog.js:36 public/js/editor.js:665 public/js/erd.js:1186
 #: public/js/index-overview.js:143 public/js/maintenance.js:247
 #: public/js/rewrite.js:208 public/js/toast.js:38 public/js/wraparound.js:399
 msgid "Close"
@@ -361,7 +361,7 @@ msgstr "Suche"
 msgid "Search action, target, user"
 msgstr "Aktion, Ziel, Benutzer suchen"
 
-#: public/js/admin.js:536 public/js/erd.js:887
+#: public/js/admin.js:536 public/js/erd.js:970
 msgid "From"
 msgstr "Von"
 
@@ -528,7 +528,7 @@ msgstr "Abgebrochen."
 
 #: public/js/ai-explain.js:130 public/js/ai-fix.js:86
 #: public/js/ai-optimize.js:160 public/js/ai-sql-panel.js:308
-#: public/js/erd.js:1067
+#: public/js/erd.js:1150
 msgid "The assistant is thinking …"
 msgstr "Der Assistent denkt nach …"
 
@@ -706,7 +706,7 @@ msgstr "Der Index-Dialog kann das nicht abbilden ({what}); bitte stattdessen kop
 msgid "The table is not among the tables of the statement; copy it instead."
 msgstr "Die Tabelle gehört nicht zu den Tabellen der Anweisung; bitte stattdessen kopieren."
 
-#: public/js/ai-optimize.js:255 public/js/objects.js:533
+#: public/js/ai-optimize.js:255 public/js/objects.js:536
 msgid "Create index …"
 msgstr "Index anlegen …"
 
@@ -780,19 +780,19 @@ msgstr "Einstellungen"
 msgid "Settings of the AI assistant"
 msgstr "Einstellungen des KI-Assistenten"
 
-#: public/js/ai-sql-panel.js:256 public/js/erd.js:961
-#: public/js/maintenance-status.js:303 public/js/objects.js:448
+#: public/js/ai-sql-panel.js:256 public/js/erd.js:1044
+#: public/js/maintenance-status.js:303 public/js/objects.js:451
 #: public/js/rewrite.js:195 public/js/structure.js:185
 #: public/js/wraparound.js:366
 msgid "Table {name}"
 msgstr "Tabelle {name}"
 
-#: public/js/ai-sql-panel.js:257 public/js/erd.js:1053 public/js/objects.js:803
-#: public/js/objects.js:804
+#: public/js/ai-sql-panel.js:257 public/js/erd.js:1136 public/js/objects.js:806
+#: public/js/objects.js:807
 msgid "Schema {name}"
 msgstr "Schema {name}"
 
-#: public/js/ai-sql-panel.js:258 public/js/erd.js:1054
+#: public/js/ai-sql-panel.js:258 public/js/erd.js:1137
 msgid "Whole database"
 msgstr "Ganze Datenbank"
 
@@ -1120,7 +1120,7 @@ msgid "Add server"
 msgstr "Server hinzufügen"
 
 #: public/js/connections.js:69 public/js/connections.js:95
-#: public/js/index-overview.js:143 public/js/objects.js:144
+#: public/js/index-overview.js:143 public/js/objects.js:147
 #: public/js/views.js:187 public/js/wraparound.js:399
 msgid "Refresh"
 msgstr "Aktualisieren"
@@ -1133,7 +1133,7 @@ msgstr "Serverliste aktualisieren"
 msgid "Monitoring"
 msgstr "Monitoring"
 
-#: public/js/connections.js:84 public/js/objects.js:134
+#: public/js/connections.js:84 public/js/objects.js:137
 msgid "PSQL terminal"
 msgstr "PSQL-Terminal"
 
@@ -1145,11 +1145,11 @@ msgstr "Server-Log"
 msgid "Create database …"
 msgstr "Datenbank anlegen …"
 
-#: public/js/connections.js:93 public/js/objects.js:189
+#: public/js/connections.js:93 public/js/objects.js:192
 msgid "Create login role …"
 msgstr "Login-Rolle anlegen …"
 
-#: public/js/connections.js:94 public/js/objects.js:190
+#: public/js/connections.js:94 public/js/objects.js:193
 msgid "Create group role …"
 msgstr "Gruppenrolle anlegen …"
 
@@ -1224,13 +1224,13 @@ msgstr "(Standard)"
 msgid "(default: {value})"
 msgstr "(Standard: {value})"
 
-#: public/js/databases.js:46 public/js/objects.js:595 public/js/sequences.js:80
+#: public/js/databases.js:46 public/js/objects.js:598 public/js/sequences.js:80
 #: public/js/tables.js:151 public/js/types.js:140 public/js/views.js:59
 msgid "(current user)"
 msgstr "(aktueller Benutzer)"
 
 #: public/js/databases.js:46 public/js/databases.js:110
-#: public/js/functions.js:137 public/js/objects.js:592 public/js/objects.js:616
+#: public/js/functions.js:137 public/js/objects.js:595 public/js/objects.js:619
 #: public/js/sequences.js:80 public/js/sequences.js:122 public/js/tables.js:151
 #: public/js/tables.js:287 public/js/types.js:140 public/js/types.js:272
 #: public/js/views.js:59 public/js/views.js:126 public/js/wraparound.js:208
@@ -1285,7 +1285,7 @@ msgstr "unbegrenzt"
 
 #: public/js/databases.js:76 public/js/databases.js:131
 #: public/js/extensions.js:112 public/js/extensions.js:161
-#: public/js/functions.js:162 public/js/objects.js:597 public/js/objects.js:617
+#: public/js/functions.js:162 public/js/objects.js:600 public/js/objects.js:620
 #: public/js/roles.js:90 public/js/roles.js:142 public/js/sequences.js:81
 #: public/js/sequences.js:124 public/js/structure.js:79
 #: public/js/structure.js:112 public/js/structure.js:259
@@ -1335,7 +1335,7 @@ msgid "Rename database “{name}”"
 msgstr "Datenbank „{name}“ umbenennen"
 
 #: public/js/databases.js:160 public/js/functions.js:187
-#: public/js/objects.js:627 public/js/roles.js:174 public/js/sequences.js:147
+#: public/js/objects.js:630 public/js/roles.js:174 public/js/sequences.js:147
 #: public/js/structure.js:159 public/js/tables.js:311 public/js/triggers.js:139
 #: public/js/types.js:301 public/js/types.js:375 public/js/types.js:413
 #: public/js/types.js:466 public/js/views.js:166
@@ -1368,11 +1368,11 @@ msgstr "Andere Verbindungen vorher beenden (WITH FORCE)"
 msgid "Database “{name}” deleted"
 msgstr "Datenbank „{name}“ gelöscht"
 
-#: public/js/ddl.js:135 public/js/erd.js:1300
+#: public/js/ddl.js:135 public/js/erd.js:1383
 msgid "Open in query tool"
 msgstr "Im Query Tool öffnen"
 
-#: public/js/ddl.js:142 public/js/erd.js:164
+#: public/js/ddl.js:142 public/js/erd.js:177
 msgid "SQL"
 msgstr "SQL"
 
@@ -1455,7 +1455,7 @@ msgstr "Ausführen (Strg+Enter / F5); bei Auswahl nur die Auswahl"
 msgid "▶ Run"
 msgstr "▶ Ausführen"
 
-#: public/js/editor.js:134 public/js/objects.js:738 public/js/objects.js:740
+#: public/js/editor.js:134 public/js/objects.js:741 public/js/objects.js:743
 msgid "Database {name}"
 msgstr "Datenbank {name}"
 
@@ -1619,7 +1619,7 @@ msgstr "Keine Zeilen"
 msgid "Error"
 msgstr "Fehler"
 
-#: public/js/editor.js:594 public/js/erd.js:1228
+#: public/js/editor.js:594 public/js/erd.js:1311
 msgid "Statement {number}"
 msgstr "Anweisung {number}"
 
@@ -1659,502 +1659,530 @@ msgstr "KI"
 msgid "Generated by the AI assistant"
 msgstr "Vom KI-Assistenten erzeugt"
 
-#: public/js/erd.js:96 public/js/erd.js:98
+#: public/js/erd.js:109 public/js/erd.js:111
 msgid "ERD – {name}"
 msgstr "ERD – {name}"
 
-#: public/js/erd.js:135 public/js/erd.js:136
+#: public/js/erd.js:148 public/js/erd.js:149
 msgid "Find table"
 msgstr "Tabelle suchen"
 
-#: public/js/erd.js:145
+#: public/js/erd.js:158
 msgid "Edit the selected table"
 msgstr "Gewählte Tabelle bearbeiten"
 
-#: public/js/erd.js:146
+#: public/js/erd.js:159
 msgid "Copy the selected table"
 msgstr "Gewählte Tabelle kopieren"
 
-#: public/js/erd.js:147
+#: public/js/erd.js:160
 msgid "Delete the selected tables"
 msgstr "Gewählte Tabellen löschen"
 
-#: public/js/erd.js:152
+#: public/js/erd.js:165
 msgid "Reload the diagram"
 msgstr "Diagramm neu laden"
 
-#: public/js/erd.js:153
+#: public/js/erd.js:166
 msgid "Arrange the tables automatically (forgets the saved positions)"
 msgstr "Tabellen automatisch anordnen (verwirft die gespeicherten Positionen)"
 
-#: public/js/erd.js:153 public/js/erd.js:828
+#: public/js/erd.js:166 public/js/erd.js:911
 msgid "Auto layout"
 msgstr "Automatisch anordnen"
 
-#: public/js/erd.js:154
+#: public/js/erd.js:167
 msgid "Zoom out"
 msgstr "Verkleinern"
 
-#: public/js/erd.js:156
+#: public/js/erd.js:169
 msgid "Zoom in"
 msgstr "Vergrößern"
 
-#: public/js/erd.js:157 public/js/erd.js:827
+#: public/js/erd.js:170 public/js/erd.js:910
 msgid "Fit"
 msgstr "Einpassen"
 
-#: public/js/erd.js:157
+#: public/js/erd.js:170
 msgid "Fit the diagram into the view"
 msgstr "Diagramm in die Ansicht einpassen"
 
-#: public/js/erd.js:159 public/js/erd.js:1254 public/js/objects.js:64
+#: public/js/erd.js:172 public/js/erd.js:1337 public/js/objects.js:67
 msgid "Tables"
 msgstr "Tabellen"
 
-#: public/js/erd.js:162
+#: public/js/erd.js:175
 msgid "Download as SVG"
 msgstr "Als SVG herunterladen"
 
-#: public/js/erd.js:162
+#: public/js/erd.js:175
 msgid "SVG"
 msgstr "SVG"
 
-#: public/js/erd.js:163
+#: public/js/erd.js:176
 msgid "Download as PNG"
 msgstr "Als PNG herunterladen"
 
-#: public/js/erd.js:163
+#: public/js/erd.js:176
 msgid "PNG"
 msgstr "PNG"
 
-#: public/js/erd.js:164
+#: public/js/erd.js:177
 msgid "Create the SQL script of the diagram or of the selected tables"
 msgstr "SQL-Skript des Diagramms oder der gewählten Tabellen erzeugen"
 
-#: public/js/erd.js:166
+#: public/js/erd.js:179
 msgid "Relations"
 msgstr "Beziehungen"
 
-#: public/js/erd.js:166
+#: public/js/erd.js:179
 msgid "Suggest missing foreign keys of the selected tables (else of the diagram) with the AI assistant"
 msgstr "Fehlende Fremdschlüssel der gewählten Tabellen (sonst des Diagramms) mit dem KI-Assistenten vorschlagen"
 
-#: public/js/erd.js:178
+#: public/js/erd.js:191
 msgid "Entity-relationship diagram"
 msgstr "Entity-Relationship-Diagramm"
 
-#: public/js/erd.js:183
+#: public/js/erd.js:196
 msgid "No tables."
 msgstr "Keine Tabellen."
 
-#: public/js/erd.js:186 public/js/erd.js:1101
+#: public/js/erd.js:199 public/js/erd.js:1184
 msgid "Suggested foreign keys"
 msgstr "Vorgeschlagene Fremdschlüssel"
 
-#: public/js/erd.js:284 public/js/erd.js:961 public/js/erd.js:1051
-#: public/js/maintenance-status.js:303 public/js/objects.js:639
+#: public/js/erd.js:264
+msgid "Legend"
+msgstr "Legende"
+
+#: public/js/erd.js:359 public/js/erd.js:1044 public/js/erd.js:1134
+#: public/js/maintenance-status.js:303 public/js/objects.js:642
 msgid "{n} table"
 msgid_plural "{n} tables"
 msgstr[0] "{n} Tabelle"
 msgstr[1] "{n} Tabellen"
 
-#: public/js/erd.js:285
+#: public/js/erd.js:360
 msgid "{n} foreign key"
 msgid_plural "{n} foreign keys"
 msgstr[0] "{n} Fremdschlüssel"
 msgstr[1] "{n} Fremdschlüssel"
 
-#: public/js/erd.js:287
+#: public/js/erd.js:362
 msgid "only the first {n} tables"
 msgstr "nur die ersten {n} Tabellen"
 
-#: public/js/erd.js:324
+#: public/js/erd.js:400
 msgid "{name} (other schema)"
 msgstr "{name} (anderes Schema)"
 
-#: public/js/erd.js:329 public/js/objects.js:82
+#: public/js/erd.js:405 public/js/objects.js:85
 msgid "Partitioned table"
 msgstr "Partitionierte Tabelle"
 
-#: public/js/erd.js:330
+#: public/js/erd.js:406
 msgid "Table of another schema (referenced)"
 msgstr "Tabelle eines anderen Schemas (referenziert)"
 
-#: public/js/erd.js:344
+#: public/js/erd.js:407
+msgid "Junction table of a many-to-many relationship"
+msgstr "Zwischentabelle einer Viele-zu-viele-Beziehung"
+
+#: public/js/erd.js:421
 msgid "Hide the column details of this table"
 msgstr "Spaltendetails dieser Tabelle ausblenden"
 
-#: public/js/erd.js:344
+#: public/js/erd.js:421
 msgid "Show the column details of this table"
 msgstr "Spaltendetails dieser Tabelle einblenden"
 
-#: public/js/erd.js:347
+#: public/js/erd.js:424
 msgid "Edit table …"
 msgstr "Tabelle bearbeiten …"
 
-#: public/js/erd.js:381
+#: public/js/erd.js:462
 msgid "Drag onto a column of another table to add a foreign key"
 msgstr "Auf eine Spalte einer anderen Tabelle ziehen, um einen Fremdschlüssel anzulegen"
 
-#: public/js/erd.js:389
+#: public/js/erd.js:470
 msgid "(no columns)"
 msgstr "(keine Spalten)"
 
-#: public/js/erd.js:471
+#: public/js/erd.js:554
 msgid "Hide the column details of all tables"
 msgstr "Spaltendetails aller Tabellen ausblenden"
 
-#: public/js/erd.js:471
+#: public/js/erd.js:554
 msgid "Show the column details of all tables"
 msgstr "Spaltendetails aller Tabellen einblenden"
 
-#: public/js/erd.js:729
+#: public/js/erd.js:812
 msgid "Show data"
 msgstr "Daten anzeigen"
 
-#: public/js/erd.js:730
+#: public/js/erd.js:813
 msgid "ERD around this table"
 msgstr "ERD um diese Tabelle"
 
-#: public/js/erd.js:731
+#: public/js/erd.js:814
 msgid "Center"
 msgstr "Zentrieren"
 
-#: public/js/erd.js:735 public/js/objects.js:529
+#: public/js/erd.js:818 public/js/objects.js:532
 msgid "Add column …"
 msgstr "Spalte hinzufügen …"
 
-#: public/js/erd.js:736 public/js/objects.js:530
+#: public/js/erd.js:819 public/js/objects.js:533
 msgid "Add constraint …"
 msgstr "Constraint hinzufügen …"
 
-#: public/js/erd.js:738 public/js/objects.js:198 public/js/objects.js:263
-#: public/js/objects.js:312 public/js/objects.js:335 public/js/objects.js:430
-#: public/js/objects.js:439 public/js/objects.js:477 public/js/objects.js:486
-#: public/js/objects.js:496 public/js/objects.js:511 public/js/objects.js:546
-#: public/js/objects.js:745 public/js/objects.js:798
+#: public/js/erd.js:821 public/js/objects.js:201 public/js/objects.js:266
+#: public/js/objects.js:315 public/js/objects.js:338 public/js/objects.js:433
+#: public/js/objects.js:442 public/js/objects.js:480 public/js/objects.js:489
+#: public/js/objects.js:499 public/js/objects.js:514 public/js/objects.js:549
+#: public/js/objects.js:748 public/js/objects.js:801
 msgid "Properties …"
 msgstr "Eigenschaften …"
 
-#: public/js/erd.js:739 public/js/objects.js:199 public/js/objects.js:264
-#: public/js/objects.js:315 public/js/objects.js:431 public/js/objects.js:440
-#: public/js/objects.js:478 public/js/objects.js:512 public/js/objects.js:547
-#: public/js/objects.js:749 public/js/objects.js:799
+#: public/js/erd.js:822 public/js/objects.js:202 public/js/objects.js:267
+#: public/js/objects.js:318 public/js/objects.js:434 public/js/objects.js:443
+#: public/js/objects.js:481 public/js/objects.js:515 public/js/objects.js:550
+#: public/js/objects.js:752 public/js/objects.js:802
 msgid "Rename …"
 msgstr "Umbenennen …"
 
-#: public/js/erd.js:740
+#: public/js/erd.js:823
 msgid "Copy …"
 msgstr "Kopieren …"
 
-#: public/js/erd.js:742
+#: public/js/erd.js:825
 msgid "Delete table …"
 msgid_plural "Delete {n} tables …"
 msgstr[0] "Tabelle löschen …"
 msgstr[1] "{n} Tabellen löschen …"
 
-#: public/js/erd.js:752
+#: public/js/erd.js:835
 msgid "Hide column details"
 msgstr "Spaltendetails ausblenden"
 
-#: public/js/erd.js:752
+#: public/js/erd.js:835
 msgid "Show column details"
 msgstr "Spaltendetails einblenden"
 
-#: public/js/erd.js:770
+#: public/js/erd.js:853
 msgid "Column “{name}” …"
 msgstr "Spalte „{name}“ …"
 
-#: public/js/erd.js:771
+#: public/js/erd.js:854
 msgid "Rename column …"
 msgstr "Spalte umbenennen …"
 
-#: public/js/erd.js:773
+#: public/js/erd.js:856
 msgid "Foreign key from “{name}” …"
 msgstr "Fremdschlüssel von „{name}“ …"
 
-#: public/js/erd.js:776
+#: public/js/erd.js:859
 msgid "Delete column …"
 msgstr "Spalte löschen …"
 
-#: public/js/erd.js:797
+#: public/js/erd.js:880
 msgid "Foreign key “{name}” …"
 msgstr "Fremdschlüssel „{name}“ …"
 
-#: public/js/erd.js:798
+#: public/js/erd.js:881
 msgid "Delete foreign key …"
 msgstr "Fremdschlüssel löschen …"
 
-#: public/js/erd.js:802 public/js/erd.js:803
+#: public/js/erd.js:885 public/js/erd.js:886
 msgid "Center “{name}”"
 msgstr "„{name}“ zentrieren"
 
-#: public/js/erd.js:816
+#: public/js/erd.js:899
 msgid "Create table here …"
 msgstr "Tabelle hier anlegen …"
 
-#: public/js/erd.js:829
+#: public/js/erd.js:912
 msgid "SQL script …"
 msgstr "SQL-Skript …"
 
-#: public/js/erd.js:888
+#: public/js/erd.js:971
 msgid "To"
 msgstr "Nach"
 
-#: public/js/erd.js:891 public/js/erd.js:893 public/js/extensions.js:99
+#: public/js/erd.js:974 public/js/erd.js:976 public/js/extensions.js:99
 #: public/js/functions.js:60 public/js/functions.js:101 public/js/roles.js:151
 #: public/js/triggers.js:48 public/js/triggers.js:131 public/js/views.js:142
 msgid "Note"
 msgstr "Hinweis"
 
-#: public/js/erd.js:891
+#: public/js/erd.js:974
 msgid "The types differ ({source} → {target})."
 msgstr "Die Typen unterscheiden sich ({source} → {target})."
 
-#: public/js/erd.js:893
+#: public/js/erd.js:976
 msgid "The referenced column needs a primary key or UNIQUE constraint."
 msgstr "Die referenzierte Spalte braucht einen Primärschlüssel oder UNIQUE-Constraint."
 
-#: public/js/erd.js:994
+#: public/js/erd.js:1077
 msgid "{n} read-only table of the selection stays."
 msgid_plural "{n} read-only tables of the selection stay."
 msgstr[0] "{n} schreibgeschützte Tabelle der Auswahl bleibt erhalten."
 msgstr[1] "{n} schreibgeschützte Tabellen der Auswahl bleiben erhalten."
 
-#: public/js/erd.js:999
+#: public/js/erd.js:1082
 msgid "{n} link of the diagram is affected:"
 msgid_plural "{n} links of the diagram are affected:"
 msgstr[0] "{n} Verknüpfung des Diagramms ist betroffen:"
 msgstr[1] "{n} Verknüpfungen des Diagramms sind betroffen:"
 
-#: public/js/erd.js:1001
+#: public/js/erd.js:1084
 msgid "{n} between the deleted tables"
 msgid_plural "{n} between the deleted tables"
 msgstr[0] "{n} zwischen den gelöschten Tabellen"
 msgstr[1] "{n} zwischen den gelöschten Tabellen"
 
-#: public/js/erd.js:1002
+#: public/js/erd.js:1085
 msgid "{n} from them to remaining tables"
 msgid_plural "{n} from them to remaining tables"
 msgstr[0] "{n} von ihnen zu verbleibenden Tabellen"
 msgstr[1] "{n} von ihnen zu verbleibenden Tabellen"
 
-#: public/js/erd.js:1003
+#: public/js/erd.js:1086
 msgid "{n} from remaining tables to them"
 msgid_plural "{n} from remaining tables to them"
 msgstr[0] "{n} von verbleibenden Tabellen zu ihnen"
 msgstr[1] "{n} von verbleibenden Tabellen zu ihnen"
 
-#: public/js/erd.js:1010
+#: public/js/erd.js:1093
 msgid "No link of the diagram is affected."
 msgstr "Keine Verknüpfung des Diagramms ist betroffen."
 
-#: public/js/erd.js:1023
+#: public/js/erd.js:1106
 msgid "{n} foreign key of a remaining table references them: without CASCADE the tables cannot be deleted, with CASCADE it is dropped."
 msgid_plural "{n} foreign keys of remaining tables reference them: without CASCADE the tables cannot be deleted, with CASCADE they are dropped."
 msgstr[0] "{n} Fremdschlüssel einer verbleibenden Tabelle verweist auf sie: ohne CASCADE können die Tabellen nicht gelöscht werden, mit CASCADE wird er entfernt."
 msgstr[1] "{n} Fremdschlüssel verbleibender Tabellen verweisen auf sie: ohne CASCADE können die Tabellen nicht gelöscht werden, mit CASCADE werden sie entfernt."
 
-#: public/js/erd.js:1028
+#: public/js/erd.js:1111
 msgid "{n} further foreign key of a table outside the diagram (dropped with CASCADE)."
 msgid_plural "{n} further foreign keys of tables outside the diagram (dropped with CASCADE)."
 msgstr[0] "{n} weiterer Fremdschlüssel einer Tabelle außerhalb des Diagramms (mit CASCADE entfernt)."
 msgstr[1] "{n} weitere Fremdschlüssel von Tabellen außerhalb des Diagramms (mit CASCADE entfernt)."
 
-#: public/js/erd.js:1029
+#: public/js/erd.js:1112
 msgid "Dependent views (dropped with CASCADE): {views}"
 msgstr "Abhängige Sichten (mit CASCADE gelöscht): {views}"
 
-#: public/js/erd.js:1048
+#: public/js/erd.js:1131
 msgid "{n} selected table"
 msgid_plural "{n} selected tables"
 msgstr[0] "{n} gewählte Tabelle"
 msgstr[1] "{n} gewählte Tabellen"
 
-#: public/js/erd.js:1123
+#: public/js/erd.js:1206
 msgid "Create selected …"
 msgstr "Gewählte anlegen …"
 
-#: public/js/erd.js:1145
+#: public/js/erd.js:1228
 msgid "{n} existing row would violate it – created as NOT VALID."
 msgid_plural "{n} existing rows would violate it – created as NOT VALID."
 msgstr[0] "{n} vorhandene Zeile würde ihn verletzen – wird als NOT VALID angelegt."
 msgstr[1] "{n} vorhandene Zeilen würden ihn verletzen – wird als NOT VALID angelegt."
 
-#: public/js/erd.js:1152
+#: public/js/erd.js:1235
 msgid "Existing rows not checked: {message}"
 msgstr "Vorhandene Zeilen nicht geprüft: {message}"
 
-#: public/js/erd.js:1161
+#: public/js/erd.js:1244
 msgid "Rejected: {reason}"
 msgstr "Verworfen: {reason}"
 
-#: public/js/erd.js:1168
+#: public/js/erd.js:1251
 msgid "The assistant suggests no foreign keys that pass the checks."
 msgstr "Der Assistent schlägt keine Fremdschlüssel vor, die die Prüfung bestehen."
 
-#: public/js/erd.js:1170
+#: public/js/erd.js:1253
 msgid "{n} rejected suggestion"
 msgid_plural "{n} rejected suggestions"
 msgstr[0] "{n} verworfener Vorschlag"
 msgstr[1] "{n} verworfene Vorschläge"
 
-#: public/js/erd.js:1173
+#: public/js/erd.js:1256
 msgid "NOT VALID for all (existing rows are not checked)"
 msgstr "NOT VALID für alle (vorhandene Zeilen werden nicht geprüft)"
 
-#: public/js/erd.js:1175
+#: public/js/erd.js:1258
 msgid "Ask again"
 msgstr "Erneut fragen"
 
-#: public/js/erd.js:1210
+#: public/js/erd.js:1293
 msgid "Create {n} foreign key?"
 msgid_plural "Create {n} foreign keys?"
 msgstr[0] "{n} Fremdschlüssel anlegen?"
 msgstr[1] "{n} Fremdschlüssel anlegen?"
 
-#: public/js/erd.js:1215
+#: public/js/erd.js:1298
 msgid "The statements run in one transaction: all or none."
 msgstr "Die Anweisungen laufen in einer Transaktion: alle oder keine."
 
-#: public/js/erd.js:1222
+#: public/js/erd.js:1305
 msgid "Create {n} foreign key"
 msgid_plural "Create {n} foreign keys"
 msgstr[0] "{n} Fremdschlüssel anlegen"
 msgstr[1] "{n} Fremdschlüssel anlegen"
 
-#: public/js/erd.js:1233
+#: public/js/erd.js:1316
 msgid "{n} foreign key created"
 msgid_plural "{n} foreign keys created"
 msgstr[0] "{n} Fremdschlüssel angelegt"
 msgstr[1] "{n} Fremdschlüssel angelegt"
 
-#: public/js/erd.js:1255
+#: public/js/erd.js:1338
 msgid "All tables of the diagram"
 msgstr "Alle Tabellen des Diagramms"
 
-#: public/js/erd.js:1256
+#: public/js/erd.js:1339
 msgid "The selected table"
 msgid_plural "The {n} selected tables"
 msgstr[0] "Die gewählte Tabelle"
 msgstr[1] "Die {n} gewählten Tabellen"
 
-#: public/js/erd.js:1258
+#: public/js/erd.js:1341
 msgid "Drop existing tables first (DROP TABLE IF EXISTS … CASCADE)"
 msgstr "Vorhandene Tabellen zuerst löschen (DROP TABLE IF EXISTS … CASCADE)"
 
-#: public/js/erd.js:1259 public/js/objects.js:405
+#: public/js/erd.js:1342 public/js/objects.js:408
 msgid "Indexes"
 msgstr "Indizes"
 
-#: public/js/erd.js:1260
+#: public/js/erd.js:1343
 msgid "Comments"
 msgstr "Kommentare"
 
-#: public/js/erd.js:1278
+#: public/js/erd.js:1361
 msgid "The SQL script could not be created"
 msgstr "Das SQL-Skript konnte nicht erzeugt werden"
 
-#: public/js/erd.js:1293
+#: public/js/erd.js:1376
 msgid "SQL script"
 msgstr "SQL-Skript"
 
-#: public/js/erd.js:1299 public/js/erd.js:1300
+#: public/js/erd.js:1382 public/js/erd.js:1383
 msgid "Download .sql"
 msgstr ".sql herunterladen"
 
-#: public/js/erd.js:1350
+#: public/js/erd.js:1433
 msgid "Layout could not be saved"
 msgstr "Layout konnte nicht gespeichert werden"
 
-#: public/js/erd.js:1433
+#: public/js/erd.js:1522
 msgid "The image is too large"
 msgstr "Das Bild ist zu groß"
 
-#: public/js/erd.js:1436
+#: public/js/erd.js:1525
 msgid "PNG could not be created"
 msgstr "PNG konnte nicht erzeugt werden"
 
-#: public/js/erd.js:1470 public/js/objects.js:351
+#: public/js/erd.js:1559 public/js/objects.js:354
 msgid "Default: {value}"
 msgstr "Default: {value}"
 
-#: public/js/erd.js:1471 public/js/grid.js:298 public/js/objects.js:348
+#: public/js/erd.js:1560 public/js/grid.js:298 public/js/objects.js:351
 #: public/js/structure.js:144 public/js/structure.js:242 public/js/tables.js:57
 msgid "Primary key"
 msgstr "Primärschlüssel"
 
-#: public/js/erd.js:1472 public/js/structure.js:244
+#: public/js/erd.js:1561 public/js/structure.js:244
 msgid "Foreign key"
 msgstr "Fremdschlüssel"
 
-#: public/js/erd.js:1483
+#: public/js/erd.js:1572
 msgid "the statement was not understood"
 msgstr "die Anweisung wurde nicht verstanden"
 
-#: public/js/erd.js:1484
+#: public/js/erd.js:1573
 msgid "not a foreign key"
 msgstr "kein Fremdschlüssel"
 
-#: public/js/erd.js:1485
+#: public/js/erd.js:1574
 msgid "table {name} not found"
 msgstr "Tabelle {name} nicht gefunden"
 
-#: public/js/erd.js:1486
+#: public/js/erd.js:1575
 msgid "table {name} exists in several schemas"
 msgstr "Tabelle {name} gibt es in mehreren Schemas"
 
-#: public/js/erd.js:1487
+#: public/js/erd.js:1576
 msgid "referenced table {name} not found"
 msgstr "referenzierte Tabelle {name} nicht gefunden"
 
-#: public/js/erd.js:1488
+#: public/js/erd.js:1577
 msgid "referenced table {name} exists in several schemas"
 msgstr "referenzierte Tabelle {name} gibt es in mehreren Schemas"
 
-#: public/js/erd.js:1489
+#: public/js/erd.js:1578
 msgid "column {name} not found"
 msgstr "Spalte {name} nicht gefunden"
 
-#: public/js/erd.js:1490
+#: public/js/erd.js:1579
 msgid "referenced column {name} not found"
 msgstr "referenzierte Spalte {name} nicht gefunden"
 
-#: public/js/erd.js:1491
+#: public/js/erd.js:1580
 msgid "different number of columns ({counts})"
 msgstr "unterschiedliche Anzahl Spalten ({counts})"
 
-#: public/js/erd.js:1492
+#: public/js/erd.js:1581
 msgid "{name} has no primary key"
 msgstr "{name} hat keinen Primärschlüssel"
 
-#: public/js/erd.js:1493
+#: public/js/erd.js:1582
 msgid "no primary key or UNIQUE constraint on {columns}"
 msgstr "kein Primärschlüssel und kein UNIQUE-Constraint auf {columns}"
 
-#: public/js/erd.js:1494
+#: public/js/erd.js:1583
 msgid "incompatible types ({types})"
 msgstr "inkompatible Typen ({types})"
 
-#: public/js/erd.js:1495
+#: public/js/erd.js:1584
 msgid "the foreign key exists already ({name})"
 msgstr "der Fremdschlüssel existiert bereits ({name})"
 
-#: public/js/erd.js:1496
+#: public/js/erd.js:1585
 msgid "suggested twice"
 msgstr "doppelt vorgeschlagen"
 
-#: public/js/erd.js:1504
+#: public/js/erd.js:1591
+msgid "Many to many (key of a junction table)"
+msgstr "Viele zu viele (Schlüssel einer Zwischentabelle)"
+
+#: public/js/erd.js:1591
 msgid "One to many"
 msgstr "Eins zu viele"
 
-#: public/js/erd.js:1504
+#: public/js/erd.js:1591
 msgid "One to one"
 msgstr "Eins zu eins"
 
-#: public/js/erd.js:1505
+#: public/js/erd.js:1595
 msgid "Optional (key columns may be NULL)"
 msgstr "Optional (Schlüsselspalten dürfen NULL sein)"
+
+#: public/js/erd.js:1609
+msgid "1:1 – one to one"
+msgstr "1:1 – eins zu eins"
+
+#: public/js/erd.js:1610
+msgid "1:n – one to many"
+msgstr "1:n – eins zu vielen"
+
+#: public/js/erd.js:1611
+msgid "n:m – many to many (over a junction table)"
+msgstr "n:m – viele zu vielen (über Zwischentabelle)"
+
+#: public/js/erd.js:1612
+msgid "0..1 – optional (key columns may be NULL)"
+msgstr "0..1 – optional (FK darf leer sein)"
 
 #: public/js/extensions.js:33
 msgid "Only superusers can install “{name}” (not a trusted extension)."
@@ -2495,7 +2523,7 @@ msgstr "Darf nicht wie ein MD5-Hash aussehen"
 msgid "A date and time (YYYY-MM-DD HH:MM)"
 msgstr "Datum und Uhrzeit (JJJJ-MM-TT HH:MM)"
 
-#: public/js/forms.js:68 public/js/forms.js:69 public/js/objects.js:175
+#: public/js/forms.js:68 public/js/forms.js:69 public/js/objects.js:178
 msgid "Gagnastjori is connected as this role"
 msgstr "Gagnastjori ist mit dieser Rolle verbunden"
 
@@ -2750,7 +2778,7 @@ msgstr "Zeilen {from}–{to} von {total} · {ms} ms"
 msgid "Leftover of a failed rebuild"
 msgstr "Rest eines fehlgeschlagenen Neuaufbaus"
 
-#: public/js/index-overview.js:22 public/js/objects.js:360
+#: public/js/index-overview.js:22 public/js/objects.js:363
 msgid "INVALID"
 msgstr "UNGÜLTIG"
 
@@ -2807,7 +2835,7 @@ msgstr "Ungültigen Index „{name}“ wirklich löschen?"
 msgid "Index “{name}” deleted"
 msgstr "Index „{name}“ gelöscht"
 
-#: public/js/index-overview.js:82 public/js/objects.js:497
+#: public/js/index-overview.js:82 public/js/objects.js:500
 msgid "Rebuild …"
 msgstr "Neu aufbauen …"
 
@@ -2843,7 +2871,7 @@ msgid "Scans"
 msgstr "Scans"
 
 #: public/js/index-overview.js:129 public/js/maintenance-status.js:177
-#: public/js/objects.js:81 public/js/tables.js:240 public/js/wraparound.js:394
+#: public/js/objects.js:84 public/js/tables.js:240 public/js/wraparound.js:394
 msgid "Table"
 msgstr "Tabelle"
 
@@ -3626,465 +3654,465 @@ msgstr "Verbindung {pid} beendet"
 msgid "{action} failed: {message}"
 msgstr "{action} fehlgeschlagen: {message}"
 
-#: public/js/objects.js:65
+#: public/js/objects.js:68
 msgid "Views"
 msgstr "Views"
 
-#: public/js/objects.js:66
+#: public/js/objects.js:69
 msgid "Materialized views"
 msgstr "Materialized Views"
 
-#: public/js/objects.js:67
+#: public/js/objects.js:70
 msgid "Sequences"
 msgstr "Sequenzen"
 
-#: public/js/objects.js:71
+#: public/js/objects.js:74
 msgid "Functions"
 msgstr "Funktionen"
 
-#: public/js/objects.js:72
+#: public/js/objects.js:75
 msgid "Procedures"
 msgstr "Prozeduren"
 
-#: public/js/objects.js:76
+#: public/js/objects.js:79
 msgid "Types"
 msgstr "Typen"
 
-#: public/js/objects.js:77
+#: public/js/objects.js:80
 msgid "Domains"
 msgstr "Domains"
 
-#: public/js/objects.js:83
+#: public/js/objects.js:86
 msgid "View"
 msgstr "View"
 
-#: public/js/objects.js:84
+#: public/js/objects.js:87
 msgid "Materialized view"
 msgstr "Materialized View"
 
-#: public/js/objects.js:85
+#: public/js/objects.js:88
 msgid "Sequence"
 msgstr "Sequenz"
 
-#: public/js/objects.js:127
+#: public/js/objects.js:130
 msgid "Query tool"
 msgstr "Query Tool"
 
-#: public/js/objects.js:150
+#: public/js/objects.js:153
 msgid "Wraparound"
 msgstr "Wraparound"
 
-#: public/js/objects.js:154 public/js/objects.js:217 public/js/objects.js:247
-#: public/js/objects.js:283
+#: public/js/objects.js:157 public/js/objects.js:220 public/js/objects.js:250
+#: public/js/objects.js:286
 msgid "Owner: {owner}"
 msgstr "Besitzer: {owner}"
 
-#: public/js/objects.js:155
+#: public/js/objects.js:158
 msgid "Encoding: {encoding}"
 msgstr "Encoding: {encoding}"
 
-#: public/js/objects.js:156 public/js/objects.js:219 public/js/objects.js:365
+#: public/js/objects.js:159 public/js/objects.js:222 public/js/objects.js:368
 msgid "Size: {size}"
 msgstr "Größe: {size}"
 
-#: public/js/objects.js:157
+#: public/js/objects.js:160
 msgid "Connections not allowed"
 msgstr "Verbindungen nicht erlaubt"
 
-#: public/js/objects.js:158
+#: public/js/objects.js:161
 msgid "No CONNECT privilege"
 msgstr "Keine CONNECT-Berechtigung"
 
-#: public/js/objects.js:160
+#: public/js/objects.js:163
 msgid "Transaction ID wraparound is near (XID age {xid}, MultiXact age {mxid}) – see the server monitor."
 msgstr "Transaktions-ID-Wraparound droht (XID-Alter {xid}, MultiXact-Alter {mxid}) – siehe Server-Monitor."
 
-#: public/js/objects.js:170
+#: public/js/objects.js:173
 msgid "Group role (no LOGIN)"
 msgstr "Gruppenrolle (kein LOGIN)"
 
-#: public/js/objects.js:170
+#: public/js/objects.js:173
 msgid "Login role"
 msgstr "Login-Rolle"
 
-#: public/js/objects.js:171
+#: public/js/objects.js:174
 msgid "Superuser"
 msgstr "Superuser"
 
-#: public/js/objects.js:172
+#: public/js/objects.js:175
 msgid "Member of: {groups}"
 msgstr "Mitglied von: {groups}"
 
-#: public/js/objects.js:173
+#: public/js/objects.js:176
 msgid "Connection limit: {limit}"
 msgstr "Verbindungslimit: {limit}"
 
-#: public/js/objects.js:174
+#: public/js/objects.js:177
 msgid "Password valid until: {date}"
 msgstr "Passwort gültig bis: {date}"
 
-#: public/js/objects.js:201
+#: public/js/objects.js:204
 msgid "Add to group …"
 msgstr "Zu Gruppe hinzufügen …"
 
-#: public/js/objects.js:202
+#: public/js/objects.js:205
 msgid "Remove from group …"
 msgstr "Aus Gruppe entfernen …"
 
-#: public/js/objects.js:203
+#: public/js/objects.js:206
 msgid "Add member …"
 msgstr "Mitglied hinzufügen …"
 
-#: public/js/objects.js:204
+#: public/js/objects.js:207
 msgid "Remove member …"
 msgstr "Mitglied entfernen …"
 
-#: public/js/objects.js:206
+#: public/js/objects.js:209
 msgid "Reassign owned objects …"
 msgstr "Eigene Objekte übertragen …"
 
-#: public/js/objects.js:218
+#: public/js/objects.js:221
 msgid "Rows (estimated): {count}"
 msgstr "Zeilen (geschätzt): {count}"
 
-#: public/js/objects.js:220
+#: public/js/objects.js:223
 msgid "Partition: {bound}"
 msgstr "Partition: {bound}"
 
-#: public/js/objects.js:230
+#: public/js/objects.js:233
 msgid "Extension {name} {version}"
 msgstr "Extension {name} {version}"
 
-#: public/js/objects.js:231
+#: public/js/objects.js:234
 msgid "Schema: {schema}"
 msgstr "Schema: {schema}"
 
-#: public/js/objects.js:232
+#: public/js/objects.js:235
 msgid "Version {version} available"
 msgstr "Version {version} verfügbar"
 
-#: public/js/objects.js:245
+#: public/js/objects.js:248
 msgid "Returns: {type}"
 msgstr "Rückgabe: {type}"
 
-#: public/js/objects.js:246
+#: public/js/objects.js:249
 msgid "Language: {language}"
 msgstr "Sprache: {language}"
 
-#: public/js/objects.js:257
+#: public/js/objects.js:260
 msgid "Open definition in query tool"
 msgstr "Definition im Query Tool öffnen"
 
-#: public/js/objects.js:262
+#: public/js/objects.js:265
 msgid "Edit definition …"
 msgstr "Definition bearbeiten …"
 
-#: public/js/objects.js:279
+#: public/js/objects.js:282
 msgid "Values: {values}"
 msgstr "Werte: {values}"
 
-#: public/js/objects.js:280
+#: public/js/objects.js:283
 msgid "{n} attribute"
 msgid_plural "{n} attributes"
 msgstr[0] "{n} Attribut"
 msgstr[1] "{n} Attribute"
 
-#: public/js/objects.js:281
+#: public/js/objects.js:284
 msgid "Subtype: {type}"
 msgstr "Subtyp: {type}"
 
-#: public/js/objects.js:282
+#: public/js/objects.js:285
 msgid "Base type: {type}"
 msgstr "Basistyp: {type}"
 
-#: public/js/objects.js:293
+#: public/js/objects.js:296
 msgid "Add value …"
 msgstr "Wert hinzufügen …"
 
-#: public/js/objects.js:294
+#: public/js/objects.js:297
 msgid "Rename value …"
 msgstr "Wert umbenennen …"
 
-#: public/js/objects.js:297
+#: public/js/objects.js:300
 msgid "Add attribute …"
 msgstr "Attribut hinzufügen …"
 
-#: public/js/objects.js:298
+#: public/js/objects.js:301
 msgid "Rename attribute …"
 msgstr "Attribut umbenennen …"
 
-#: public/js/objects.js:299
+#: public/js/objects.js:302
 msgid "Remove attribute …"
 msgstr "Attribut entfernen …"
 
-#: public/js/objects.js:302
+#: public/js/objects.js:305
 msgid "Add CHECK constraint …"
 msgstr "CHECK-Constraint hinzufügen …"
 
-#: public/js/objects.js:303
+#: public/js/objects.js:306
 msgid "Validate constraint …"
 msgstr "Constraint validieren …"
 
-#: public/js/objects.js:304
+#: public/js/objects.js:307
 msgid "Rename constraint …"
 msgstr "Constraint umbenennen …"
 
-#: public/js/objects.js:305
+#: public/js/objects.js:308
 msgid "Remove constraint …"
 msgstr "Constraint entfernen …"
 
-#: public/js/objects.js:325
+#: public/js/objects.js:328
 msgid "Create enum type …"
 msgstr "Enum-Typ anlegen …"
 
-#: public/js/objects.js:326
+#: public/js/objects.js:329
 msgid "Create composite type …"
 msgstr "Composite-Typ anlegen …"
 
-#: public/js/objects.js:327
+#: public/js/objects.js:330
 msgid "Create range type …"
 msgstr "Range-Typ anlegen …"
 
-#: public/js/objects.js:328
+#: public/js/objects.js:331
 msgid "Create domain …"
 msgstr "Domain anlegen …"
 
-#: public/js/objects.js:336
+#: public/js/objects.js:339
 msgid "Remove …"
 msgstr "Entfernen …"
 
-#: public/js/objects.js:349 public/js/structure.js:74
+#: public/js/objects.js:352 public/js/structure.js:74
 #: public/js/structure.js:142 public/js/tables.js:60 public/js/tables.js:95
 msgid "Identity"
 msgstr "Identity"
 
-#: public/js/objects.js:350 public/js/structure.js:143
+#: public/js/objects.js:353 public/js/structure.js:143
 msgid "Generated"
 msgstr "Generiert"
 
-#: public/js/objects.js:360
+#: public/js/objects.js:363
 msgid "LEFTOVER"
 msgstr "REST"
 
-#: public/js/objects.js:366
+#: public/js/objects.js:369
 msgid "INVALID – not used for queries; rebuild or delete it"
 msgstr "UNGÜLTIG – wird für Abfragen nicht benutzt; neu aufbauen oder löschen"
 
-#: public/js/objects.js:367
+#: public/js/objects.js:370
 msgid "Leftover of a failed REINDEX CONCURRENTLY – delete it"
 msgstr "Rest eines fehlgeschlagenen REINDEX CONCURRENTLY – löschen"
 
-#: public/js/objects.js:368
+#: public/js/objects.js:371
 msgid "Clustering index of the table (CLUSTER / REPACK USING INDEX)"
 msgstr "Clusterindex der Tabelle (CLUSTER / REPACK USING INDEX)"
 
-#: public/js/objects.js:383
+#: public/js/objects.js:386
 msgid "off"
 msgstr "aus"
 
-#: public/js/objects.js:385
+#: public/js/objects.js:388
 msgid "Cloned from the partitioned table"
 msgstr "Von der partitionierten Tabelle übernommen"
 
-#: public/js/objects.js:403 public/js/structure.js:249 public/js/tables.js:99
+#: public/js/objects.js:406 public/js/structure.js:249 public/js/tables.js:99
 msgid "Columns"
 msgstr "Spalten"
 
-#: public/js/objects.js:407
+#: public/js/objects.js:410
 msgid "Constraints"
 msgstr "Constraints"
 
-#: public/js/objects.js:409
+#: public/js/objects.js:412
 msgid "Triggers"
 msgstr "Trigger"
 
-#: public/js/objects.js:411 public/js/tables.js:300
+#: public/js/objects.js:414 public/js/tables.js:300
 msgid "Partitions"
 msgstr "Partitionen"
 
-#: public/js/objects.js:420
+#: public/js/objects.js:423
 msgid "View data"
 msgstr "Daten anzeigen"
 
-#: public/js/objects.js:425
+#: public/js/objects.js:428
 msgid "ERD with neighbour tables"
 msgstr "ERD mit Nachbartabellen"
 
-#: public/js/objects.js:432
+#: public/js/objects.js:435
 msgid "Refresh …"
 msgstr "Aktualisieren …"
 
-#: public/js/objects.js:441
+#: public/js/objects.js:444
 msgid "Empty …"
 msgstr "Leeren …"
 
-#: public/js/objects.js:449
+#: public/js/objects.js:452
 msgid "Rewrite table …"
 msgstr "Tabelle neu schreiben …"
 
-#: public/js/objects.js:459
+#: public/js/objects.js:462
 msgid "Maintenance status"
 msgstr "Wartungsstatus"
 
-#: public/js/objects.js:463
+#: public/js/objects.js:466
 msgid "Index overview …"
 msgstr "Index-Übersicht …"
 
-#: public/js/objects.js:487
+#: public/js/objects.js:490
 msgid "Validate …"
 msgstr "Validieren …"
 
-#: public/js/objects.js:500
+#: public/js/objects.js:503
 msgid "Remove clustering index …"
 msgstr "Clusterindex entfernen …"
 
-#: public/js/objects.js:500
+#: public/js/objects.js:503
 msgid "Set as clustering index …"
 msgstr "Als Clusterindex setzen …"
 
-#: public/js/objects.js:501
+#: public/js/objects.js:504
 msgid "Delete leftover …"
 msgstr "Rest löschen …"
 
-#: public/js/objects.js:516
+#: public/js/objects.js:519
 msgid "Enable …"
 msgstr "Aktivieren …"
 
-#: public/js/objects.js:518
+#: public/js/objects.js:521
 msgid "Disable …"
 msgstr "Deaktivieren …"
 
-#: public/js/objects.js:519
+#: public/js/objects.js:522
 msgid "Change firing …"
 msgstr "Auslösung ändern …"
 
-#: public/js/objects.js:531
+#: public/js/objects.js:534
 msgid "Create trigger …"
 msgstr "Trigger anlegen …"
 
-#: public/js/objects.js:548
+#: public/js/objects.js:551
 msgid "Set value …"
 msgstr "Wert setzen …"
 
-#: public/js/objects.js:549
+#: public/js/objects.js:552
 msgid "Restart …"
 msgstr "Neu starten …"
 
-#: public/js/objects.js:585
+#: public/js/objects.js:588
 msgid "Create schema in “{database}”"
 msgstr "Schema in „{database}“ anlegen"
 
-#: public/js/objects.js:599
+#: public/js/objects.js:602
 msgid "Schema “{name}” created"
 msgstr "Schema „{name}“ angelegt"
 
-#: public/js/objects.js:621
+#: public/js/objects.js:624
 msgid "Rename schema “{name}”"
 msgstr "Schema „{name}“ umbenennen"
 
-#: public/js/objects.js:621
+#: public/js/objects.js:624
 msgid "Schema “{name}”"
 msgstr "Schema „{name}“"
 
-#: public/js/objects.js:628
+#: public/js/objects.js:631
 msgid "Schema “{name}” saved"
 msgstr "Schema „{name}“ gespeichert"
 
-#: public/js/objects.js:640
+#: public/js/objects.js:643
 msgid "{n} view"
 msgid_plural "{n} views"
 msgstr[0] "{n} View"
 msgstr[1] "{n} Views"
 
-#: public/js/objects.js:641
+#: public/js/objects.js:644
 msgid "{n} materialized view"
 msgid_plural "{n} materialized views"
 msgstr[0] "{n} Materialized View"
 msgstr[1] "{n} Materialized Views"
 
-#: public/js/objects.js:642
+#: public/js/objects.js:645
 msgid "{n} sequence"
 msgid_plural "{n} sequences"
 msgstr[0] "{n} Sequenz"
 msgstr[1] "{n} Sequenzen"
 
-#: public/js/objects.js:643
+#: public/js/objects.js:646
 msgid "{n} function"
 msgid_plural "{n} functions"
 msgstr[0] "{n} Funktion"
 msgstr[1] "{n} Funktionen"
 
-#: public/js/objects.js:644
+#: public/js/objects.js:647
 msgid "{n} type"
 msgid_plural "{n} types"
 msgstr[0] "{n} Typ"
 msgstr[1] "{n} Typen"
 
-#: public/js/objects.js:658
+#: public/js/objects.js:661
 msgid "The schema contains {objects}. Without CASCADE it cannot be dropped."
 msgstr "Das Schema enthält {objects}. Ohne CASCADE kann es nicht gelöscht werden."
 
-#: public/js/objects.js:661
+#: public/js/objects.js:664
 msgid "Delete schema"
 msgstr "Schema löschen"
 
-#: public/js/objects.js:665
+#: public/js/objects.js:668
 msgid "Really delete schema “{name}” in database “{database}”?"
 msgstr "Schema „{name}“ in Datenbank „{database}“ wirklich löschen?"
 
-#: public/js/objects.js:667
+#: public/js/objects.js:670
 msgid "Schema “{name}” deleted"
 msgstr "Schema „{name}“ gelöscht"
 
-#: public/js/objects.js:689
+#: public/js/objects.js:692
 msgid "Roles"
 msgstr "Rollen"
 
-#: public/js/objects.js:710
+#: public/js/objects.js:713
 msgid "Extensions"
 msgstr "Extensions"
 
-#: public/js/objects.js:715
+#: public/js/objects.js:718
 msgid "System catalogs"
 msgstr "Systemkataloge"
 
-#: public/js/objects.js:727
+#: public/js/objects.js:730
 msgid "ERD of all schemas"
 msgstr "ERD aller Schemas"
 
-#: public/js/objects.js:731
+#: public/js/objects.js:734
 msgid "Create schema …"
 msgstr "Schema anlegen …"
 
-#: public/js/objects.js:732 public/js/objects.js:827
+#: public/js/objects.js:735 public/js/objects.js:830
 msgid "Install extension …"
 msgstr "Extension installieren …"
 
-#: public/js/objects.js:785 public/js/objects.js:819
+#: public/js/objects.js:788 public/js/objects.js:822
 msgid "ERD"
 msgstr "ERD"
 
-#: public/js/objects.js:790 public/js/objects.js:817
+#: public/js/objects.js:793 public/js/objects.js:820
 msgid "Create table …"
 msgstr "Tabelle anlegen …"
 
-#: public/js/objects.js:791 public/js/objects.js:821
+#: public/js/objects.js:794 public/js/objects.js:824
 msgid "Create view …"
 msgstr "View anlegen …"
 
-#: public/js/objects.js:792 public/js/objects.js:823
+#: public/js/objects.js:795 public/js/objects.js:826
 msgid "Create materialized view …"
 msgstr "Materialized View anlegen …"
 
-#: public/js/objects.js:793 public/js/objects.js:838
+#: public/js/objects.js:796 public/js/objects.js:841
 msgid "Create sequence …"
 msgstr "Sequenz anlegen …"
 
-#: public/js/objects.js:794 public/js/objects.js:830
+#: public/js/objects.js:797 public/js/objects.js:833
 msgid "Create function …"
 msgstr "Funktion anlegen …"
 
-#: public/js/objects.js:795 public/js/objects.js:833
+#: public/js/objects.js:798 public/js/objects.js:836
 msgid "Create procedure …"
 msgstr "Prozedur anlegen …"
 

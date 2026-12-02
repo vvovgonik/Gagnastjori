@@ -169,6 +169,24 @@ export function cardinality(foreignKey) {
   };
 }
 
+/** Kinds of relationships, in the order of the legend. */
+export const RELATION_KINDS = ['one_one', 'one_many', 'many_many', 'optional'];
+
+/**
+ * Kind of relationship a foreign key stands for, which colours its line:
+ * many_many (a key of a junction table), one_one or one_many.
+ * "optional" is no line kind of its own: it shows as the 0..1 badge.
+ */
+export function relationKind(foreignKey) {
+  if (foreignKey.many_to_many) return 'many_many';
+  return foreignKey.one_to_one ? 'one_one' : 'one_many';
+}
+
+/** Badge text of a line end (see cardinality). */
+export function cardinalityLabel(end) {
+  return { one: '1', zero_one: '0..1', zero_many: 'n' }[end] ?? '';
+}
+
 const STUB = 24;
 
 /**

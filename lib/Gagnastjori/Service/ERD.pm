@@ -7,6 +7,7 @@ use utf8;
 use feature 'signatures';
 
 use Exporter qw(import);
+use List::Util qw(all any);
 
 use Gagnastjori::Exception;
 use Gagnastjori::Service::PgResults qw(query_checked_p);
@@ -81,7 +82,8 @@ my $SQL_COLUMNS = <<~'SQL';
   SQL
 
 # Primary keys, unique constraints and foreign keys with their columns in
-# key order (foreign keys between tables of the diagram only)
+# key order (all foreign keys of the tables: junction tables are recognised
+# by them, the diagram shows those between its tables only)
 my $SQL_KEYS = <<~'SQL';
   SELECT con.conname AS name, con.contype AS type, con.conrelid AS oid, con.confrelid AS target,
          ARRAY(SELECT a.attname FROM unnest(con.conkey) WITH ORDINALITY k(attnum, pos)
@@ -91,19 +93,19 @@ my $SQL_KEYS = <<~'SQL';
          con.confupdtype AS on_update, con.confdeltype AS on_delete
     FROM pg_catalog.pg_constraint con
    WHERE con.conrelid = ANY($1::oid[]) AND con.contype IN ('p', 'u', 'f')
-     AND (con.contype <> 'f' OR con.confrelid = ANY($1::oid[]))
    ORDER BY con.conrelid, con.contype, con.conname
   SQL
 
 my %ACTION = ('a' => 'NO ACTION', 'r' => 'RESTRICT', 'c' => 'CASCADE', 'n' => 'SET NULL', 'd' => 'SET DEFAULT');
 
 # { schema? , table? } → promise of
-# { tables: [{schema, name, kind, comment, external, columns: [{name, type,
-#   not_null, default, comment, primary_key, unique (single-column UNIQUE
-#   constraint), foreign_key}]}],
+# { tables: [{schema, name, kind, comment, external, junction (n:m table),
+#   columns: [{name, type, not_null, default, comment, primary_key, unique
+#   (single-column UNIQUE constraint), foreign_key}]}],
 #   foreign_keys: [{name, schema, table, columns, target_schema,
 #   target_table, target_columns, on_update, on_delete, one_to_one,
-#   optional}], truncated, max_tables }
+#   optional, many_to_many (one of the two keys of a junction table)}],
+#   truncated, max_tables }
 sub diagram_p ($database, $scope) {
     my %state;
     return tables_p($database, $scope)->then(
@@ -162,8 +164,10 @@ sub tables_p ($database, $scope) {
 
 sub _diagram ($state, $keys) {
     my %tables = map { $_->{'oid'} => $_ } @{$state->{'tables'}};
+    my ($junctions, $links) = _junctions($keys);
     for my $table (values %tables) {
         $table->{'external'} = $state->{'base'}{$table->{'oid'}} ? \0 : \1;
+        $table->{'junction'} = $junctions->{$table->{'oid'}}     ? \1 : \0;
         $table->{'columns'}  = [];
     }
     my %column;
@@ -204,6 +208,7 @@ sub _diagram ($state, $keys) {
             'on_delete'      => $ACTION{$key->{'on_delete'}} // $key->{'on_delete'},
             'one_to_one'     => $unique{$key->{'oid'}}{join "\0", sort @{$key->{'columns'}}}                     ? \1 : \0,
             'optional'       => (grep { $columns->{$_} && !${$columns->{$_}{'not_null'}} } @{$key->{'columns'}}) ? \1 : \0,
+            'many_to_many'   => $links->{"$key->{'oid'}\0$key->{'name'}"}                                       ? \1 : \0,
         };
     }
     delete $_->{'oid'} for values %tables;
@@ -214,6 +219,27 @@ sub _diagram ($state, $keys) {
         'truncated'  => $state->{'truncated'} ? \1 : \0,
         'max_tables' => $MAX_TABLES,
     };
+}
+
+# Junction tables of n:m relationships: a primary key or UNIQUE constraint
+# made up of the columns of exactly two foreign keys, neither of them
+# covering it alone. Returns ({oid => 1}, {"oid\0foreign key name" => 1}).
+sub _junctions ($keys) {
+    my %foreign;
+    push @{$foreign{$_->{'oid'}}}, $_ for grep { $_->{'type'} eq 'f' } @{$keys};
+    my (%tables, %links);
+    for my $key (grep { $_->{'type'} ne 'f' && $foreign{$_->{'oid'}} } @{$keys}) {
+        my %in_key   = map { $_ => 1 } @{$key->{'columns'}};
+        my @covering = grep {
+            all { $in_key{$_} } @{$_->{'columns'}}
+        } @{$foreign{$key->{'oid'}}};
+        next if @covering != 2 || any { @{$_->{'columns'}} == keys %in_key } @covering;
+        my %union = map { $_ => 1 } map { @{$_->{'columns'}} } @covering;
+        next if keys %union != keys %in_key;
+        $tables{$key->{'oid'}} = 1;
+        $links{"$key->{'oid'}\0$_->{'name'}"} = 1 for @covering;
+    }
+    return (\%tables, \%links);
 }
 
 1;

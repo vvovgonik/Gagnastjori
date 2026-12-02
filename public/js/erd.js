@@ -17,6 +17,10 @@
 // selects with a frame); the SQL script of the diagram or the selection
 // opens in the query tool or downloads as a .sql file.
 //
+// Relationship lines are coloured by kind (1:1, 1:n, n:m over a junction
+// table) and carry cardinality badges at both ends; a collapsible legend
+// explains them, hovering one of its entries highlights the lines of that kind.
+//
 // AI assistant: "Relations" asks for missing foreign keys of the selected
 // tables (else of the diagram); the backend checks each suggestion. The valid
 // ones are listed with checkboxes and drawn as dashed lines, the rejected
@@ -33,6 +37,7 @@ import {
   bounds,
   boxesInFrame,
   cardinality,
+  cardinalityLabel,
   constraintValues,
   copyName,
   deletionImpact,
@@ -42,6 +47,8 @@ import {
   HEADER_HEIGHT,
   isEditable,
   layoutTables,
+  RELATION_KINDS,
+  relationKind,
   ROW_HEIGHT,
   rowCenter,
   suggestionEdges,
@@ -71,6 +78,12 @@ const DRAG_THRESHOLD = 3;
 const ICON_SIZE = 14;
 const ICON_STEP = 20;
 const COPY_OFFSET = 30;
+const LEGEND_KEY = 'gagnastjori.erd.legend';
+const BADGE_HEIGHT = 14;
+const BADGE_CHAR = 6;
+const BADGE_OFFSET = 14; // from the box edge along the line end
+const BADGE_RISE = 13; // above the line
+const LEGEND_ROW = 18;
 
 // Properties copied into the standalone SVG of a download (no stylesheet there)
 const EXPORT_STYLES = ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'opacity', 'font-family', 'font-size', 'font-weight'];
@@ -184,7 +197,8 @@ class ErdView {
 
     panel.classList.add('erd');
     this.suggestionPanel = h('aside', { class: 'erd-suggestions', hidden: true, 'aria-label': t('Suggested foreign keys') });
-    panel.append(toolbar, this.error, h('div', { class: 'erd-host' }, this.canvas, this.empty, this.suggestionPanel));
+    this.legend = this._legendElement();
+    panel.append(toolbar, this.error, h('div', { class: 'erd-host' }, this.canvas, this.empty, this.legend, this.suggestionPanel));
     this._bindCanvas();
     this.load();
   }
@@ -222,6 +236,57 @@ class ErdView {
     this.rendered = true;
     this._updateDetailsButton();
     this._render(diagram, saved.positions ?? []);
+  }
+
+  // ---- Legend ------------------------------------------------------------
+
+  /** Legend of the relationship kinds; open or closed as last time (localStorage). */
+  _legendElement() {
+    const items = RELATION_KINDS.map((kind) =>
+      h(
+        'li',
+        {
+          class: `erd-legend-item erd-relation--${kind}`,
+          on: {
+            mouseenter: () => {
+              this.canvas.dataset.highlight = kind;
+            },
+            mouseleave: () => delete this.canvas.dataset.highlight,
+          },
+        },
+        legendSwatch(kind),
+        h('span', { text: legendText(kind) }),
+      ),
+    );
+    const legend = h(
+      'details',
+      { class: 'erd-legend', open: localStorage.getItem(LEGEND_KEY) !== '0' },
+      h('summary', { text: t('Legend') }),
+      h('ul', { class: 'erd-legend-list' }, items),
+    );
+    legend.addEventListener('toggle', () => localStorage.setItem(LEGEND_KEY, legend.open ? '1' : '0'));
+    return legend;
+  }
+
+  /** Legend of the kinds in the diagram for a download, below the box; {element, height} (null without lines). */
+  _exportLegend(box, margin) {
+    const kinds = RELATION_KINDS.filter((kind) => this.edges.some((edge) => relationKinds(edge.fk).includes(kind)));
+    if (!kinds.length) return null;
+    const top = box.y + box.height + margin;
+    const element = svg(
+      'g',
+      { class: 'erd-export-legend' },
+      kinds.map((kind, index) => {
+        const y = top + index * LEGEND_ROW + LEGEND_ROW / 2;
+        return svg(
+          'g',
+          { class: `erd-relation erd-relation--${kind}` },
+          svg('path', { class: 'erd-edge', d: `M ${box.x} ${y} h 28` }),
+          svg('text', { class: 'erd-legend-text', x: box.x + 36, y, 'dominant-baseline': 'middle' }, legendText(kind)),
+        );
+      }),
+    );
+    return { element, height: kinds.length * LEGEND_ROW };
   }
 
   // ---- Rendering ---------------------------------------------------------
@@ -266,10 +331,20 @@ class ErdView {
       this.tableLayer.append(entry.element);
     }
     for (const edge of this.edges) {
-      edge.element = svg('path', { class: 'erd-edge', 'marker-start': `url(#erd-${cardinality(edge.fk).source})`, 'marker-end': `url(#erd-${cardinality(edge.fk).target})` });
+      const kind = relationKind(edge.fk);
+      const ends = cardinality(edge.fk);
+      edge.element = svg('path', { class: 'erd-edge', 'marker-start': `url(#erd-${kind}-${ends.source})`, 'marker-end': `url(#erd-${kind}-${ends.target})` });
+      edge.badges = [badge(cardinalityLabel(ends.source)), badge(cardinalityLabel(ends.target))];
       // Wide invisible twin: easier to hit with the pointer
       edge.hit = svg('path', { class: 'erd-edge-hit' }, svg('title', {}, edgeTitle(edge.fk)));
-      this.edgeLayer.append(edge.element, edge.hit);
+      edge.group = svg(
+        'g',
+        { class: `erd-relation erd-relation--${kind}${edge.fk.optional ? ' erd-relation--optional' : ''}` },
+        edge.element,
+        ...edge.badges,
+        edge.hit,
+      );
+      this.edgeLayer.append(edge.group);
       this._bindEdge(edge);
     }
     this._drawEdges();
@@ -304,7 +379,8 @@ class ErdView {
     const nameWidth = Math.max(0, ...table.columns.map((c) => width(c.name, c.not_null ? '600 12px' : '12px')));
     const typeWidth = details ? Math.max(0, ...table.columns.map((c) => width(typeLabel(c), '11px'))) : 0;
     const icons = (isEditable(table) ? 2 : 1) * ICON_STEP;
-    const title = width(tableTitle(table, this.context.schema), '600 13px') + icons + 4;
+    const junction = table.junction ? badgeWidth(JUNCTION_LABEL) + 6 : 0;
+    const title = width(tableTitle(table, this.context.schema), '600 13px') + icons + junction + 4;
     const body = (keyWidth ? keyWidth + 6 : 0) + nameWidth + (details ? 16 + typeWidth : 0);
     return {
       keyWidth,
@@ -318,7 +394,7 @@ class ErdView {
     const { table } = entry;
     const name = tableTitle(table, this.context.schema);
     const group = svg('g', {
-      class: `erd-table${table.external ? ' erd-external' : ''}`,
+      class: `erd-table${table.external ? ' erd-external' : ''}${table.junction ? ' erd-junction' : ''}`,
       tabindex: '0',
       role: 'group',
       'aria-label': table.external ? t('{name} (other schema)', { name }) : name,
@@ -328,6 +404,7 @@ class ErdView {
       `${table.schema}.${table.name}`,
       table.kind === 'partitioned_table' ? t('Partitioned table') : null,
       table.external ? t('Table of another schema (referenced)') : null,
+      table.junction ? t('Junction table of a many-to-many relationship') : null,
       table.comment,
     ].filter(Boolean);
     group.append(
@@ -364,6 +441,10 @@ class ErdView {
       });
       group.append(element);
     });
+    if (table.junction) {
+      const x = entry.width - PADDING - buttons.length * ICON_STEP - badgeWidth(JUNCTION_LABEL) / 2 - 2;
+      group.append(badge(JUNCTION_LABEL, { class: 'erd-badge erd-junction-badge', transform: `translate(${round(x)} ${HEADER_HEIGHT / 2})` }));
+    }
     const nameX = PADDING + (entry.keyWidth ? entry.keyWidth + 6 : 0);
     table.columns.forEach((column, index) => {
       const y = rowCenter(index);
@@ -406,6 +487,8 @@ class ErdView {
       const path = edgePath(source, this._rowY(source, edge.fk.columns[0]), target, this._rowY(target, edge.fk.target_columns[0]));
       edge.element.setAttribute('d', path.d);
       edge.hit.setAttribute('d', path.d);
+      placeBadge(edge.badges[0], path.start, path.startDir);
+      placeBadge(edge.badges[1], path.end, path.endDir);
     }
     for (const line of this.suggestionLines) {
       if (onlyKey && line.from !== onlyKey && line.to !== onlyKey) continue;
@@ -521,7 +604,7 @@ class ErdView {
     for (const entry of this.tables.values()) entry.element.classList.toggle('erd-dim', active && !this._matches(entry));
     for (const edge of this.edges) {
       const visible = !active || this._matches(this.tables.get(edge.from)) || this._matches(this.tables.get(edge.to));
-      edge.element.classList.toggle('erd-dim', !visible);
+      edge.group.classList.toggle('erd-dim', !visible);
     }
   }
 
@@ -1375,8 +1458,13 @@ class ErdView {
 
   /** Standalone SVG text with the computed colours and fonts inlined. */
   _standaloneSvg() {
-    const box = bounds([...this.tables.values()]);
     const margin = 20;
+    const tables = bounds([...this.tables.values()]);
+    // The legend is drawn in the canvas for a moment: its styles are computed there
+    const legend = this._exportLegend(tables, margin);
+    const box = legend ? { ...tables, height: tables.height + margin + legend.height } : tables;
+    if (legend) this.canvas.append(legend.element);
+    delete this.canvas.dataset.highlight;
     const clone = this.canvas.cloneNode(true);
     const originals = [this.canvas, ...this.canvas.querySelectorAll('*')];
     const copies = [clone, ...clone.querySelectorAll('*')];
@@ -1389,6 +1477,7 @@ class ErdView {
       copies[index].removeAttribute('tabindex');
       copies[index].removeAttribute('data-column');
     });
+    legend?.element.remove();
     for (const element of interactive) element.remove();
     clone.setAttribute('xmlns', SVG_NS);
     clone.setAttribute('width', String(Math.ceil(box.width + 2 * margin)));
@@ -1499,9 +1588,10 @@ function problemText(suggestion) {
 }
 
 function edgeTitle(fk) {
+  const kinds = { one_one: () => t('One to one'), one_many: () => t('One to many'), many_many: () => t('Many to many (key of a junction table)') };
   return [
     `${fk.name}: ${fk.schema}.${fk.table} (${fk.columns.join(', ')}) → ${fk.target_schema}.${fk.target_table} (${fk.target_columns.join(', ')})`,
-    fk.one_to_one ? t('One to one') : t('One to many'),
+    kinds[relationKind(fk)](),
     fk.optional ? t('Optional (key columns may be NULL)') : null,
     `ON UPDATE ${fk.on_update} · ON DELETE ${fk.on_delete}`,
   ]
@@ -1509,24 +1599,79 @@ function edgeTitle(fk) {
     .join('\n');
 }
 
+/** Kinds of the legend a foreign key shows: its line kind, plus optional. */
+function relationKinds(fk) {
+  return [relationKind(fk), ...(fk.optional ? ['optional'] : [])];
+}
+
+function legendText(kind) {
+  return {
+    one_one: () => t('1:1 – one to one'),
+    one_many: () => t('1:n – one to many'),
+    many_many: () => t('n:m – many to many (over a junction table)'),
+    optional: () => t('0..1 – optional (key columns may be NULL)'),
+  }[kind]();
+}
+
+/** Sample line of a legend entry: dashed for n:m, with the 0..1 badge for optional. */
+function legendSwatch(kind) {
+  return svg(
+    'svg',
+    { class: 'erd-legend-swatch', width: 40, height: 16, viewBox: '0 0 40 16', 'aria-hidden': 'true' },
+    svg('path', { class: 'erd-edge', d: 'M 0 8 H 40' }),
+    kind === 'optional' ? badge(cardinalityLabel('zero_one'), { class: 'erd-badge', transform: 'translate(20 8)' }) : null,
+  );
+}
+
+const JUNCTION_LABEL = 'n:m';
+
+const badgeWidth = (text) => text.length * BADGE_CHAR + 8;
+
+/** Badge of a line end: along the line from the box edge, above the line. */
+function placeBadge(element, point, dir) {
+  element.setAttribute('transform', `translate(${round(point.x + dir * BADGE_OFFSET)} ${round(point.y - BADGE_RISE)})`);
+}
+
+/** Pill with a short text (cardinality), centred on its origin. */
+function badge(text, attrs = { class: 'erd-badge' }) {
+  const width = badgeWidth(text);
+  return svg(
+    'g',
+    attrs,
+    svg('rect', { x: -width / 2, y: -BADGE_HEIGHT / 2, width, height: BADGE_HEIGHT, rx: BADGE_HEIGHT / 2 }),
+    svg('text', { x: 0, y: 0.5, 'text-anchor': 'middle', 'dominant-baseline': 'middle' }, text),
+  );
+}
+
 /**
- * Line end markers in crow's foot notation, drawn towards +x with the box
- * edge at x = 24; orient auto-start-reverse turns them for the line start.
+ * Line end markers in crow's foot notation for each kind of line (coloured
+ * like it), drawn towards +x with the box edge at x = 24; orient
+ * auto-start-reverse turns them for the line start.
  */
 function markers() {
-  const marker = (id, ...shapes) =>
+  const marker = (kind, end, ...shapes) =>
     svg(
       'marker',
-      { id: `erd-${id}`, class: 'erd-marker', viewBox: '0 0 24 16', refX: 24, refY: 8, markerWidth: 24, markerHeight: 16, markerUnits: 'userSpaceOnUse', orient: 'auto-start-reverse' },
+      {
+        id: `erd-${kind}-${end}`,
+        class: `erd-marker erd-marker--${kind}`,
+        viewBox: '0 0 24 16',
+        refX: 24,
+        refY: 8,
+        markerWidth: 24,
+        markerHeight: 16,
+        markerUnits: 'userSpaceOnUse',
+        orient: 'auto-start-reverse',
+      },
       ...shapes,
     );
   const bar = (x) => svg('path', { d: `M ${x} 2 V 14` });
   const circle = (x) => svg('circle', { class: 'erd-marker-circle', cx: x, cy: 8, r: 3.5 });
-  return [
-    marker('one', bar(14), bar(18)),
-    marker('zero_one', circle(8), bar(17)),
-    marker('zero_many', circle(6), svg('path', { d: 'M 13 8 L 24 2 M 13 8 L 24 8 M 13 8 L 24 14' })),
-  ];
+  return ['one_one', 'one_many', 'many_many'].flatMap((kind) => [
+    marker(kind, 'one', bar(14), bar(18)),
+    marker(kind, 'zero_one', circle(8), bar(17)),
+    marker(kind, 'zero_many', circle(6), svg('path', { d: 'M 13 8 L 24 2 M 13 8 L 24 8 M 13 8 L 24 14' })),
+  ]);
 }
 
 registerAction('erd', openErd);

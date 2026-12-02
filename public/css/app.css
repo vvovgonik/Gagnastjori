@@ -34,6 +34,11 @@
   --warning-border: light-dark(#d9a441, #8a6a24);
   --warning-surface: light-dark(#fff8e6, #2e2614);
 
+  /* ERD relationship kinds */
+  --erd-one-one: light-dark(#b45f06, #f0a040);
+  --erd-one-many: light-dark(#2f6db0, #6aa5e0);
+  --erd-many-many: light-dark(#1e8a3c, #5fd068);
+
   --radius: 6px;
   --topbar-height: 40px;
   --tab-height: 32px;
@@ -2047,31 +2052,128 @@ body.is-resizing .splitter {
   stroke: var(--accent);
 }
 
+/* Junction table of an n:m relationship (the selection frame wins) */
+.erd-junction:not(.erd-selected) .erd-box {
+  stroke: var(--erd-many-many);
+}
+
 .erd-dragging {
   opacity: 0.85;
 }
 
+/* Relationship lines, markers and badges in the colour of their kind */
+.erd-relation--one_one,
+.erd-marker--one_one {
+  --erd-kind: var(--erd-one-one);
+}
+
+.erd-relation--one_many,
+.erd-legend-item.erd-relation--optional,
+.erd-marker--one_many {
+  --erd-kind: var(--erd-one-many);
+}
+
+.erd-relation--many_many,
+.erd-marker--many_many,
+.erd-junction {
+  --erd-kind: var(--erd-many-many);
+}
+
 .erd-edge {
   fill: none;
-  stroke: var(--text-muted);
+  stroke: var(--erd-kind, var(--text-muted));
   stroke-width: 1.3;
 }
 
+.erd-relation--many_many .erd-edge {
+  stroke-dasharray: 5 3;
+}
+
 .erd-edge.erd-active {
-  stroke: var(--accent);
-  stroke-width: 2.2;
+  stroke-width: 2.6;
 }
 
 .erd-marker path {
   fill: none;
-  stroke: var(--text-muted);
+  stroke: var(--erd-kind, var(--text-muted));
   stroke-width: 1.3;
 }
 
 .erd-marker-circle {
   fill: var(--surface);
-  stroke: var(--text-muted);
+  stroke: var(--erd-kind, var(--text-muted));
   stroke-width: 1.3;
+}
+
+.erd-badge rect {
+  fill: var(--surface);
+  stroke: var(--erd-kind, var(--text-muted));
+  stroke-width: 1;
+}
+
+.erd-badge text {
+  fill: var(--erd-kind, var(--text-muted));
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.erd-badge {
+  pointer-events: none;
+}
+
+/* Hovering a legend entry: the other lines step back */
+.erd-canvas[data-highlight] .erd-relation {
+  opacity: 0.12;
+  transition: opacity 0.12s;
+}
+
+.erd-canvas[data-highlight='one_one'] .erd-relation--one_one,
+.erd-canvas[data-highlight='one_many'] .erd-relation--one_many,
+.erd-canvas[data-highlight='many_many'] .erd-relation--many_many,
+.erd-canvas[data-highlight='optional'] .erd-relation--optional {
+  opacity: 1;
+}
+
+.erd-legend {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  font-size: 12px;
+}
+
+.erd-legend summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.erd-legend-list {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0 2px;
+  padding: 0;
+  list-style: none;
+}
+
+.erd-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--erd-kind);
+  cursor: default;
+}
+
+.erd-legend-swatch {
+  flex: none;
+}
+
+.erd-legend-text {
+  fill: var(--text);
+  font-size: 11px;
 }
 
 .erd-dim {
