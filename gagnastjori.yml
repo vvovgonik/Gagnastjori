@@ -1,0 +1,95 @@
+# Gagnastjori configuration
+#
+# Secrets are NOT configured here. Required environment variables:
+#   GAGNASTJORI_MASTER_KEY  random value, >= 32 characters (encrypts stored credentials)
+# Optional:
+#   GAGNASTJORI_SECRETS     comma-separated session cookie secrets (newest first);
+#                           derived from the master key if unset
+#   MOJO_CONFIG             alternative path to this file
+
+# Local application database (SQLite), relative to the application home
+app_db: data/gagnastjori.db
+
+# Safety LIMIT for unbounded SELECT statements in the query tool
+row_limit: 1000
+
+# Session cookie lifetime in seconds (renewed on every request)
+session_expiration: 28800
+
+# Secure flag of the session cookie: auto (requests over HTTPS; behind a
+# reverse proxy with proxy support and X-Forwarded-Proto), 1 (always) or 0
+secure_cookies: auto
+
+# Strict-Transport-Security header on HTTPS responses (0: off)
+hsts: 1
+
+# Argon2id parameters for app user passwords (defaults: t_cost 3, m_cost 64M)
+# argon2:
+#   t_cost: 3
+#   m_cost: 64M
+
+# Permissions (see README "Permissions"): group of new users created
+# without --group; none if unset
+# permissions:
+#   default_group: Viewer
+
+# Connections to target PostgreSQL servers (per login session).
+# Comments stay on their own lines: Mojolicious reads a YAML subset
+# (CPAN::Meta::YAML) that fails on "key: value  # note: text".
+# connections:
+#   # seconds; connecting blocks the worker briefly
+#   connect_timeout: 10
+#   # cached idle connections per session/server/database
+#   max_idle_handles: 2
+#   # concurrent queries per session/server/database
+#   max_active: 5
+#   # server/database pools per session (least recently used evicted)
+#   max_pools: 20
+#   # close pools unused for this many seconds
+#   idle_timeout: 600
+#   # SECURITY - socket authentication runs as the app's OS user
+#   allow_unix_sockets: 0
+#   # SECURITY - would use the app user's ~/.pgpass
+#   allow_pgpass: 0
+
+# Query tool
+# query:
+#   # per request; 0 = server default
+#   statement_timeout_ms: 0
+
+# Server log viewer (pg_ls_logdir/pg_read_binary_file). SECURITY - logs can
+# hold passwords of DDL statements and row values of error messages; 0
+# switches the viewer off for everyone (PostgreSQL privileges still apply)
+# server_log:
+#   enabled: 1
+#   # bytes per block read from a log file
+#   max_read_bytes: 262144
+#   # seconds before a read is cancelled
+#   read_timeout: 10
+
+# psql in the browser (see README "Terminal (psql)"). SECURITY - without
+# sandbox psql runs shell commands and reads files on this server as the
+# application's user; the bwrap sandbox (default, needs bubblewrap) blocks
+# shell commands and hides the application's files
+# terminal:
+#   enabled: 0
+#   # bwrap | none (no isolation - not recommended)
+#   sandbox: bwrap
+#   psql: psql
+#   # seconds without input until psql is ended
+#   idle_timeout: 1800
+#   # running terminals per app user
+#   max_sessions: 3
+#   # psql history per app user; none if unset
+#   history_dir: data/psql_history
+
+# hypnotoad (production server, see README "Deployment"). Keep one worker,
+# a session's connections and running queries live in one process. Lists
+# in block form, the YAML subset does not know [a, b].
+# hypnotoad:
+#   listen:
+#     - http://127.0.0.1:8080
+#   workers: 1
+#   # behind nginx - trust X-Forwarded-For and X-Forwarded-Proto
+#   proxy: 1
+#   pid_file: /run/gagnastjori/hypnotoad.pid

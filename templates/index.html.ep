@@ -1,0 +1,59 @@
+%# SPDX-FileCopyrightText: 2026 vvovgonik Softwareentwicklung
+%# SPDX-License-Identifier: AGPL-3.0-or-later
+% layout 'default';
+% title 'Gagnastjóri';
+<div id="view-loading" class="view view-loading" aria-busy="true">
+  <span class="spinner" aria-hidden="true"></span>
+  <span><%= l 'Loading …' %></span>
+</div>
+
+<section id="view-login" class="view view-login" hidden>
+  <form id="login-form" class="login-card" novalidate>
+    <h1 class="brand brand-large">Gagnastjóri</h1>
+    <p class="login-subtitle"><%= l 'PostgreSQL administration' %></p>
+    <label class="field">
+      <span><%= l 'Username' %></span>
+      <input name="username" autocomplete="username" required>
+    </label>
+    <label class="field">
+      <span><%= l 'Password' %></span>
+      <input name="password" type="password" autocomplete="current-password" required>
+    </label>
+    <p id="login-error" class="form-error" role="alert" hidden></p>
+    <button type="submit" class="btn btn-primary"><%= l 'Sign in' %></button>
+    <p class="login-footer">© 2026 vvovgonik Softwareentwicklung · <a href="https://www.gnu.org/licenses/agpl-3.0.html" rel="license noopener" target="_blank">GNU AGPL v3</a></p>
+  </form>
+</section>
+
+<div id="view-app" class="view view-app" hidden>
+  <header class="topbar">
+    <span class="brand">Gagnastjóri</span>
+    <span class="spacer"></span>
+    <span id="current-user" class="topbar-user"></span>
+    <button id="admin-button" class="btn btn-ghost" type="button" hidden></button>
+    <button id="ai-button" class="btn btn-ghost btn-icon" type="button" hidden></button>
+    <select id="theme-select" class="topbar-language" aria-label="<%= l 'Theme' %>" title="<%= l 'Theme' %>" hidden></select>
+    <select id="language-select" class="topbar-language" aria-label="<%= l 'Language' %>" hidden></select>
+    <button id="logout-button" class="btn btn-ghost" type="button"><%= l 'Sign out' %></button>
+  </header>
+
+  <div id="split" class="split">
+    <aside id="tree-pane" class="pane pane-tree" aria-label="<%= l 'Object tree' %>">
+      <div class="pane-header">
+        <span class="pane-title"><%= l 'Servers' %></span>
+        <span id="tree-actions" class="pane-actions"></span>
+      </div>
+      <div id="tree" class="tree" role="tree" aria-label="<%= l 'Servers and database objects' %>"></div>
+    </aside>
+
+    <div id="splitter" class="splitter" role="separator" aria-orientation="vertical"
+         aria-controls="tree-pane" aria-label="<%= l 'Resize object tree' %>" tabindex="0"></div>
+
+    <main id="workspace" class="pane pane-workspace">
+      <div id="tabbar" class="tabbar" role="tablist" aria-label="<%= l 'Workspace' %>"></div>
+      <div id="tabpanels" class="tabpanels"></div>
+    </main>
+  </div>
+</div>
+
+<div id="toasts" class="toasts" aria-live="polite"></div>

@@ -1,0 +1,32 @@
+#!/usr/bin/env perl
+# SPDX-FileCopyrightText: 2026 vvovgonik Softwareentwicklung
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Stand-in for the Claude Code CLI in t/62-ai.t: reads the prompt from STDIN
+# and answers like `claude -p --output-format json`. The behaviour follows
+# FAKE_CLAUDE_MODE: ok (default), error, exit, slow, garbage.
+use v5.40;
+use utf8;
+
+use Carp qw(croak);
+
+my $prompt = do { local $/ = undef; readline *STDIN; }
+    // q{};
+my $mode = $ENV{'FAKE_CLAUDE_MODE'} // 'ok';
+my %args = (@ARGV % 2 ? (@ARGV, q{}) : @ARGV);
+if ($mode eq 'exit')    { print {*STDERR} "claude: not logged in\n"; exit 3; }
+if ($mode eq 'slow')    { sleep 30;                                  exit 0; }
+if ($mode eq 'garbage') { print "not json\n";                        exit 0; }
+my $cwd_empty = do {
+    opendir my $dir, q{.} or croak "Cannot read the directory: $!";
+    my @entries = grep { $_ ne q{.} && $_ ne q{..}; } readdir $dir;
+    !@entries;
+};
+my $text =
+    $mode eq 'error' ? 'Invalid API key' :
+    sprintf "args=%s cwd_empty=%d prompt_length=%d\n```sql\nSELECT 1\n```", join(q{,}, grep { $_ !~ m/\s/x; } @ARGV), $cwd_empty,
+    length $prompt;
+printf
+'{"type":"result","subtype":"success","is_error":%s,"result":%s,"usage":{"input_tokens":7,"output_tokens":3},"modelUsage":{"claude-opus-5-5":{}}}',
+    $mode eq 'error' ? 'true' : 'false', _json_string($text);
+
+sub _json_string ($string) { $string =~ s/(["\\])/\\$1/gx; $string =~ s/\n/\\n/gx; return qq{"$string"}; }

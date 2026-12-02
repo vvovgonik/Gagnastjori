@@ -1,0 +1,5846 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Gagnastjori\n"
+"PO-Revision-Date: 2026-11-25 12:00+0100\n"
+"Last-Translator: \n"
+"Language-Team: German\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: public/js/admin.js:23
+msgid "Users"
+msgstr "Benutzer"
+
+#: public/js/admin.js:24 public/js/admin.js:207 public/js/admin.js:224
+msgid "Groups"
+msgstr "Gruppen"
+
+#: public/js/admin.js:26
+msgid "Audit log"
+msgstr "Audit-Log"
+
+#: public/js/admin.js:30
+msgid "All entries"
+msgstr "Alle Einträge"
+
+#: public/js/admin.js:31
+msgid "Denied requests"
+msgstr "Verweigerte Anfragen"
+
+#: public/js/admin.js:32
+msgid "Privileged actions"
+msgstr "Privilegierte Aktionen"
+
+#: public/js/admin.js:33
+msgid "Administrative changes"
+msgstr "Änderungen der Verwaltung"
+
+#: public/js/admin.js:42 public/js/admin.js:61 public/js/admin.js:152
+msgid "Administration"
+msgstr "Verwaltung"
+
+#: public/js/admin.js:96 public/js/admin.js:508 public/js/admin.js:715
+#: public/js/ai.js:230 public/js/connections.js:290 public/js/databases.js:160
+#: public/js/ddl.js:364 public/js/functions.js:187 public/js/objects.js:627
+#: public/js/roles.js:174 public/js/rowedit.js:219 public/js/sequences.js:147
+#: public/js/structure.js:159 public/js/tables.js:311 public/js/triggers.js:139
+#: public/js/types.js:301 public/js/views.js:166
+msgid "Save"
+msgstr "Speichern"
+
+#: public/js/admin.js:112 public/js/admin.js:230 public/js/connections.js:273
+#: public/js/ddl.js:342
+msgid "Please check your input."
+msgstr "Bitte Eingaben prüfen."
+
+#: public/js/admin.js:125 public/js/admin.js:506 public/js/admin.js:713
+#: public/js/ai-explain.js:66 public/js/ai-fix.js:36
+#: public/js/ai-optimize.js:84 public/js/ai-sql-panel.js:77 public/js/ai.js:64
+#: public/js/ai.js:228 public/js/connections.js:289 public/js/ddl.js:362
+#: public/js/ddl.js:474 public/js/dialog.js:132 public/js/erd.js:1071
+#: public/js/erd.js:1220 public/js/erd.js:1298
+#: public/js/maintenance-progress.js:111 public/js/monitor.js:352
+msgid "Cancel"
+msgstr "Abbrechen"
+
+#: public/js/admin.js:171 public/js/editor.js:718 public/js/tree.js:67
+#: public/js/tree.js:140
+msgid "Error: {message}"
+msgstr "Fehler: {message}"
+
+#: public/js/admin.js:180 public/js/erd.js:152 public/js/grid.js:108
+#: public/js/log-viewer.js:79 public/js/maintenance-status.js:103
+#: public/js/monitor.js:96
+msgid "⟳ Refresh"
+msgstr "⟳ Aktualisieren"
+
+#: public/js/admin.js:193
+msgid "Administrator"
+msgstr "Administrator"
+
+#: public/js/admin.js:194 public/js/monitor.js:254 public/js/wraparound.js:230
+msgid "Active"
+msgstr "Aktiv"
+
+#: public/js/admin.js:194
+msgid "Disabled"
+msgstr "Deaktiviert"
+
+#: public/js/admin.js:199 public/js/admin.js:310 public/js/admin.js:397
+#: public/js/admin.js:436 public/js/connections.js:89
+msgid "Edit …"
+msgstr "Bearbeiten …"
+
+#: public/js/admin.js:200 public/js/admin.js:399
+msgid "Groups …"
+msgstr "Gruppen …"
+
+#: public/js/admin.js:201 public/js/admin.js:311 public/js/connections.js:97
+#: public/js/erd.js:742 public/js/index-overview.js:85 public/js/objects.js:207
+#: public/js/objects.js:265 public/js/objects.js:316 public/js/objects.js:433
+#: public/js/objects.js:442 public/js/objects.js:479 public/js/objects.js:488
+#: public/js/objects.js:501 public/js/objects.js:521 public/js/objects.js:550
+#: public/js/objects.js:750 public/js/objects.js:800
+msgid "Delete …"
+msgstr "Löschen …"
+
+#: public/js/admin.js:206
+msgid "+ New user"
+msgstr "+ Neuer Benutzer"
+
+#: public/js/admin.js:207
+msgid "Created"
+msgstr "Angelegt"
+
+#: public/js/admin.js:207
+msgid "No users"
+msgstr "Keine Benutzer"
+
+#: public/js/admin.js:207
+msgid "Role"
+msgstr "Rolle"
+
+#: public/js/admin.js:207 public/js/index-overview.js:129
+msgid "Status"
+msgstr "Status"
+
+#: public/js/admin.js:215 public/js/admin.js:246
+msgid "Administrator (may do everything)"
+msgstr "Administrator (darf alles)"
+
+#: public/js/admin.js:218
+msgid "New user"
+msgstr "Neuer Benutzer"
+
+#: public/js/admin.js:222
+msgid "Repeat password"
+msgstr "Passwort wiederholen"
+
+#: public/js/admin.js:229
+msgid "Passwords do not match"
+msgstr "Die Passwörter stimmen nicht überein"
+
+#: public/js/admin.js:238
+msgid "User “{name}” created"
+msgstr "Benutzer „{name}“ angelegt"
+
+#: public/js/admin.js:245 public/js/admin.js:646 public/js/connections.js:175
+msgid "unchanged"
+msgstr "unverändert"
+
+#: public/js/admin.js:247
+msgid "Disabled (cannot sign in, running sessions end)"
+msgstr "Deaktiviert (keine Anmeldung, laufende Sitzungen enden)"
+
+#: public/js/admin.js:249
+msgid "Edit user “{name}”"
+msgstr "Benutzer „{name}“ bearbeiten"
+
+#: public/js/admin.js:250
+msgid "New password"
+msgstr "Neues Passwort"
+
+#: public/js/admin.js:256
+msgid "User “{name}” saved"
+msgstr "Benutzer „{name}“ gespeichert"
+
+#: public/js/admin.js:265 public/js/admin.js:497
+msgid "Groups of “{name}”"
+msgstr "Gruppen von „{name}“"
+
+#: public/js/admin.js:267
+msgid "Rights come only from groups. Open connections and terminals of the user are closed."
+msgstr "Rechte kommen nur aus Gruppen. Offene Verbindungen und Terminals des Benutzers werden geschlossen."
+
+#: public/js/admin.js:280
+msgid "Delete user"
+msgstr "Benutzer löschen"
+
+#: public/js/admin.js:281
+msgid "Really delete user “{name}”? Query history and diagram layouts of the user are deleted too."
+msgstr "Benutzer „{name}“ wirklich löschen? Query-Historie und Diagramm-Layouts des Benutzers werden mitgelöscht."
+
+#: public/js/admin.js:282 public/js/admin.js:345 public/js/admin.js:438
+#: public/js/connections.js:126 public/js/ddl.js:476 public/js/rowedit.js:460
+msgid "Delete"
+msgstr "Löschen"
+
+#: public/js/admin.js:288
+msgid "User “{name}” deleted"
+msgstr "Benutzer „{name}“ gelöscht"
+
+#: public/js/admin.js:309
+msgid "Permissions …"
+msgstr "Rechte …"
+
+#: public/js/admin.js:316
+msgid "+ New group"
+msgstr "+ Neue Gruppe"
+
+#: public/js/admin.js:317 public/js/admin.js:327 public/js/extensions.js:142
+#: public/js/wraparound.js:259
+msgid "Description"
+msgstr "Beschreibung"
+
+#: public/js/admin.js:317 public/js/roles.js:149
+msgid "Members"
+msgstr "Mitglieder"
+
+#: public/js/admin.js:317 public/js/admin.js:327 public/js/admin.js:406
+#: public/js/admin.js:425 public/js/admin.js:652 public/js/connections.js:189
+#: public/js/databases.js:45 public/js/databases.js:107
+#: public/js/functions.js:133 public/js/objects.js:589 public/js/objects.js:613
+#: public/js/roles.js:85 public/js/roles.js:135 public/js/sequences.js:69
+#: public/js/sequences.js:105 public/js/structure.js:67
+#: public/js/structure.js:100 public/js/structure.js:248
+#: public/js/structure.js:297 public/js/structure.js:372
+#: public/js/structure.js:434 public/js/tables.js:95 public/js/tables.js:149
+#: public/js/tables.js:276 public/js/tables.js:403 public/js/triggers.js:50
+#: public/js/triggers.js:134 public/js/types.js:153 public/js/types.js:187
+#: public/js/types.js:268 public/js/types.js:392 public/js/types.js:436
+#: public/js/views.js:57 public/js/views.js:117
+msgid "Name"
+msgstr "Name"
+
+#: public/js/admin.js:317
+msgid "No groups"
+msgstr "Keine Gruppen"
+
+#: public/js/admin.js:326
+msgid "Edit group “{name}”"
+msgstr "Gruppe „{name}“ bearbeiten"
+
+#: public/js/admin.js:326
+msgid "New group"
+msgstr "Neue Gruppe"
+
+#: public/js/admin.js:340
+msgid "Delete group"
+msgstr "Gruppe löschen"
+
+#: public/js/admin.js:341
+msgid "Really delete group “{name}” with its permissions and server assignments? Its {n} members lose these rights."
+msgstr "Gruppe „{name}“ mit ihren Rechten und Server-Zuordnungen wirklich löschen? Ihre {n} Mitglieder verlieren diese Rechte."
+
+#: public/js/admin.js:387 public/js/admin.js:430
+msgid "default"
+msgstr "Standard"
+
+#: public/js/admin.js:398
+msgid "Logins …"
+msgstr "Logins …"
+
+#: public/js/admin.js:404
+msgid "+ Add server"
+msgstr "+ Server hinzufügen"
+
+#: public/js/admin.js:405
+msgid "Users see a server only through the groups assigned to it, and connect with the login of that assignment."
+msgstr "Benutzer sehen einen Server nur über die ihm zugeordneten Gruppen und verbinden sich mit dem Login dieser Zuordnung."
+
+#: public/js/admin.js:406
+msgid "Groups (login, priority)"
+msgstr "Gruppen (Login, Priorität)"
+
+#: public/js/admin.js:406 public/js/connections.js:190
+msgid "Host"
+msgstr "Host"
+
+#: public/js/admin.js:406
+msgid "Logins"
+msgstr "Logins"
+
+#: public/js/admin.js:406
+msgid "No servers"
+msgstr "Keine Server"
+
+#: public/js/admin.js:425 public/js/admin.js:501
+msgid "Login"
+msgstr "Login"
+
+#: public/js/admin.js:432 public/js/admin.js:684
+msgid "none"
+msgstr "keins"
+
+#: public/js/admin.js:432
+msgid "stored"
+msgstr "gespeichert"
+
+#: public/js/admin.js:437
+msgid "Make default"
+msgstr "Als Standard"
+
+#: public/js/admin.js:442
+msgid "No logins"
+msgstr "Keine Logins"
+
+#: public/js/admin.js:461
+msgid "Logins of “{name}”"
+msgstr "Logins von „{name}“"
+
+#: public/js/admin.js:464
+msgid "PostgreSQL logins of this server. Each group assignment uses one of them; passwords are stored encrypted and never shown."
+msgstr "PostgreSQL-Logins dieses Servers. Jede Gruppen-Zuordnung nutzt eines davon; Passwörter werden verschlüsselt gespeichert und nie angezeigt."
+
+#: public/js/admin.js:468
+msgid "+ New login"
+msgstr "+ Neues Login"
+
+#: public/js/admin.js:468 public/js/ai-explain.js:153 public/js/ai-fix.js:177
+#: public/js/ai-sql-panel.js:163 public/js/ai-sql-panel.js:164
+#: public/js/dialog.js:36 public/js/editor.js:665 public/js/erd.js:1103
+#: public/js/index-overview.js:143 public/js/maintenance.js:247
+#: public/js/rewrite.js:208 public/js/toast.js:38 public/js/wraparound.js:399
+msgid "Close"
+msgstr "Schließen"
+
+#: public/js/admin.js:488 public/js/admin.js:780 public/js/extensions.js:187
+#: public/js/roles.js:297 public/js/structure.js:478 public/js/types.js:97
+#: public/js/types.js:425 public/js/types.js:478
+msgid "Remove"
+msgstr "Entfernen"
+
+#: public/js/admin.js:500
+msgid "Members of these groups see the server and connect with the chosen login. In several groups the highest priority wins, on a tie the group with the lower id."
+msgstr "Mitglieder dieser Gruppen sehen den Server und verbinden sich mit dem gewählten Login. Bei mehreren Gruppen gewinnt die höchste Priorität, bei Gleichstand die Gruppe mit der niedrigeren ID."
+
+#: public/js/admin.js:501 public/js/roles.js:248 public/js/roles.js:265
+msgid "Group"
+msgstr "Gruppe"
+
+#: public/js/admin.js:501
+msgid "Priority"
+msgstr "Priorität"
+
+#: public/js/admin.js:502
+msgid "+ Add group"
+msgstr "+ Gruppe hinzufügen"
+
+#: public/js/admin.js:533 public/js/functions.js:169
+#: public/js/maintenance-status.js:178 public/js/types.js:285
+msgid "Kind"
+msgstr "Art"
+
+#: public/js/admin.js:534
+msgid "All users"
+msgstr "Alle Benutzer"
+
+#: public/js/admin.js:534 public/js/admin.js:581 public/js/monitor.js:302
+#: public/js/wraparound.js:182
+msgid "User"
+msgstr "Benutzer"
+
+#: public/js/admin.js:535
+msgid "Search"
+msgstr "Suche"
+
+#: public/js/admin.js:535
+msgid "Search action, target, user"
+msgstr "Aktion, Ziel, Benutzer suchen"
+
+#: public/js/admin.js:536 public/js/erd.js:887
+msgid "From"
+msgstr "Von"
+
+#: public/js/admin.js:537
+msgid "Until"
+msgstr "Bis"
+
+#: public/js/admin.js:540
+msgid "Load more"
+msgstr "Mehr laden"
+
+#: public/js/admin.js:561
+msgid "{n} entry"
+msgid_plural "{n} entries"
+msgstr[0] "{n} Eintrag"
+msgstr[1] "{n} Einträge"
+
+#: public/js/admin.js:581
+msgid "Action"
+msgstr "Aktion"
+
+#: public/js/admin.js:581 public/js/admin.js:704
+msgid "Permission"
+msgstr "Recht"
+
+#: public/js/admin.js:581
+msgid "Target"
+msgstr "Ziel"
+
+#: public/js/admin.js:581
+msgid "Time"
+msgstr "Zeit"
+
+#: public/js/admin.js:607
+msgid "command line"
+msgstr "Kommandozeile"
+
+#: public/js/admin.js:628
+msgid "{user}: {groups} have the same priority {priority} – “{winner}” (lower id) is used"
+msgstr "{user}: {groups} haben dieselbe Priorität {priority} – „{winner}“ (niedrigere ID) wird verwendet"
+
+#: public/js/admin.js:648
+msgid "Default login (administrators connect with it)"
+msgstr "Standard-Login (Administratoren verbinden sich damit)"
+
+#: public/js/admin.js:650
+msgid "Edit login “{name}”"
+msgstr "Login „{name}“ bearbeiten"
+
+#: public/js/admin.js:650
+msgid "New login"
+msgstr "Neues Login"
+
+#: public/js/admin.js:652
+msgid "e.g. readonly, dba"
+msgstr "z. B. readonly, dba"
+
+#: public/js/admin.js:653
+msgid "PostgreSQL role"
+msgstr "PostgreSQL-Rolle"
+
+#: public/js/admin.js:654 public/js/connections.js:194
+msgid "Stored encrypted and never displayed."
+msgstr "Wird verschlüsselt gespeichert und nie angezeigt."
+
+#: public/js/admin.js:687
+msgid "Permissions of “{name}”"
+msgstr "Rechte von „{name}“"
+
+#: public/js/admin.js:690
+msgid "Members: {members}"
+msgstr "Mitglieder: {members}"
+
+#: public/js/admin.js:693
+msgid "The most specific rule wins, deny wins on the same level; without a rule nothing is allowed. Empty scope fields mean “all”, a * at the end of a name matches a prefix. Objects without tree.browse are hidden."
+msgstr "Die spezifischste Regel gewinnt, auf gleicher Ebene gewinnt „verweigern“; ohne Regel ist nichts erlaubt. Leere Felder bedeuten „alle“, ein * am Ende eines Namens passt auf einen Präfix. Objekte ohne tree.browse sind verborgen."
+
+#: public/js/admin.js:704 public/js/admin.js:746
+#: public/js/maintenance-progress.js:86 public/js/monitor.js:161
+#: public/js/monitor.js:303 public/js/wraparound.js:133
+#: public/js/wraparound.js:168 public/js/wraparound.js:182
+#: public/js/wraparound.js:208 public/js/wraparound.js:230
+msgid "Database"
+msgstr "Datenbank"
+
+#: public/js/admin.js:704
+msgid "Effect"
+msgstr "Wirkung"
+
+#: public/js/admin.js:704 public/js/admin.js:748
+#: public/js/maintenance-progress.js:86
+msgid "Object"
+msgstr "Objekt"
+
+#: public/js/admin.js:704
+msgid "Object kind"
+msgstr "Objektart"
+
+#: public/js/admin.js:704 public/js/admin.js:747 public/js/extensions.js:105
+#: public/js/extensions.js:159 public/js/functions.js:136
+#: public/js/maintenance-status.js:176 public/js/sequences.js:108
+#: public/js/tables.js:281 public/js/tables.js:402 public/js/types.js:271
+#: public/js/views.js:56 public/js/views.js:120
+msgid "Schema"
+msgstr "Schema"
+
+#: public/js/admin.js:704
+msgid "Server"
+msgstr "Server"
+
+#: public/js/admin.js:709
+msgid "+ Add rule"
+msgstr "+ Regel hinzufügen"
+
+#: public/js/admin.js:736
+msgid "allow"
+msgstr "erlauben"
+
+#: public/js/admin.js:737
+msgid "deny"
+msgstr "verweigern"
+
+#: public/js/admin.js:742 public/js/admin.js:745 public/js/admin.js:749
+msgid "all"
+msgstr "alle"
+
+#: public/js/admin.js:825
+msgid "Permissions of “{name}” saved"
+msgstr "Rechte von „{name}“ gespeichert"
+
+#: public/js/admin.js:830
+msgid "Please check the marked rules."
+msgstr "Bitte die markierten Regeln prüfen."
+
+#: public/js/ai-explain.js:49
+msgid "Level of detail"
+msgstr "Detailgrad"
+
+#: public/js/ai-explain.js:61
+msgid "Short"
+msgstr "Kurz"
+
+#: public/js/ai-explain.js:62
+msgid "Step by step"
+msgstr "Schritt für Schritt"
+
+#: public/js/ai-explain.js:65
+msgid "Explain again"
+msgstr "Erneut erklären"
+
+#: public/js/ai-explain.js:68
+msgid "Explained SQL"
+msgstr "Erklärtes SQL"
+
+#: public/js/ai-explain.js:77
+msgid "Detail"
+msgstr "Detailgrad"
+
+#: public/js/ai-explain.js:108 public/js/ai-fix.js:60
+#: public/js/ai-optimize.js:130 public/js/ai-sql-panel.js:290
+#: public/js/maintenance.js:197 public/js/rewrite.js:168
+msgid "Cancelled."
+msgstr "Abgebrochen."
+
+#: public/js/ai-explain.js:130 public/js/ai-fix.js:86
+#: public/js/ai-optimize.js:160 public/js/ai-sql-panel.js:308
+#: public/js/erd.js:1067
+msgid "The assistant is thinking …"
+msgstr "Der Assistent denkt nach …"
+
+#: public/js/ai-explain.js:145 public/js/editor.js:292
+msgid "There is no SQL to explain."
+msgstr "Es gibt kein SQL zum Erklären."
+
+#: public/js/ai-explain.js:150 public/js/ai-sql-panel.js:112
+msgid "Explain SQL"
+msgstr "SQL erklären"
+
+#: public/js/ai-explain.js:171 public/js/ai-explain.js:172
+#: public/js/editor.js:687 public/js/editor.js:688
+msgid "Explain SQL with the AI assistant"
+msgstr "SQL mit dem KI-Assistenten erklären"
+
+#: public/js/ai-fix.js:40 public/js/ai-fix.js:41
+msgid "Error analysis"
+msgstr "Fehleranalyse"
+
+#: public/js/ai-fix.js:100
+msgid "The error is not in the SQL itself, so there is no corrected statement."
+msgstr "Der Fehler liegt nicht am SQL selbst, daher gibt es keine korrigierte Anweisung."
+
+#: public/js/ai-fix.js:102
+msgid "The assistant did not suggest a corrected statement."
+msgstr "Der Assistent hat keine korrigierte Anweisung vorgeschlagen."
+
+#: public/js/ai-fix.js:107
+msgid "Corrected statement (changes marked):"
+msgstr "Korrigierte Anweisung (Änderungen markiert):"
+
+#: public/js/ai-fix.js:107
+msgid "The corrected statement is the same as the original."
+msgstr "Die korrigierte Anweisung ist mit dem Original identisch."
+
+#: public/js/ai-fix.js:111 public/js/ai-optimize.js:219
+#: public/js/ai-sql-panel.js:342
+msgid "Changes data or the structure of the database – check it carefully before running it."
+msgstr "Ändert Daten oder die Struktur der Datenbank – vor dem Ausführen sorgfältig prüfen."
+
+#: public/js/ai-fix.js:120 public/js/ai-optimize.js:208
+msgid "Apply"
+msgstr "Übernehmen"
+
+#: public/js/ai-fix.js:121
+msgid "Replace the failed statement in the editor (not run)"
+msgstr "Die fehlgeschlagene Anweisung im Editor ersetzen (wird nicht ausgeführt)"
+
+#: public/js/ai-fix.js:131 public/js/ai-optimize.js:214
+#: public/js/ai-optimize.js:260 public/js/ai-sql-panel.js:379
+#: public/js/ddl.js:119 public/js/editor.js:391
+msgid "Copy"
+msgstr "Kopieren"
+
+#: public/js/ai-fix.js:134 public/js/ai-sql-panel.js:381
+#: public/js/rowedit.js:220 public/js/rowedit.js:381
+msgid "Discard"
+msgstr "Verwerfen"
+
+#: public/js/ai-fix.js:164 public/js/ai-sql-panel.js:413 public/js/ddl.js:124
+msgid "SQL copied"
+msgstr "SQL kopiert"
+
+#: public/js/ai-fix.js:166 public/js/ai-sql-panel.js:415 public/js/ddl.js:126
+#: public/js/editor.js:379
+msgid "Copying is not allowed by the browser"
+msgstr "Kopieren wird vom Browser nicht erlaubt"
+
+#: public/js/ai-fix.js:174 public/js/ai-fix.js:196
+msgid "Explain error"
+msgstr "Fehler erklären"
+
+#: public/js/ai-optimize.js:43
+msgid "EXPLAIN (estimates, not executed)"
+msgstr "EXPLAIN (Schätzung, nicht ausgeführt)"
+
+#: public/js/ai-optimize.js:44
+msgid "EXPLAIN ANALYZE (executes the statement)"
+msgstr "EXPLAIN ANALYZE (führt die Anweisung aus)"
+
+#: public/js/ai-optimize.js:45
+msgid "Without execution plan"
+msgstr "Ohne Ausführungsplan"
+
+#: public/js/ai-optimize.js:50
+msgid "EXPLAIN ANALYZE executes the statement to measure it. It runs in a transaction that is rolled back afterwards, but it takes as long and locks the same rows as a real run; sequences and other effects outside the transaction remain."
+msgstr "EXPLAIN ANALYZE führt die Anweisung aus, um sie zu messen. Das geschieht in einer Transaktion, die danach zurückgerollt wird – die Anweisung dauert aber genauso lange und sperrt dieselben Zeilen wie bei einer echten Ausführung; Sequenzen und andere Wirkungen außerhalb der Transaktion bleiben bestehen."
+
+#: public/js/ai-optimize.js:55
+msgid "not understood"
+msgstr "nicht verstanden"
+
+#: public/js/ai-optimize.js:56
+msgid "operator class"
+msgstr "Operatorklasse"
+
+#: public/js/ai-optimize.js:61
+msgid "storage parameters (WITH)"
+msgstr "Speicherparameter (WITH)"
+
+#: public/js/ai-optimize.js:74
+msgid "Execution plan"
+msgstr "Ausführungsplan"
+
+#: public/js/ai-optimize.js:83
+msgid "Optimize again"
+msgstr "Erneut optimieren"
+
+#: public/js/ai-optimize.js:91
+msgid "Plan"
+msgstr "Plan"
+
+#: public/js/ai-optimize.js:107
+msgid "Execute the statement?"
+msgstr "Anweisung ausführen?"
+
+#: public/js/ai-optimize.js:109
+msgid "Execute and optimize"
+msgstr "Ausführen und optimieren"
+
+#: public/js/ai-optimize.js:134 public/js/editor.js:595
+msgid "Position {position}"
+msgstr "Position {position}"
+
+#: public/js/ai-optimize.js:160
+msgid "Reading the execution plan, then the assistant is thinking …"
+msgstr "Ausführungsplan wird gelesen, dann denkt der Assistent nach …"
+
+#: public/js/ai-optimize.js:171 public/js/ai-sql-panel.js:335
+msgid "The answer was cut off."
+msgstr "Die Antwort wurde abgeschnitten."
+
+#: public/js/ai-optimize.js:177
+msgid "The statement changes data. It was executed for the plan and rolled back."
+msgstr "Die Anweisung ändert Daten. Sie wurde für den Plan ausgeführt und zurückgerollt."
+
+#: public/js/ai-optimize.js:178
+msgid "The statement changes data. It was only planned, not executed."
+msgstr "Die Anweisung ändert Daten. Sie wurde nur geplant, nicht ausgeführt."
+
+#: public/js/ai-optimize.js:190
+msgid "Execution plan (EXPLAIN ANALYZE)"
+msgstr "Ausführungsplan (EXPLAIN ANALYZE)"
+
+#: public/js/ai-optimize.js:190
+msgid "Execution plan (EXPLAIN)"
+msgstr "Ausführungsplan (EXPLAIN)"
+
+#: public/js/ai-optimize.js:200
+msgid "The assistant did not suggest a rewritten statement."
+msgstr "Der Assistent hat keine umgeschriebene Anweisung vorgeschlagen."
+
+#: public/js/ai-optimize.js:209
+msgid "Replace the statement in the editor (not run)"
+msgstr "Die Anweisung im Editor ersetzen (wird nicht ausgeführt)"
+
+#: public/js/ai-optimize.js:216
+msgid "Improved statement (changes marked):"
+msgstr "Verbesserte Anweisung (Änderungen markiert):"
+
+#: public/js/ai-optimize.js:216
+msgid "The improved statement is the same as the original."
+msgstr "Die verbesserte Anweisung ist mit dem Original identisch."
+
+#: public/js/ai-optimize.js:229
+msgid "Index suggestions"
+msgstr "Index-Vorschläge"
+
+#: public/js/ai-optimize.js:236
+msgid "The index dialog cannot express this ({what}); copy it instead."
+msgstr "Der Index-Dialog kann das nicht abbilden ({what}); bitte stattdessen kopieren."
+
+#: public/js/ai-optimize.js:240
+msgid "The table is not among the tables of the statement; copy it instead."
+msgstr "Die Tabelle gehört nicht zu den Tabellen der Anweisung; bitte stattdessen kopieren."
+
+#: public/js/ai-optimize.js:255 public/js/objects.js:533
+msgid "Create index …"
+msgstr "Index anlegen …"
+
+#: public/js/ai-optimize.js:256
+msgid "Open the index dialog with this suggestion (SQL preview, run only there)"
+msgstr "Den Index-Dialog mit diesem Vorschlag öffnen (SQL-Vorschau, Ausführung nur dort)"
+
+#: public/js/ai-sql-panel.js:59 public/js/ai-sql-panel.js:322
+msgid "Describe the query, e.g. “customers with more than 5 orders this year”"
+msgstr "Abfrage beschreiben, z. B. „Kunden mit mehr als 5 Bestellungen in diesem Jahr“"
+
+#: public/js/ai-sql-panel.js:60
+msgid "Question to the assistant"
+msgstr "Frage an den Assistenten"
+
+#: public/js/ai-sql-panel.js:73
+msgid "What the assistant sees"
+msgstr "Was der Assistent sieht"
+
+#: public/js/ai-sql-panel.js:76 public/js/ai-sql-panel.js:104
+#: public/js/ai-sql-panel.js:319
+msgid "Generate"
+msgstr "Erzeugen"
+
+#: public/js/ai-sql-panel.js:81
+msgid "New conversation"
+msgstr "Neues Gespräch"
+
+#: public/js/ai-sql-panel.js:105
+msgid "Generate SQL"
+msgstr "SQL erzeugen"
+
+#: public/js/ai-sql-panel.js:111 public/js/editor.js:164
+msgid "Explain"
+msgstr "Erklären"
+
+#: public/js/ai-sql-panel.js:119 public/js/editor.js:173
+msgid "Optimize"
+msgstr "Optimieren"
+
+#: public/js/ai-sql-panel.js:120
+msgid "Optimize SQL"
+msgstr "SQL optimieren"
+
+#: public/js/ai-sql-panel.js:129
+msgid "Schema context"
+msgstr "Schema-Kontext"
+
+#: public/js/ai-sql-panel.js:132
+msgid "Stored with the query in the history when you run the inserted SQL"
+msgstr "Wird beim Ausführen des eingefügten SQL mit der Abfrage im Verlauf gespeichert"
+
+#: public/js/ai-sql-panel.js:134
+msgid "Keep the question in the query history"
+msgstr "Frage im Verlauf merken"
+
+#: public/js/ai-sql-panel.js:137
+msgid "Ctrl+Enter sends · generated SQL is never run automatically"
+msgstr "Strg+Enter sendet · erzeugtes SQL wird nie automatisch ausgeführt"
+
+#: public/js/ai-sql-panel.js:146 public/js/ai.js:206 public/js/ai.js:307
+#: public/js/ai.js:308
+msgid "AI assistant"
+msgstr "KI-Assistent"
+
+#: public/js/ai-sql-panel.js:156
+msgid "Settings"
+msgstr "Einstellungen"
+
+#: public/js/ai-sql-panel.js:157
+msgid "Settings of the AI assistant"
+msgstr "Einstellungen des KI-Assistenten"
+
+#: public/js/ai-sql-panel.js:256 public/js/erd.js:961
+#: public/js/maintenance-status.js:303 public/js/objects.js:448
+#: public/js/rewrite.js:195 public/js/structure.js:185
+#: public/js/wraparound.js:366
+msgid "Table {name}"
+msgstr "Tabelle {name}"
+
+#: public/js/ai-sql-panel.js:257 public/js/erd.js:1053 public/js/objects.js:803
+#: public/js/objects.js:804
+msgid "Schema {name}"
+msgstr "Schema {name}"
+
+#: public/js/ai-sql-panel.js:258 public/js/erd.js:1054
+msgid "Whole database"
+msgstr "Ganze Datenbank"
+
+#: public/js/ai-sql-panel.js:316
+msgid "No SQL"
+msgstr "Kein SQL"
+
+#: public/js/ai-sql-panel.js:319
+msgid "Refine"
+msgstr "Verfeinern"
+
+#: public/js/ai-sql-panel.js:321
+msgid "Follow-up, e.g. “only active customers” or “sort by revenue”"
+msgstr "Nachfrage, z. B. „nur aktive Kunden“ oder „nach Umsatz sortieren“"
+
+#: public/js/ai-sql-panel.js:368 public/js/ai-sql-panel.js:401
+msgid "Insert"
+msgstr "Einfügen"
+
+#: public/js/ai-sql-panel.js:369
+msgid "Insert at the cursor of the editor"
+msgstr "An der Cursorposition im Editor einfügen"
+
+#: public/js/ai-sql-panel.js:375 public/js/ai-sql-panel.js:401
+msgid "Replace"
+msgstr "Ersetzen"
+
+#: public/js/ai-sql-panel.js:376
+msgid "Replace the content of the editor"
+msgstr "Inhalt des Editors ersetzen"
+
+#: public/js/ai-sql-panel.js:395
+msgid "Insert modifying SQL?"
+msgstr "Änderndes SQL einfügen?"
+
+#: public/js/ai-sql-panel.js:397
+msgid "The generated SQL changes data or the structure of the database ({n} statement). It is not run automatically; check it before running it."
+msgid_plural "The generated SQL changes data or the structure of the database ({n} statements). It is not run automatically; check it before running it."
+msgstr[0] "Das erzeugte SQL ändert Daten oder die Struktur der Datenbank ({n} Anweisung). Es wird nicht automatisch ausgeführt; bitte vor dem Ausführen prüfen."
+msgstr[1] "Das erzeugte SQL ändert Daten oder die Struktur der Datenbank ({n} Anweisungen). Es wird nicht automatisch ausgeführt; bitte vor dem Ausführen prüfen."
+
+#: public/js/ai.js:24
+msgid "Claude by Anthropic, billed per use with your API key."
+msgstr "Claude von Anthropic, abgerechnet nach Nutzung über deinen API-Schlüssel."
+
+#: public/js/ai.js:25
+msgid "Claude Code installed on the Gagnastjóri server, with the subscription of its operator."
+msgstr "Claude Code auf dem Gagnastjóri-Server, mit dem Abo seines Betreibers."
+
+#: public/js/ai.js:26
+msgid "A local model on an Ollama server; the data stays in your network."
+msgstr "Ein lokales Modell auf einem Ollama-Server; die Daten bleiben in deinem Netz."
+
+#: public/js/ai.js:60
+msgid "AI assistant: data notice"
+msgstr "KI-Assistent: Datenhinweis"
+
+#: public/js/ai.js:66
+msgid "Accept"
+msgstr "Zustimmen"
+
+#: public/js/ai.js:88
+msgid "To answer, the assistant sends data to the chosen AI provider:"
+msgstr "Für eine Antwort sendet der Assistent Daten an den gewählten KI-Anbieter:"
+
+#: public/js/ai.js:92
+msgid "names, types, keys and comments of tables, views and columns of the database"
+msgstr "Namen, Typen, Schlüssel und Kommentare von Tabellen, Views und Spalten der Datenbank"
+
+#: public/js/ai.js:93
+msgid "your question and the SQL, error messages or execution plans you pass on"
+msgstr "deine Frage sowie SQL, Fehlermeldungen oder Ausführungspläne, die du übergibst"
+
+#: public/js/ai.js:94
+msgid "when optimizing: indexes and statistics of the tables involved (row counts, sizes, share of NULLs and distinct values – no values)"
+msgstr "beim Optimieren: Indizes und Statistiken der beteiligten Tabellen (Zeilenzahlen, Größen, Anteil der NULL-Werte und verschiedener Werte – keine Werte selbst)"
+
+#: public/js/ai.js:95
+msgid "a few sample rows per table – only if you allow it in the settings"
+msgstr "einige Beispielzeilen je Tabelle – nur wenn du es in den Einstellungen erlaubst"
+
+#: public/js/ai.js:99
+msgid "With the Claude API and Claude Code the data goes to Anthropic; with Ollama it stays on your Ollama server. Generated SQL is never executed automatically."
+msgstr "Bei der Claude API und Claude Code gehen die Daten an Anthropic, bei Ollama bleiben sie auf deinem Ollama-Server. Erzeugtes SQL wird nie automatisch ausgeführt."
+
+#: public/js/ai.js:129 public/js/ai.js:136
+msgid "Default ({effort})"
+msgstr "Standard ({effort})"
+
+#: public/js/ai.js:157
+msgid "Default ({model})"
+msgstr "Standard ({model})"
+
+#: public/js/ai.js:163
+msgid "A key is stored (encrypted). Enter a new one to replace it."
+msgstr "Ein Schlüssel ist (verschlüsselt) gespeichert. Gib einen neuen ein, um ihn zu ersetzen."
+
+#: public/js/ai.js:165
+msgid "No own key: the key of this installation is used."
+msgstr "Kein eigener Schlüssel: Der Schlüssel dieser Installation wird verwendet."
+
+#: public/js/ai.js:166
+msgid "No key stored yet."
+msgstr "Noch kein Schlüssel gespeichert."
+
+#: public/js/ai.js:170
+msgid "API key"
+msgstr "API-Schlüssel"
+
+#: public/js/ai.js:171
+msgid "Remove the stored key"
+msgstr "Gespeicherten Schlüssel entfernen"
+
+#: public/js/ai.js:175
+msgid "Provider"
+msgstr "Anbieter"
+
+#: public/js/ai.js:177
+msgid "Model"
+msgstr "Modell"
+
+#: public/js/ai.js:179
+msgid "Effort"
+msgstr "Aufwand"
+
+#: public/js/ai.js:179
+msgid "Higher effort: more thorough answers, more tokens."
+msgstr "Höherer Aufwand: gründlichere Antworten, mehr Tokens."
+
+#: public/js/ai.js:180
+msgid "Effort for optimizing"
+msgstr "Aufwand beim Optimieren"
+
+#: public/js/ai.js:180
+msgid "Reviewing a query with its execution plan is worth more effort."
+msgstr "Eine Abfrage samt Ausführungsplan zu prüfen lohnt mehr Aufwand."
+
+#: public/js/ai.js:182
+msgid "Send a few sample rows per table"
+msgstr "Einige Beispielzeilen je Tabelle mitsenden"
+
+#: public/js/ai.js:183
+msgid "Data notice"
+msgstr "Datenhinweis"
+
+#: public/js/ai.js:184
+msgid "I have read the data notice and agree"
+msgstr "Ich habe den Datenhinweis gelesen und stimme zu"
+
+#: public/js/ai.js:212 public/js/connections.js:90 public/js/connections.js:288
+msgid "Test connection"
+msgstr "Verbindung testen"
+
+#: public/js/ai.js:215
+msgid "Asking the provider…"
+msgstr "Frage den Anbieter …"
+
+#: public/js/ai.js:222
+msgid "The assistant answers ({model})."
+msgstr "Der Assistent antwortet ({model})."
+
+#: public/js/ai.js:236
+msgid "Settings of the AI assistant saved."
+msgstr "Einstellungen des KI-Assistenten gespeichert."
+
+#: public/js/ai.js:253
+msgid "No API key for the Claude API. Enter one in the settings of the AI assistant."
+msgstr "Kein API-Schlüssel für die Claude API. Trage einen in den Einstellungen des KI-Assistenten ein."
+
+#: public/js/ai.js:254
+msgid "The AI provider rejected the API key."
+msgstr "Der KI-Anbieter hat den API-Schlüssel abgelehnt."
+
+#: public/js/ai.js:255
+msgid "Rate limit of the AI provider reached. Please try again later."
+msgstr "Ratenlimit des KI-Anbieters erreicht. Bitte später erneut versuchen."
+
+#: public/js/ai.js:256
+msgid "The AI provider is overloaded. Please try again later."
+msgstr "Der KI-Anbieter ist überlastet. Bitte später erneut versuchen."
+
+#: public/js/ai.js:257
+msgid "The AI provider did not answer in time."
+msgstr "Der KI-Anbieter hat nicht rechtzeitig geantwortet."
+
+#: public/js/ai.js:258
+msgid "The AI provider is not reachable."
+msgstr "Der KI-Anbieter ist nicht erreichbar."
+
+#: public/js/ai.js:259
+msgid "The model declined the request."
+msgstr "Das Modell hat die Anfrage abgelehnt."
+
+#: public/js/ai.js:260
+msgid "An AI request is already running."
+msgstr "Es läuft bereits eine KI-Anfrage."
+
+#: public/js/ai.js:261
+msgid "Please accept the data notice of the AI assistant first."
+msgstr "Bitte zuerst dem Datenhinweis des KI-Assistenten zustimmen."
+
+#: public/js/ai.js:262
+msgid "Claude Code failed."
+msgstr "Claude Code ist fehlgeschlagen."
+
+#: public/js/ai.js:263
+msgid "Claude Code did not answer in time."
+msgstr "Claude Code hat nicht rechtzeitig geantwortet."
+
+#: public/js/ai.js:264
+msgid "The Ollama model was not found."
+msgstr "Das Ollama-Modell wurde nicht gefunden."
+
+#: public/js/ai.js:273
+msgid "{count} out"
+msgstr "{count} aus"
+
+#: public/js/ai.js:273
+msgid "{count} tokens in"
+msgstr "{count} Tokens ein"
+
+#: public/js/ai.js:274
+msgid "{count} from cache"
+msgstr "{count} aus dem Cache"
+
+#: public/js/api.js:17
+msgid "Network error"
+msgstr "Netzwerkfehler"
+
+#: public/js/api.js:29
+msgid "Permission denied"
+msgstr "Keine Berechtigung"
+
+#: public/js/api.js:30
+msgid "Your account lacks the permission {permission}. Ask an administrator."
+msgstr "Deinem Konto fehlt die Berechtigung {permission}. Wende dich an einen Administrator."
+
+#: public/js/api.js:59
+msgid "Server not reachable"
+msgstr "Server nicht erreichbar"
+
+#: public/js/app.js:34
+msgid "No servers yet. Add one with “+”."
+msgstr "Noch keine Server angelegt. Mit „+“ hinzufügen."
+
+#: public/js/app.js:72
+msgid "Welcome"
+msgstr "Willkommen"
+
+#: public/js/app.js:76
+msgid "Welcome to Gagnastjóri"
+msgstr "Willkommen bei Gagnastjóri"
+
+#: public/js/app.js:79
+msgid "Select a server in the object tree to browse databases, run queries and edit tables."
+msgstr "Server im Objektbaum auswählen, um Datenbanken zu durchsuchen, Abfragen auszuführen und Tabellen zu bearbeiten."
+
+#: public/js/app.js:87
+msgid "Version {version}"
+msgstr "Version {version}"
+
+#: public/js/app.js:106
+msgid "Please enter username and password."
+msgstr "Bitte Benutzername und Passwort eingeben."
+
+#: public/js/app.js:118
+msgid "Wrong username or password."
+msgstr "Benutzername oder Passwort ist falsch."
+
+#: public/js/app.js:120
+msgid "Too many failed attempts. Please try again later."
+msgstr "Zu viele Fehlversuche. Bitte später erneut versuchen."
+
+#: public/js/app.js:122
+msgid "This account is disabled. Ask an administrator."
+msgstr "Dieses Konto ist deaktiviert. Wende dich an einen Administrator."
+
+#: public/js/app.js:123
+msgid "Sign-in failed: {message}"
+msgstr "Anmeldung fehlgeschlagen: {message}"
+
+#: public/js/app.js:136
+msgid "Signed out."
+msgstr "Abgemeldet."
+
+#: public/js/app.js:157
+msgid "Theme: automatic"
+msgstr "Farbschema: automatisch"
+
+#: public/js/app.js:157
+msgid "Theme: dark"
+msgstr "Farbschema: dunkel"
+
+#: public/js/app.js:157
+msgid "Theme: light"
+msgstr "Farbschema: hell"
+
+#: public/js/app.js:180
+msgid "Browser language"
+msgstr "Browsersprache"
+
+#: public/js/connections.js:19
+msgid "disable – no encryption"
+msgstr "disable – keine Verschlüsselung"
+
+#: public/js/connections.js:21
+msgid "prefer (default)"
+msgstr "prefer (Standard)"
+
+#: public/js/connections.js:22
+msgid "require – enforce encryption"
+msgstr "require – Verschlüsselung erzwingen"
+
+#: public/js/connections.js:23
+msgid "verify-ca – verify certificate"
+msgstr "verify-ca – Zertifikat prüfen"
+
+#: public/js/connections.js:24
+msgid "verify-full – verify certificate and host name"
+msgstr "verify-full – Zertifikat + Hostname prüfen"
+
+#: public/js/connections.js:55 public/js/connections.js:56
+#: public/js/connections.js:283
+msgid "Add server"
+msgstr "Server hinzufügen"
+
+#: public/js/connections.js:69 public/js/connections.js:95
+#: public/js/index-overview.js:143 public/js/objects.js:144
+#: public/js/views.js:187 public/js/wraparound.js:399
+msgid "Refresh"
+msgstr "Aktualisieren"
+
+#: public/js/connections.js:70
+msgid "Refresh server list"
+msgstr "Serverliste aktualisieren"
+
+#: public/js/connections.js:81
+msgid "Monitoring"
+msgstr "Monitoring"
+
+#: public/js/connections.js:84 public/js/objects.js:134
+msgid "PSQL terminal"
+msgstr "PSQL-Terminal"
+
+#: public/js/connections.js:87
+msgid "Server log"
+msgstr "Server-Log"
+
+#: public/js/connections.js:92
+msgid "Create database …"
+msgstr "Datenbank anlegen …"
+
+#: public/js/connections.js:93 public/js/objects.js:189
+msgid "Create login role …"
+msgstr "Login-Rolle anlegen …"
+
+#: public/js/connections.js:94 public/js/objects.js:190
+msgid "Create group role …"
+msgstr "Gruppenrolle anlegen …"
+
+#: public/js/connections.js:112
+msgid "Connection to “{name}” succeeded"
+msgstr "Verbindung zu „{name}“ erfolgreich"
+
+#: public/js/connections.js:115
+msgid "Connection to “{name}” failed"
+msgstr "Verbindung zu „{name}“ fehlgeschlagen"
+
+#: public/js/connections.js:121
+msgid "Delete server"
+msgstr "Server löschen"
+
+#: public/js/connections.js:122
+msgid "Really delete server “{name}” ({host})? Its logins and group assignments are deleted too, open connections and terminals of all users are closed."
+msgstr "Server „{name}“ ({host}) wirklich löschen? Seine Logins und Gruppen-Zuordnungen werden mit gelöscht, offene Verbindungen und Terminals aller Benutzer getrennt."
+
+#: public/js/connections.js:132
+msgid "Server “{name}” deleted"
+msgstr "Server „{name}“ gelöscht"
+
+#: public/js/connections.js:190
+msgid "Host name or IP address"
+msgstr "Hostname oder IP-Adresse"
+
+#: public/js/connections.js:191
+msgid "Port"
+msgstr "Port"
+
+#: public/js/connections.js:192
+msgid "Maintenance database"
+msgstr "Wartungsdatenbank"
+
+#: public/js/connections.js:193
+msgid "Login of the default credential. Further logins and the groups using this server: Administration → Servers"
+msgstr "Login der Standard-Zugangsdaten. Weitere Logins und die Gruppen, die diesen Server nutzen: Verwaltung → Server"
+
+#: public/js/connections.js:196
+msgid "Remove stored password"
+msgstr "Gespeichertes Passwort entfernen"
+
+#: public/js/connections.js:198
+msgid "SSL mode"
+msgstr "SSL-Modus"
+
+#: public/js/connections.js:243
+msgid "Testing connection …"
+msgstr "Verbindung wird getestet …"
+
+#: public/js/connections.js:249
+msgid "Connection succeeded ({ms} ms)"
+msgstr "Verbindung erfolgreich ({ms} ms)"
+
+#: public/js/connections.js:267
+msgid "Server “{name}” saved"
+msgstr "Server „{name}“ gespeichert"
+
+#: public/js/connections.js:283
+msgid "Edit server “{name}”"
+msgstr "Server „{name}“ bearbeiten"
+
+#: public/js/databases.js:43 public/js/extensions.js:108
+#: public/js/maintenance.js:100 public/js/structure.js:385
+#: public/js/structure.js:435 public/js/tables.js:166 public/js/tables.js:299
+#: public/js/views.js:85
+msgid "(default)"
+msgstr "(Standard)"
+
+#: public/js/databases.js:43 public/js/structure.js:382
+msgid "(default: {value})"
+msgstr "(Standard: {value})"
+
+#: public/js/databases.js:46 public/js/objects.js:595 public/js/sequences.js:80
+#: public/js/tables.js:151 public/js/types.js:140 public/js/views.js:59
+msgid "(current user)"
+msgstr "(aktueller Benutzer)"
+
+#: public/js/databases.js:46 public/js/databases.js:110
+#: public/js/functions.js:137 public/js/objects.js:592 public/js/objects.js:616
+#: public/js/sequences.js:80 public/js/sequences.js:122 public/js/tables.js:151
+#: public/js/tables.js:287 public/js/types.js:140 public/js/types.js:272
+#: public/js/views.js:59 public/js/views.js:126 public/js/wraparound.js:208
+msgid "Owner"
+msgstr "Besitzer"
+
+#: public/js/databases.js:49
+msgid "Template"
+msgstr "Template"
+
+#: public/js/databases.js:53
+msgid "Use template0 for an encoding or locale different from template1."
+msgstr "Für ein anderes Encoding oder eine andere Locale als in template1 template0 verwenden."
+
+#: public/js/databases.js:55 public/js/databases.js:136
+msgid "Encoding"
+msgstr "Encoding"
+
+#: public/js/databases.js:60 public/js/databases.js:139
+msgid "Locale provider"
+msgstr "Locale-Provider"
+
+#: public/js/databases.js:67 public/js/databases.js:137
+msgid "Collation (LC_COLLATE)"
+msgstr "Sortierung (LC_COLLATE)"
+
+#: public/js/databases.js:68 public/js/databases.js:138
+msgid "Character classes (LC_CTYPE)"
+msgstr "Zeichenklassen (LC_CTYPE)"
+
+#: public/js/databases.js:71
+msgid "ICU locale"
+msgstr "ICU-Locale"
+
+#: public/js/databases.js:71
+msgid "Only with the locale provider icu."
+msgstr "Nur mit dem Locale-Provider icu."
+
+#: public/js/databases.js:74 public/js/databases.js:124
+#: public/js/structure.js:385 public/js/structure.js:435
+#: public/js/tables.js:166 public/js/tables.js:299 public/js/views.js:85
+msgid "Tablespace"
+msgstr "Tablespace"
+
+#: public/js/databases.js:75 public/js/databases.js:113 public/js/roles.js:51
+msgid "Connection limit"
+msgstr "Verbindungslimit"
+
+#: public/js/databases.js:75 public/js/databases.js:116 public/js/roles.js:51
+msgid "unlimited"
+msgstr "unbegrenzt"
+
+#: public/js/databases.js:76 public/js/databases.js:131
+#: public/js/extensions.js:112 public/js/extensions.js:161
+#: public/js/functions.js:162 public/js/objects.js:597 public/js/objects.js:617
+#: public/js/roles.js:90 public/js/roles.js:142 public/js/sequences.js:81
+#: public/js/sequences.js:124 public/js/structure.js:79
+#: public/js/structure.js:112 public/js/structure.js:259
+#: public/js/structure.js:298 public/js/structure.js:387
+#: public/js/structure.js:436 public/js/tables.js:167 public/js/tables.js:288
+#: public/js/triggers.js:84 public/js/triggers.js:135 public/js/types.js:141
+#: public/js/types.js:279 public/js/views.js:61 public/js/views.js:128
+msgid "Comment"
+msgstr "Kommentar"
+
+#: public/js/databases.js:80
+msgid "Create database on “{server}”"
+msgstr "Datenbank auf „{server}“ anlegen"
+
+#: public/js/databases.js:84
+msgid "Database “{name}” created"
+msgstr "Datenbank „{name}“ angelegt"
+
+#: public/js/databases.js:118
+msgid "Allow connections"
+msgstr "Verbindungen erlauben"
+
+#: public/js/databases.js:119
+msgid "Template (can be copied by anyone with CREATEDB)"
+msgstr "Template (von jedem mit CREATEDB kopierbar)"
+
+#: public/js/databases.js:128
+msgid "Moving copies all data; nobody may be connected meanwhile."
+msgstr "Verschieben kopiert alle Daten; währenddessen darf niemand verbunden sein."
+
+#: public/js/databases.js:140 public/js/index-overview.js:129
+#: public/js/maintenance-status.js:179 public/js/structure.js:421
+#: public/js/tables.js:297 public/js/views.js:136 public/js/wraparound.js:394
+msgid "Size"
+msgstr "Größe"
+
+#: public/js/databases.js:141
+msgid "Other connections"
+msgstr "Andere Verbindungen"
+
+#: public/js/databases.js:145
+msgid "Database “{name}”"
+msgstr "Datenbank „{name}“"
+
+#: public/js/databases.js:145
+msgid "Rename database “{name}”"
+msgstr "Datenbank „{name}“ umbenennen"
+
+#: public/js/databases.js:160 public/js/functions.js:187
+#: public/js/objects.js:627 public/js/roles.js:174 public/js/sequences.js:147
+#: public/js/structure.js:159 public/js/tables.js:311 public/js/triggers.js:139
+#: public/js/types.js:301 public/js/types.js:375 public/js/types.js:413
+#: public/js/types.js:466 public/js/views.js:166
+msgid "Rename"
+msgstr "Umbenennen"
+
+#: public/js/databases.js:161
+msgid "Database “{name}” saved"
+msgstr "Datenbank „{name}“ gespeichert"
+
+#: public/js/databases.js:179
+msgid "{n} other connection is open. Without WITH (FORCE) the database cannot be dropped."
+msgid_plural "{n} other connections are open. Without WITH (FORCE) the database cannot be dropped."
+msgstr[0] "{n} andere Verbindung ist offen. Ohne WITH (FORCE) kann die Datenbank nicht gelöscht werden."
+msgstr[1] "{n} andere Verbindungen sind offen. Ohne WITH (FORCE) kann die Datenbank nicht gelöscht werden."
+
+#: public/js/databases.js:186
+msgid "Delete database"
+msgstr "Datenbank löschen"
+
+#: public/js/databases.js:190
+msgid "Really delete database “{name}” with all its data? This cannot be undone."
+msgstr "Datenbank „{name}“ mit allen Daten wirklich löschen? Das kann nicht rückgängig gemacht werden."
+
+#: public/js/databases.js:193
+msgid "Terminate other connections first (WITH FORCE)"
+msgstr "Andere Verbindungen vorher beenden (WITH FORCE)"
+
+#: public/js/databases.js:195
+msgid "Database “{name}” deleted"
+msgstr "Datenbank „{name}“ gelöscht"
+
+#: public/js/ddl.js:135 public/js/erd.js:1300
+msgid "Open in query tool"
+msgstr "Im Query Tool öffnen"
+
+#: public/js/ddl.js:142 public/js/erd.js:164
+msgid "SQL"
+msgstr "SQL"
+
+#: public/js/ddl.js:157 public/js/editor.js:588
+msgid "Hint: {hint}"
+msgstr "Hinweis: {hint}"
+
+#: public/js/ddl.js:330
+msgid "Nothing to change."
+msgstr "Nichts zu ändern."
+
+#: public/js/ddl.js:361 public/js/ddl.js:473 public/js/maintenance.js:164
+#: public/js/rewrite.js:115
+msgid "Show SQL"
+msgstr "SQL anzeigen"
+
+#: public/js/ddl.js:364
+msgid "Create"
+msgstr "Anlegen"
+
+#: public/js/ddl.js:373
+msgid "Done"
+msgstr "Erledigt"
+
+#: public/js/ddl.js:439
+msgid "Also drop dependent objects (CASCADE)"
+msgstr "Abhängige Objekte ebenfalls löschen (CASCADE)"
+
+#: public/js/ddl.js:445
+msgid "Type “{name}” to confirm"
+msgstr "Zur Bestätigung „{name}“ eingeben"
+
+#: public/js/ddl.js:484
+msgid "Deleted"
+msgstr "Gelöscht"
+
+#: public/js/editor.js:31
+msgid "Open transaction was rolled back; run COMMIT in the same script to keep changes"
+msgstr "Offene Transaktion wurde zurückgerollt; COMMIT im selben Skript ausführen, um die Änderungen zu behalten"
+
+#: public/js/editor.js:34
+msgid "The password was sent to PostgreSQL in plain text and may show up in its server log; the role dialog sends a SCRAM-SHA-256 hash instead"
+msgstr "Das Passwort wurde im Klartext an PostgreSQL übertragen und kann im Server-Log auftauchen; der Rollen-Dialog überträgt stattdessen einen SCRAM-SHA-256-Hash"
+
+#: public/js/editor.js:37
+msgid "Masked password"
+msgstr "Maskiertes Passwort"
+
+#: public/js/editor.js:37
+msgid "The statement contains PASSWORD '***' from the query history; enter the password again."
+msgstr "Die Anweisung enthält PASSWORD '***' aus dem Abfrageverlauf; bitte das Passwort erneut eingeben."
+
+#: public/js/editor.js:90 public/js/editor.js:718
+msgid "{n} row"
+msgid_plural "{n} rows"
+msgstr[0] "{n} Zeile"
+msgstr[1] "{n} Zeilen"
+
+#: public/js/editor.js:92
+msgid "{n} affected"
+msgid_plural "{n} affected"
+msgstr[0] "{n} betroffen"
+msgstr[1] "{n} betroffen"
+
+#: public/js/editor.js:95
+msgid "{n} statement"
+msgid_plural "{n} statements"
+msgstr[0] "{n} Anweisung"
+msgstr[1] "{n} Anweisungen"
+
+#: public/js/editor.js:108
+msgid "Query {number} – {database}"
+msgstr "Query {number} – {database}"
+
+#: public/js/editor.js:130
+msgid "Run (Ctrl+Enter / F5); only the selection if there is one"
+msgstr "Ausführen (Strg+Enter / F5); bei Auswahl nur die Auswahl"
+
+#: public/js/editor.js:131
+msgid "▶ Run"
+msgstr "▶ Ausführen"
+
+#: public/js/editor.js:134 public/js/objects.js:738 public/js/objects.js:740
+msgid "Database {name}"
+msgstr "Datenbank {name}"
+
+#: public/js/editor.js:144 public/js/maintenance.js:168
+#: public/js/rewrite.js:117
+msgid "■ Cancel"
+msgstr "■ Abbrechen"
+
+#: public/js/editor.js:145
+msgid "Cancel the running query on the server"
+msgstr "Laufende Abfrage auf dem Server abbrechen"
+
+#: public/js/editor.js:149
+msgid "History"
+msgstr "Verlauf"
+
+#: public/js/editor.js:154
+msgid "Assistant"
+msgstr "Assistent"
+
+#: public/js/editor.js:155
+msgid "Generate SQL from a question with the AI assistant (Ctrl+K)"
+msgstr "SQL aus einer Frage mit dem KI-Assistenten erzeugen (Strg+K)"
+
+#: public/js/editor.js:165
+msgid "Explain the selection, or the statement at the cursor, with the AI assistant"
+msgstr "Die Auswahl oder die Anweisung an der Cursorposition mit dem KI-Assistenten erklären"
+
+#: public/js/editor.js:174
+msgid "Optimize the selection, or the statement at the cursor, with its execution plan and index suggestions (AI assistant)"
+msgstr "Die Auswahl oder die Anweisung an der Cursorposition mit Ausführungsplan und Index-Vorschlägen optimieren (KI-Assistent)"
+
+#: public/js/editor.js:182
+msgid "Save as view …"
+msgstr "Als View speichern …"
+
+#: public/js/editor.js:183
+msgid "Create a view from the query (the selection, if there is one)"
+msgstr "View aus der Abfrage anlegen (bei Auswahl aus der Auswahl)"
+
+#: public/js/editor.js:197
+msgid "Enter a query and run it with Ctrl+Enter."
+msgstr "Abfrage eingeben und mit Strg+Enter ausführen."
+
+#: public/js/editor.js:306
+msgid "There is no SQL to optimize."
+msgstr "Es gibt kein SQL zum Optimieren."
+
+#: public/js/editor.js:313
+msgid "Improved statement applied – check it before running it."
+msgstr "Verbesserte Anweisung übernommen – bitte vor dem Ausführen prüfen."
+
+#: public/js/editor.js:333
+msgid "line {line}"
+msgstr "Zeile {line}"
+
+#: public/js/editor.js:333
+msgid "lines {from}–{to}"
+msgstr "Zeilen {from}–{to}"
+
+#: public/js/editor.js:341
+msgid "Selection, {lines}"
+msgstr "Auswahl, {lines}"
+
+#: public/js/editor.js:342
+msgid "Statement at the cursor"
+msgstr "Anweisung an der Cursorposition"
+
+#: public/js/editor.js:344
+msgid "Statement {number} of {count}, {lines}"
+msgstr "Anweisung {number} von {count}, {lines}"
+
+#: public/js/editor.js:381
+msgid "Run"
+msgstr "Ausführen"
+
+#: public/js/editor.js:381
+msgid "Run selection"
+msgstr "Auswahl ausführen"
+
+#: public/js/editor.js:382
+msgid "Generate SQL with the assistant … (Ctrl+K)"
+msgstr "SQL mit dem Assistenten erzeugen … (Strg+K)"
+
+#: public/js/editor.js:383
+msgid "Explain the selection"
+msgstr "Auswahl erklären"
+
+#: public/js/editor.js:383
+msgid "Explain the statement at the cursor"
+msgstr "Anweisung an der Cursorposition erklären"
+
+#: public/js/editor.js:384
+msgid "Optimize the selection"
+msgstr "Auswahl optimieren"
+
+#: public/js/editor.js:384
+msgid "Optimize the statement at the cursor"
+msgstr "Anweisung an der Cursorposition optimieren"
+
+#: public/js/editor.js:387
+msgid "Cut"
+msgstr "Ausschneiden"
+
+#: public/js/editor.js:393
+msgid "Paste"
+msgstr "Einfügen"
+
+#: public/js/editor.js:397
+msgid "Pasting is not allowed by the browser; use Ctrl+V"
+msgstr "Der Browser erlaubt das Einfügen nicht; bitte Strg+V verwenden"
+
+#: public/js/editor.js:400
+msgid "Select all"
+msgstr "Alles auswählen"
+
+#: public/js/editor.js:421 public/js/maintenance.js:187
+#: public/js/rewrite.js:147
+msgid "Running …"
+msgstr "Läuft …"
+
+#: public/js/editor.js:460
+msgid "Cancelling …"
+msgstr "Wird abgebrochen …"
+
+#: public/js/editor.js:465
+msgid "Cancelling failed: {message}"
+msgstr "Abbrechen fehlgeschlagen: {message}"
+
+#: public/js/editor.js:481
+msgid "Limited to {n} row – use LIMIT/OFFSET for more data"
+msgid_plural "Limited to {n} rows – use LIMIT/OFFSET for more data"
+msgstr[0] "Auf {n} Zeile begrenzt – für mehr Daten LIMIT/OFFSET verwenden"
+msgstr[1] "Auf {n} Zeilen begrenzt – für mehr Daten LIMIT/OFFSET verwenden"
+
+#: public/js/editor.js:497
+msgid "Executed successfully: {command}"
+msgstr "Erfolgreich ausgeführt: {command}"
+
+#: public/js/editor.js:522
+msgid "Editable: {table}"
+msgstr "Bearbeitbar: {table}"
+
+#: public/js/editor.js:522 public/js/grid.js:318
+msgid "Read-only"
+msgstr "Schreibgeschützt"
+
+#: public/js/editor.js:525
+msgid "Double-click a cell to edit (saved immediately); click row numbers and press Del to delete; new rows only appear in this result – they need not match the query’s conditions"
+msgstr "Doppelklick auf eine Zelle zum Bearbeiten (sofort gespeichert); Zeilennummer anklicken und Entf zum Löschen; neue Zeilen erscheinen nur hier im Ergebnis – sie müssen die Bedingungen der Abfrage nicht erfüllen"
+
+#: public/js/editor.js:529
+msgid "Only results whose columns come unchanged from exactly one table with a primary key (including all primary key columns) are editable"
+msgstr "Nur Ergebnisse, deren Spalten unverändert aus genau einer Tabelle mit Primärschlüssel stammen (inkl. aller Primärschlüsselspalten), sind bearbeitbar"
+
+#: public/js/editor.js:565 public/js/grid.js:276
+msgid "No rows"
+msgstr "Keine Zeilen"
+
+#: public/js/editor.js:579
+msgid "Error"
+msgstr "Fehler"
+
+#: public/js/editor.js:594 public/js/erd.js:1228
+msgid "Statement {number}"
+msgstr "Anweisung {number}"
+
+#: public/js/editor.js:615
+msgid "Correction applied – check it and run it again."
+msgstr "Korrektur übernommen – bitte prüfen und erneut ausführen."
+
+#: public/js/editor.js:635
+msgid "The statement was changed in the editor meanwhile; the suggestion was not applied."
+msgstr "Die Anweisung wurde im Editor inzwischen geändert; der Vorschlag wurde nicht übernommen."
+
+#: public/js/editor.js:662
+msgid "History – {database}"
+msgstr "Verlauf – {database}"
+
+#: public/js/editor.js:664
+msgid "No queries yet."
+msgstr "Noch keine Abfragen."
+
+#: public/js/editor.js:677
+msgid "The query history does not keep passwords: replace PASSWORD '***' before running the statement."
+msgstr "Der Abfrageverlauf speichert keine Passwörter: PASSWORD '***' vor dem Ausführen ersetzen."
+
+#: public/js/editor.js:692
+msgid "Query from the history ({time})"
+msgstr "Abfrage aus dem Verlauf ({time})"
+
+#: public/js/editor.js:704
+msgid "Copy into the editor"
+msgstr "In den Editor übernehmen"
+
+#: public/js/editor.js:709
+msgid "AI"
+msgstr "KI"
+
+#: public/js/editor.js:709
+msgid "Generated by the AI assistant"
+msgstr "Vom KI-Assistenten erzeugt"
+
+#: public/js/erd.js:96 public/js/erd.js:98
+msgid "ERD – {name}"
+msgstr "ERD – {name}"
+
+#: public/js/erd.js:135 public/js/erd.js:136
+msgid "Find table"
+msgstr "Tabelle suchen"
+
+#: public/js/erd.js:145
+msgid "Edit the selected table"
+msgstr "Gewählte Tabelle bearbeiten"
+
+#: public/js/erd.js:146
+msgid "Copy the selected table"
+msgstr "Gewählte Tabelle kopieren"
+
+#: public/js/erd.js:147
+msgid "Delete the selected tables"
+msgstr "Gewählte Tabellen löschen"
+
+#: public/js/erd.js:152
+msgid "Reload the diagram"
+msgstr "Diagramm neu laden"
+
+#: public/js/erd.js:153
+msgid "Arrange the tables automatically (forgets the saved positions)"
+msgstr "Tabellen automatisch anordnen (verwirft die gespeicherten Positionen)"
+
+#: public/js/erd.js:153 public/js/erd.js:828
+msgid "Auto layout"
+msgstr "Automatisch anordnen"
+
+#: public/js/erd.js:154
+msgid "Zoom out"
+msgstr "Verkleinern"
+
+#: public/js/erd.js:156
+msgid "Zoom in"
+msgstr "Vergrößern"
+
+#: public/js/erd.js:157 public/js/erd.js:827
+msgid "Fit"
+msgstr "Einpassen"
+
+#: public/js/erd.js:157
+msgid "Fit the diagram into the view"
+msgstr "Diagramm in die Ansicht einpassen"
+
+#: public/js/erd.js:159 public/js/erd.js:1254 public/js/objects.js:64
+msgid "Tables"
+msgstr "Tabellen"
+
+#: public/js/erd.js:162
+msgid "Download as SVG"
+msgstr "Als SVG herunterladen"
+
+#: public/js/erd.js:162
+msgid "SVG"
+msgstr "SVG"
+
+#: public/js/erd.js:163
+msgid "Download as PNG"
+msgstr "Als PNG herunterladen"
+
+#: public/js/erd.js:163
+msgid "PNG"
+msgstr "PNG"
+
+#: public/js/erd.js:164
+msgid "Create the SQL script of the diagram or of the selected tables"
+msgstr "SQL-Skript des Diagramms oder der gewählten Tabellen erzeugen"
+
+#: public/js/erd.js:166
+msgid "Relations"
+msgstr "Beziehungen"
+
+#: public/js/erd.js:166
+msgid "Suggest missing foreign keys of the selected tables (else of the diagram) with the AI assistant"
+msgstr "Fehlende Fremdschlüssel der gewählten Tabellen (sonst des Diagramms) mit dem KI-Assistenten vorschlagen"
+
+#: public/js/erd.js:178
+msgid "Entity-relationship diagram"
+msgstr "Entity-Relationship-Diagramm"
+
+#: public/js/erd.js:183
+msgid "No tables."
+msgstr "Keine Tabellen."
+
+#: public/js/erd.js:186 public/js/erd.js:1101
+msgid "Suggested foreign keys"
+msgstr "Vorgeschlagene Fremdschlüssel"
+
+#: public/js/erd.js:284 public/js/erd.js:961 public/js/erd.js:1051
+#: public/js/maintenance-status.js:303 public/js/objects.js:639
+msgid "{n} table"
+msgid_plural "{n} tables"
+msgstr[0] "{n} Tabelle"
+msgstr[1] "{n} Tabellen"
+
+#: public/js/erd.js:285
+msgid "{n} foreign key"
+msgid_plural "{n} foreign keys"
+msgstr[0] "{n} Fremdschlüssel"
+msgstr[1] "{n} Fremdschlüssel"
+
+#: public/js/erd.js:287
+msgid "only the first {n} tables"
+msgstr "nur die ersten {n} Tabellen"
+
+#: public/js/erd.js:324
+msgid "{name} (other schema)"
+msgstr "{name} (anderes Schema)"
+
+#: public/js/erd.js:329 public/js/objects.js:82
+msgid "Partitioned table"
+msgstr "Partitionierte Tabelle"
+
+#: public/js/erd.js:330
+msgid "Table of another schema (referenced)"
+msgstr "Tabelle eines anderen Schemas (referenziert)"
+
+#: public/js/erd.js:344
+msgid "Hide the column details of this table"
+msgstr "Spaltendetails dieser Tabelle ausblenden"
+
+#: public/js/erd.js:344
+msgid "Show the column details of this table"
+msgstr "Spaltendetails dieser Tabelle einblenden"
+
+#: public/js/erd.js:347
+msgid "Edit table …"
+msgstr "Tabelle bearbeiten …"
+
+#: public/js/erd.js:381
+msgid "Drag onto a column of another table to add a foreign key"
+msgstr "Auf eine Spalte einer anderen Tabelle ziehen, um einen Fremdschlüssel anzulegen"
+
+#: public/js/erd.js:389
+msgid "(no columns)"
+msgstr "(keine Spalten)"
+
+#: public/js/erd.js:471
+msgid "Hide the column details of all tables"
+msgstr "Spaltendetails aller Tabellen ausblenden"
+
+#: public/js/erd.js:471
+msgid "Show the column details of all tables"
+msgstr "Spaltendetails aller Tabellen einblenden"
+
+#: public/js/erd.js:729
+msgid "Show data"
+msgstr "Daten anzeigen"
+
+#: public/js/erd.js:730
+msgid "ERD around this table"
+msgstr "ERD um diese Tabelle"
+
+#: public/js/erd.js:731
+msgid "Center"
+msgstr "Zentrieren"
+
+#: public/js/erd.js:735 public/js/objects.js:529
+msgid "Add column …"
+msgstr "Spalte hinzufügen …"
+
+#: public/js/erd.js:736 public/js/objects.js:530
+msgid "Add constraint …"
+msgstr "Constraint hinzufügen …"
+
+#: public/js/erd.js:738 public/js/objects.js:198 public/js/objects.js:263
+#: public/js/objects.js:312 public/js/objects.js:335 public/js/objects.js:430
+#: public/js/objects.js:439 public/js/objects.js:477 public/js/objects.js:486
+#: public/js/objects.js:496 public/js/objects.js:511 public/js/objects.js:546
+#: public/js/objects.js:745 public/js/objects.js:798
+msgid "Properties …"
+msgstr "Eigenschaften …"
+
+#: public/js/erd.js:739 public/js/objects.js:199 public/js/objects.js:264
+#: public/js/objects.js:315 public/js/objects.js:431 public/js/objects.js:440
+#: public/js/objects.js:478 public/js/objects.js:512 public/js/objects.js:547
+#: public/js/objects.js:749 public/js/objects.js:799
+msgid "Rename …"
+msgstr "Umbenennen …"
+
+#: public/js/erd.js:740
+msgid "Copy …"
+msgstr "Kopieren …"
+
+#: public/js/erd.js:742
+msgid "Delete table …"
+msgid_plural "Delete {n} tables …"
+msgstr[0] "Tabelle löschen …"
+msgstr[1] "{n} Tabellen löschen …"
+
+#: public/js/erd.js:752
+msgid "Hide column details"
+msgstr "Spaltendetails ausblenden"
+
+#: public/js/erd.js:752
+msgid "Show column details"
+msgstr "Spaltendetails einblenden"
+
+#: public/js/erd.js:770
+msgid "Column “{name}” …"
+msgstr "Spalte „{name}“ …"
+
+#: public/js/erd.js:771
+msgid "Rename column …"
+msgstr "Spalte umbenennen …"
+
+#: public/js/erd.js:773
+msgid "Foreign key from “{name}” …"
+msgstr "Fremdschlüssel von „{name}“ …"
+
+#: public/js/erd.js:776
+msgid "Delete column …"
+msgstr "Spalte löschen …"
+
+#: public/js/erd.js:797
+msgid "Foreign key “{name}” …"
+msgstr "Fremdschlüssel „{name}“ …"
+
+#: public/js/erd.js:798
+msgid "Delete foreign key …"
+msgstr "Fremdschlüssel löschen …"
+
+#: public/js/erd.js:802 public/js/erd.js:803
+msgid "Center “{name}”"
+msgstr "„{name}“ zentrieren"
+
+#: public/js/erd.js:816
+msgid "Create table here …"
+msgstr "Tabelle hier anlegen …"
+
+#: public/js/erd.js:829
+msgid "SQL script …"
+msgstr "SQL-Skript …"
+
+#: public/js/erd.js:888
+msgid "To"
+msgstr "Nach"
+
+#: public/js/erd.js:891 public/js/erd.js:893 public/js/extensions.js:99
+#: public/js/functions.js:60 public/js/functions.js:101 public/js/roles.js:151
+#: public/js/triggers.js:48 public/js/triggers.js:131 public/js/views.js:142
+msgid "Note"
+msgstr "Hinweis"
+
+#: public/js/erd.js:891
+msgid "The types differ ({source} → {target})."
+msgstr "Die Typen unterscheiden sich ({source} → {target})."
+
+#: public/js/erd.js:893
+msgid "The referenced column needs a primary key or UNIQUE constraint."
+msgstr "Die referenzierte Spalte braucht einen Primärschlüssel oder UNIQUE-Constraint."
+
+#: public/js/erd.js:994
+msgid "{n} read-only table of the selection stays."
+msgid_plural "{n} read-only tables of the selection stay."
+msgstr[0] "{n} schreibgeschützte Tabelle der Auswahl bleibt erhalten."
+msgstr[1] "{n} schreibgeschützte Tabellen der Auswahl bleiben erhalten."
+
+#: public/js/erd.js:999
+msgid "{n} link of the diagram is affected:"
+msgid_plural "{n} links of the diagram are affected:"
+msgstr[0] "{n} Verknüpfung des Diagramms ist betroffen:"
+msgstr[1] "{n} Verknüpfungen des Diagramms sind betroffen:"
+
+#: public/js/erd.js:1001
+msgid "{n} between the deleted tables"
+msgid_plural "{n} between the deleted tables"
+msgstr[0] "{n} zwischen den gelöschten Tabellen"
+msgstr[1] "{n} zwischen den gelöschten Tabellen"
+
+#: public/js/erd.js:1002
+msgid "{n} from them to remaining tables"
+msgid_plural "{n} from them to remaining tables"
+msgstr[0] "{n} von ihnen zu verbleibenden Tabellen"
+msgstr[1] "{n} von ihnen zu verbleibenden Tabellen"
+
+#: public/js/erd.js:1003
+msgid "{n} from remaining tables to them"
+msgid_plural "{n} from remaining tables to them"
+msgstr[0] "{n} von verbleibenden Tabellen zu ihnen"
+msgstr[1] "{n} von verbleibenden Tabellen zu ihnen"
+
+#: public/js/erd.js:1010
+msgid "No link of the diagram is affected."
+msgstr "Keine Verknüpfung des Diagramms ist betroffen."
+
+#: public/js/erd.js:1023
+msgid "{n} foreign key of a remaining table references them: without CASCADE the tables cannot be deleted, with CASCADE it is dropped."
+msgid_plural "{n} foreign keys of remaining tables reference them: without CASCADE the tables cannot be deleted, with CASCADE they are dropped."
+msgstr[0] "{n} Fremdschlüssel einer verbleibenden Tabelle verweist auf sie: ohne CASCADE können die Tabellen nicht gelöscht werden, mit CASCADE wird er entfernt."
+msgstr[1] "{n} Fremdschlüssel verbleibender Tabellen verweisen auf sie: ohne CASCADE können die Tabellen nicht gelöscht werden, mit CASCADE werden sie entfernt."
+
+#: public/js/erd.js:1028
+msgid "{n} further foreign key of a table outside the diagram (dropped with CASCADE)."
+msgid_plural "{n} further foreign keys of tables outside the diagram (dropped with CASCADE)."
+msgstr[0] "{n} weiterer Fremdschlüssel einer Tabelle außerhalb des Diagramms (mit CASCADE entfernt)."
+msgstr[1] "{n} weitere Fremdschlüssel von Tabellen außerhalb des Diagramms (mit CASCADE entfernt)."
+
+#: public/js/erd.js:1029
+msgid "Dependent views (dropped with CASCADE): {views}"
+msgstr "Abhängige Sichten (mit CASCADE gelöscht): {views}"
+
+#: public/js/erd.js:1048
+msgid "{n} selected table"
+msgid_plural "{n} selected tables"
+msgstr[0] "{n} gewählte Tabelle"
+msgstr[1] "{n} gewählte Tabellen"
+
+#: public/js/erd.js:1123
+msgid "Create selected …"
+msgstr "Gewählte anlegen …"
+
+#: public/js/erd.js:1145
+msgid "{n} existing row would violate it – created as NOT VALID."
+msgid_plural "{n} existing rows would violate it – created as NOT VALID."
+msgstr[0] "{n} vorhandene Zeile würde ihn verletzen – wird als NOT VALID angelegt."
+msgstr[1] "{n} vorhandene Zeilen würden ihn verletzen – wird als NOT VALID angelegt."
+
+#: public/js/erd.js:1152
+msgid "Existing rows not checked: {message}"
+msgstr "Vorhandene Zeilen nicht geprüft: {message}"
+
+#: public/js/erd.js:1161
+msgid "Rejected: {reason}"
+msgstr "Verworfen: {reason}"
+
+#: public/js/erd.js:1168
+msgid "The assistant suggests no foreign keys that pass the checks."
+msgstr "Der Assistent schlägt keine Fremdschlüssel vor, die die Prüfung bestehen."
+
+#: public/js/erd.js:1170
+msgid "{n} rejected suggestion"
+msgid_plural "{n} rejected suggestions"
+msgstr[0] "{n} verworfener Vorschlag"
+msgstr[1] "{n} verworfene Vorschläge"
+
+#: public/js/erd.js:1173
+msgid "NOT VALID for all (existing rows are not checked)"
+msgstr "NOT VALID für alle (vorhandene Zeilen werden nicht geprüft)"
+
+#: public/js/erd.js:1175
+msgid "Ask again"
+msgstr "Erneut fragen"
+
+#: public/js/erd.js:1210
+msgid "Create {n} foreign key?"
+msgid_plural "Create {n} foreign keys?"
+msgstr[0] "{n} Fremdschlüssel anlegen?"
+msgstr[1] "{n} Fremdschlüssel anlegen?"
+
+#: public/js/erd.js:1215
+msgid "The statements run in one transaction: all or none."
+msgstr "Die Anweisungen laufen in einer Transaktion: alle oder keine."
+
+#: public/js/erd.js:1222
+msgid "Create {n} foreign key"
+msgid_plural "Create {n} foreign keys"
+msgstr[0] "{n} Fremdschlüssel anlegen"
+msgstr[1] "{n} Fremdschlüssel anlegen"
+
+#: public/js/erd.js:1233
+msgid "{n} foreign key created"
+msgid_plural "{n} foreign keys created"
+msgstr[0] "{n} Fremdschlüssel angelegt"
+msgstr[1] "{n} Fremdschlüssel angelegt"
+
+#: public/js/erd.js:1255
+msgid "All tables of the diagram"
+msgstr "Alle Tabellen des Diagramms"
+
+#: public/js/erd.js:1256
+msgid "The selected table"
+msgid_plural "The {n} selected tables"
+msgstr[0] "Die gewählte Tabelle"
+msgstr[1] "Die {n} gewählten Tabellen"
+
+#: public/js/erd.js:1258
+msgid "Drop existing tables first (DROP TABLE IF EXISTS … CASCADE)"
+msgstr "Vorhandene Tabellen zuerst löschen (DROP TABLE IF EXISTS … CASCADE)"
+
+#: public/js/erd.js:1259 public/js/objects.js:405
+msgid "Indexes"
+msgstr "Indizes"
+
+#: public/js/erd.js:1260
+msgid "Comments"
+msgstr "Kommentare"
+
+#: public/js/erd.js:1278
+msgid "The SQL script could not be created"
+msgstr "Das SQL-Skript konnte nicht erzeugt werden"
+
+#: public/js/erd.js:1293
+msgid "SQL script"
+msgstr "SQL-Skript"
+
+#: public/js/erd.js:1299 public/js/erd.js:1300
+msgid "Download .sql"
+msgstr ".sql herunterladen"
+
+#: public/js/erd.js:1350
+msgid "Layout could not be saved"
+msgstr "Layout konnte nicht gespeichert werden"
+
+#: public/js/erd.js:1433
+msgid "The image is too large"
+msgstr "Das Bild ist zu groß"
+
+#: public/js/erd.js:1436
+msgid "PNG could not be created"
+msgstr "PNG konnte nicht erzeugt werden"
+
+#: public/js/erd.js:1470 public/js/objects.js:351
+msgid "Default: {value}"
+msgstr "Default: {value}"
+
+#: public/js/erd.js:1471 public/js/grid.js:298 public/js/objects.js:348
+#: public/js/structure.js:144 public/js/structure.js:242 public/js/tables.js:57
+msgid "Primary key"
+msgstr "Primärschlüssel"
+
+#: public/js/erd.js:1472 public/js/structure.js:244
+msgid "Foreign key"
+msgstr "Fremdschlüssel"
+
+#: public/js/erd.js:1483
+msgid "the statement was not understood"
+msgstr "die Anweisung wurde nicht verstanden"
+
+#: public/js/erd.js:1484
+msgid "not a foreign key"
+msgstr "kein Fremdschlüssel"
+
+#: public/js/erd.js:1485
+msgid "table {name} not found"
+msgstr "Tabelle {name} nicht gefunden"
+
+#: public/js/erd.js:1486
+msgid "table {name} exists in several schemas"
+msgstr "Tabelle {name} gibt es in mehreren Schemas"
+
+#: public/js/erd.js:1487
+msgid "referenced table {name} not found"
+msgstr "referenzierte Tabelle {name} nicht gefunden"
+
+#: public/js/erd.js:1488
+msgid "referenced table {name} exists in several schemas"
+msgstr "referenzierte Tabelle {name} gibt es in mehreren Schemas"
+
+#: public/js/erd.js:1489
+msgid "column {name} not found"
+msgstr "Spalte {name} nicht gefunden"
+
+#: public/js/erd.js:1490
+msgid "referenced column {name} not found"
+msgstr "referenzierte Spalte {name} nicht gefunden"
+
+#: public/js/erd.js:1491
+msgid "different number of columns ({counts})"
+msgstr "unterschiedliche Anzahl Spalten ({counts})"
+
+#: public/js/erd.js:1492
+msgid "{name} has no primary key"
+msgstr "{name} hat keinen Primärschlüssel"
+
+#: public/js/erd.js:1493
+msgid "no primary key or UNIQUE constraint on {columns}"
+msgstr "kein Primärschlüssel und kein UNIQUE-Constraint auf {columns}"
+
+#: public/js/erd.js:1494
+msgid "incompatible types ({types})"
+msgstr "inkompatible Typen ({types})"
+
+#: public/js/erd.js:1495
+msgid "the foreign key exists already ({name})"
+msgstr "der Fremdschlüssel existiert bereits ({name})"
+
+#: public/js/erd.js:1496
+msgid "suggested twice"
+msgstr "doppelt vorgeschlagen"
+
+#: public/js/erd.js:1504
+msgid "One to many"
+msgstr "Eins zu viele"
+
+#: public/js/erd.js:1504
+msgid "One to one"
+msgstr "Eins zu eins"
+
+#: public/js/erd.js:1505
+msgid "Optional (key columns may be NULL)"
+msgstr "Optional (Schlüsselspalten dürfen NULL sein)"
+
+#: public/js/extensions.js:33
+msgid "Only superusers can install “{name}” (not a trusted extension)."
+msgstr "Nur Superuser können „{name}“ installieren (keine vertrauenswürdige Extension)."
+
+#: public/js/extensions.js:34
+msgid "Installing needs the CREATE privilege on the database."
+msgstr "Die Installation braucht das CREATE-Recht auf der Datenbank."
+
+#: public/js/extensions.js:58
+msgid "Default ({version})"
+msgstr "Standard ({version})"
+
+#: public/js/extensions.js:63
+msgid "Requires: {extensions}"
+msgstr "Benötigt: {extensions}"
+
+#: public/js/extensions.js:64
+msgid "Always installed in schema {schema}."
+msgstr "Wird immer im Schema {schema} installiert."
+
+#: public/js/extensions.js:65
+msgid "Trusted: users with CREATE on the database may install it."
+msgstr "Vertrauenswürdig: Benutzer mit CREATE auf der Datenbank dürfen sie installieren."
+
+#: public/js/extensions.js:76 public/js/functions.js:173 public/js/types.js:287
+msgid "Extension"
+msgstr "Extension"
+
+#: public/js/extensions.js:81 public/js/extensions.js:151
+msgid "Version"
+msgstr "Version"
+
+#: public/js/extensions.js:96
+msgid "Install extension in “{database}”"
+msgstr "Extension in „{database}“ installieren"
+
+#: public/js/extensions.js:99
+msgid "All available extensions are installed already."
+msgstr "Alle verfügbaren Extensions sind bereits installiert."
+
+#: public/js/extensions.js:109
+msgid "Where the objects of the extension are created."
+msgstr "Wo die Objekte der Extension angelegt werden."
+
+#: public/js/extensions.js:111
+msgid "Also install required extensions (CASCADE)"
+msgstr "Benötigte Extensions mitinstallieren (CASCADE)"
+
+#: public/js/extensions.js:115
+msgid "Install"
+msgstr "Installieren"
+
+#: public/js/extensions.js:116
+msgid "Extension “{name}” installed"
+msgstr "Extension „{name}“ installiert"
+
+#: public/js/extensions.js:138
+msgid "Extension “{name}”"
+msgstr "Extension „{name}“"
+
+#: public/js/extensions.js:143
+msgid "Default version"
+msgstr "Standardversion"
+
+#: public/js/extensions.js:144
+msgid "Objects"
+msgstr "Objekte"
+
+#: public/js/extensions.js:145
+msgid "Requires"
+msgstr "Benötigt"
+
+#: public/js/extensions.js:146
+msgid "Required by"
+msgstr "Benötigt von"
+
+#: public/js/extensions.js:154
+msgid "Update to {version}"
+msgstr "Update auf {version}"
+
+#: public/js/extensions.js:155
+msgid "No update available."
+msgstr "Kein Update verfügbar."
+
+#: public/js/extensions.js:165 public/js/functions.js:116
+#: public/js/functions.js:188 public/js/sequences.js:148
+#: public/js/triggers.js:140 public/js/types.js:302 public/js/views.js:167
+msgid "“{name}” saved"
+msgstr "„{name}“ gespeichert"
+
+#: public/js/extensions.js:175
+msgid "Remove extension"
+msgstr "Extension entfernen"
+
+#: public/js/extensions.js:179
+msgid "Really remove extension “{name}” with all its objects from “{database}”?"
+msgstr "Extension „{name}“ mit allen ihren Objekten wirklich aus „{database}“ entfernen?"
+
+#: public/js/extensions.js:181
+msgid "extension {name}"
+msgstr "Extension {name}"
+
+#: public/js/extensions.js:185 public/js/functions.js:210
+#: public/js/tables.js:369 public/js/types.js:495 public/js/views.js:213
+msgid "Depending on it (dropped with CASCADE):"
+msgstr "Davon abhängig (wird mit CASCADE gelöscht):"
+
+#: public/js/extensions.js:188
+msgid "Extension “{name}” removed"
+msgstr "Extension „{name}“ entfernt"
+
+#: public/js/forms.js:9
+msgid "database"
+msgstr "Datenbank"
+
+#: public/js/forms.js:9
+msgid "schema"
+msgstr "Schema"
+
+#: public/js/forms.js:9
+msgid "server"
+msgstr "Server"
+
+#: public/js/forms.js:13
+msgid "Required"
+msgstr "Pflichtfeld"
+
+#: public/js/forms.js:14
+msgid "Name already in use"
+msgstr "Name bereits vergeben"
+
+#: public/js/forms.js:16
+msgid "Required: 1 to 64 characters, no control characters"
+msgstr "Pflichtfeld: 1 bis 64 Zeichen, keine Steuerzeichen"
+
+#: public/js/forms.js:17
+msgid "Required: 1 to 100 characters, no control characters"
+msgstr "Pflichtfeld: 1 bis 100 Zeichen, keine Steuerzeichen"
+
+#: public/js/forms.js:18
+msgid "Text of at most 500 characters"
+msgstr "Höchstens 500 Zeichen"
+
+#: public/js/forms.js:19
+msgid "Password is required"
+msgstr "Passwort erforderlich"
+
+#: public/js/forms.js:20
+msgid "Choose groups from the list"
+msgstr "Gruppen aus der Liste wählen"
+
+#: public/js/forms.js:21
+msgid "Unknown permission"
+msgstr "Unbekanntes Recht"
+
+#: public/js/forms.js:22
+msgid "Choose allow or deny"
+msgstr "„erlauben“ oder „verweigern“ wählen"
+
+#: public/js/forms.js:23
+msgid "Unknown server"
+msgstr "Unbekannter Server"
+
+#: public/js/forms.js:24
+msgid "The same permission with the same scope is already in the list"
+msgstr "Dasselbe Recht mit demselben Geltungsbereich steht schon in der Liste"
+
+#: public/js/forms.js:25
+msgid "Integer between 1 and 65535"
+msgstr "Ganzzahl zwischen 1 und 65535"
+
+#: public/js/forms.js:26
+msgid "Must not contain spaces"
+msgstr "Darf keine Leerzeichen enthalten"
+
+#: public/js/forms.js:27
+msgid "Contains control characters"
+msgstr "Enthält Steuerzeichen"
+
+#: public/js/forms.js:28
+msgid "Unix socket connections are disabled"
+msgstr "Unix-Socket-Verbindungen sind deaktiviert"
+
+#: public/js/forms.js:29
+msgid "At most 63 bytes"
+msgstr "Höchstens 63 Bytes"
+
+#: public/js/forms.js:30
+msgid "Must be text"
+msgstr "Muss Text sein"
+
+#: public/js/forms.js:31
+msgid "Contains a NUL character"
+msgstr "Enthält ein NUL-Zeichen"
+
+#: public/js/forms.js:32
+msgid "The prefix pg_ is reserved for system schemas"
+msgstr "Das Präfix pg_ ist für Systemschemas reserviert"
+
+#: public/js/forms.js:33
+msgid "Unknown type"
+msgstr "Unbekannter Typ"
+
+#: public/js/forms.js:34
+msgid "Not a valid type name"
+msgstr "Kein gültiger Typname"
+
+#: public/js/forms.js:35
+msgid "A number or two numbers like 10,2"
+msgstr "Eine Zahl oder zwei Zahlen wie 10,2"
+
+#: public/js/forms.js:36
+msgid "Must be a single expression (no “;” or comments)"
+msgstr "Muss ein einzelner Ausdruck sein (kein „;“ und keine Kommentare)"
+
+#: public/js/forms.js:37
+msgid "Unterminated quote"
+msgstr "Nicht geschlossenes Anführungszeichen"
+
+#: public/js/forms.js:38
+msgid "Not possible together with identity"
+msgstr "Nicht zusammen mit Identity möglich"
+
+#: public/js/forms.js:39
+msgid "Must be an integer"
+msgstr "Muss eine ganze Zahl sein"
+
+#: public/js/forms.js:40
+msgid "Must be true or false"
+msgstr "Muss wahr oder falsch sein"
+
+#: public/js/forms.js:41
+msgid "Not a valid locale name"
+msgstr "Kein gültiger Locale-Name"
+
+#: public/js/forms.js:42
+msgid "Requires the locale provider icu"
+msgstr "Erfordert den Locale-Provider icu"
+
+#: public/js/forms.js:43
+msgid "Required for the locale provider icu"
+msgstr "Für den Locale-Provider icu erforderlich"
+
+#: public/js/forms.js:44
+msgid "Must be a single statement"
+msgstr "Muss eine einzelne Anweisung sein"
+
+#: public/js/forms.js:45
+msgid "Must be a query (SELECT, WITH, VALUES or TABLE)"
+msgstr "Muss eine Abfrage sein (SELECT, WITH, VALUES oder TABLE)"
+
+#: public/js/forms.js:46
+msgid "Must be a 64-bit integer"
+msgstr "Muss eine 64-Bit-Ganzzahl sein"
+
+#: public/js/forms.js:47
+msgid "Must not be zero"
+msgstr "Darf nicht null sein"
+
+#: public/js/forms.js:48
+msgid "Must be at least 1"
+msgstr "Muss mindestens 1 sein"
+
+#: public/js/forms.js:49
+msgid "Not a valid version name"
+msgstr "Kein gültiger Versionsname"
+
+#: public/js/forms.js:50
+msgid "Extensions cannot be renamed"
+msgstr "Extensions können nicht umbenannt werden"
+
+#: public/js/forms.js:51
+msgid "Must be CREATE [OR REPLACE] FUNCTION or PROCEDURE"
+msgstr "Muss CREATE [OR REPLACE] FUNCTION oder PROCEDURE sein"
+
+#: public/js/forms.js:52
+msgid "Must be a positive number"
+msgstr "Muss eine positive Zahl sein"
+
+#: public/js/forms.js:53
+msgid "Cannot be changed for procedures"
+msgstr "Bei Prozeduren nicht änderbar"
+
+#: public/js/forms.js:54
+msgid "Cannot be changed for aggregates"
+msgstr "Bei Aggregatfunktionen nicht änderbar"
+
+#: public/js/forms.js:55
+msgid "Not a trigger function (RETURNS trigger, no arguments)"
+msgstr "Keine Triggerfunktion (RETURNS trigger, ohne Argumente)"
+
+#: public/js/forms.js:56
+msgid "Choose at least one event"
+msgstr "Mindestens ein Ereignis wählen"
+
+#: public/js/forms.js:57
+msgid "INSTEAD OF triggers are row level"
+msgstr "INSTEAD-OF-Trigger gelten pro Zeile"
+
+#: public/js/forms.js:58
+msgid "Not possible for INSTEAD OF triggers"
+msgstr "Bei INSTEAD-OF-Triggern nicht möglich"
+
+#: public/js/forms.js:59
+msgid "TRUNCATE triggers are statement level"
+msgstr "TRUNCATE-Trigger gelten pro Anweisung"
+
+#: public/js/forms.js:60
+msgid "Only with the event UPDATE"
+msgstr "Nur mit dem Ereignis UPDATE"
+
+#: public/js/forms.js:61
+msgid "Only for enum types"
+msgstr "Nur für Enum-Typen"
+
+#: public/js/forms.js:62
+msgid "Only for composite types"
+msgstr "Nur für Composite-Typen"
+
+#: public/js/forms.js:63
+msgid "Either before or after"
+msgstr "Entweder davor oder danach"
+
+#: public/js/forms.js:64
+msgid "The prefix pg_ is reserved for predefined roles"
+msgstr "Das Präfix pg_ ist für vordefinierte Rollen reserviert"
+
+#: public/js/forms.js:65
+msgid "At most 1000 characters"
+msgstr "Höchstens 1000 Zeichen"
+
+#: public/js/forms.js:66
+msgid "Must not look like an MD5 hash"
+msgstr "Darf nicht wie ein MD5-Hash aussehen"
+
+#: public/js/forms.js:67
+msgid "A date and time (YYYY-MM-DD HH:MM)"
+msgstr "Datum und Uhrzeit (JJJJ-MM-TT HH:MM)"
+
+#: public/js/forms.js:68 public/js/forms.js:69 public/js/objects.js:175
+msgid "Gagnastjori is connected as this role"
+msgstr "Gagnastjori ist mit dieser Rolle verbunden"
+
+#: public/js/forms.js:70
+msgid "Must be a whole number"
+msgstr "Muss eine ganze Zahl sein"
+
+#: public/js/forms.js:71
+msgid "Must be a number"
+msgstr "Muss eine Zahl sein"
+
+#: public/js/forms.js:72
+msgid "Not an autovacuum parameter of this server"
+msgstr "Kein Autovacuum-Parameter dieses Servers"
+
+#: public/js/forms.js:73
+msgid "A number of at least −1 (−1 to 0: share of the rows, above 0: count)"
+msgstr "Eine Zahl ab −1 (−1 bis 0: Anteil der Zeilen, über 0: Anzahl)"
+
+#: public/js/forms.js:78
+msgid "The password needs at least {min} characters"
+msgstr "Das Passwort braucht mindestens {min} Zeichen"
+
+#: public/js/forms.js:79
+msgid "{permission} cannot be narrowed below the {scope}"
+msgstr "{permission} lässt sich höchstens je {scope} vergeben"
+
+#: public/js/forms.js:80
+msgid "{permission} can only be granted for everything"
+msgstr "{permission} lässt sich nur global vergeben"
+
+#: public/js/forms.js:81
+msgid "terminal.use can only be granted per server (psql switches databases with \\c; restrict them with REVOKE CONNECT in PostgreSQL)"
+msgstr "terminal.use lässt sich nur je Server vergeben (psql wechselt mit \\c die Datenbank; Datenbanken mit REVOKE CONNECT in PostgreSQL einschränken)"
+
+#: public/js/forms.js:82
+msgid "Must be from {min} to {max}"
+msgstr "Muss zwischen {min} und {max} liegen"
+
+#: public/js/forms.js:83
+msgid "A whole number from {min} to {max}"
+msgstr "Eine ganze Zahl von {min} bis {max}"
+
+#: public/js/functions.js:20
+msgid "Function"
+msgstr "Funktion"
+
+#: public/js/functions.js:21
+msgid "Window function"
+msgstr "Fensterfunktion"
+
+#: public/js/functions.js:22
+msgid "Aggregate function"
+msgstr "Aggregatfunktion"
+
+#: public/js/functions.js:23
+msgid "Procedure"
+msgstr "Prozedur"
+
+#: public/js/functions.js:56
+msgid "Create procedure in “{schema}”"
+msgstr "Prozedur in „{schema}“ anlegen"
+
+#: public/js/functions.js:57
+msgid "Create function in “{schema}”"
+msgstr "Funktion in „{schema}“ anlegen"
+
+#: public/js/functions.js:60
+msgid "Exactly one CREATE [OR REPLACE] FUNCTION or PROCEDURE statement."
+msgstr "Genau eine CREATE [OR REPLACE] FUNCTION- oder PROCEDURE-Anweisung."
+
+#: public/js/functions.js:65 public/js/functions.js:108
+#: public/js/structure.js:293 public/js/structure.js:420
+#: public/js/triggers.js:121
+msgid "Definition"
+msgstr "Definition"
+
+#: public/js/functions.js:68
+msgid "Function created"
+msgstr "Funktion angelegt"
+
+#: public/js/functions.js:68
+msgid "Procedure created"
+msgstr "Prozedur angelegt"
+
+#: public/js/functions.js:98
+msgid "Definition of “{name}”"
+msgstr "Definition von „{name}“"
+
+#: public/js/functions.js:101
+msgid "Changed arguments create a new overload; the return type cannot change."
+msgstr "Geänderte Argumente legen eine neue Überladung an; der Rückgabetyp kann sich nicht ändern."
+
+#: public/js/functions.js:142
+msgid "Volatility"
+msgstr "Volatilität"
+
+#: public/js/functions.js:149
+msgid "Parallel"
+msgstr "Parallelität"
+
+#: public/js/functions.js:154
+msgid "Cost"
+msgstr "Kosten"
+
+#: public/js/functions.js:154
+msgid "Estimated execution cost (in units of cpu_operator_cost)."
+msgstr "Geschätzte Ausführungskosten (in Einheiten von cpu_operator_cost)."
+
+#: public/js/functions.js:155
+msgid "STRICT (NULL argument returns NULL without a call)"
+msgstr "STRICT (NULL-Argument liefert NULL ohne Aufruf)"
+
+#: public/js/functions.js:156
+msgid "LEAKPROOF (no side channels; superusers only)"
+msgstr "LEAKPROOF (keine Seitenkanäle; nur Superuser)"
+
+#: public/js/functions.js:161
+msgid "SECURITY DEFINER (runs with the privileges of the owner)"
+msgstr "SECURITY DEFINER (läuft mit den Rechten des Besitzers)"
+
+#: public/js/functions.js:170 public/js/triggers.js:83
+msgid "Arguments"
+msgstr "Argumente"
+
+#: public/js/functions.js:171
+msgid "Returns"
+msgstr "Rückgabe"
+
+#: public/js/functions.js:174
+msgid "Overloads"
+msgstr "Überladungen"
+
+#: public/js/functions.js:175 public/js/types.js:289
+msgid "Used by"
+msgstr "Verwendet von"
+
+#: public/js/functions.js:179 public/js/sequences.js:135
+#: public/js/triggers.js:114 public/js/types.js:293 public/js/views.js:149
+msgid "Rename “{name}”"
+msgstr "„{name}“ umbenennen"
+
+#: public/js/functions.js:180 public/js/types.js:294
+msgid "{kind} “{name}”"
+msgstr "{kind} „{name}“"
+
+#: public/js/functions.js:202
+msgid "Delete function"
+msgstr "Funktion löschen"
+
+#: public/js/functions.js:202
+msgid "Delete procedure"
+msgstr "Prozedur löschen"
+
+#: public/js/functions.js:206 public/js/sequences.js:209 public/js/types.js:491
+#: public/js/views.js:210
+msgid "Really delete “{name}”?"
+msgstr "„{name}“ wirklich löschen?"
+
+#: public/js/functions.js:212 public/js/sequences.js:220
+#: public/js/triggers.js:202 public/js/types.js:501 public/js/views.js:214
+msgid "“{name}” deleted"
+msgstr "„{name}“ gelöscht"
+
+#: public/js/grid.js:62
+msgid "Page"
+msgstr "Seite"
+
+#: public/js/grid.js:67
+msgid "First page"
+msgstr "Erste Seite"
+
+#: public/js/grid.js:68
+msgid "Previous page"
+msgstr "Vorherige Seite"
+
+#: public/js/grid.js:69
+msgid "Next page"
+msgstr "Nächste Seite"
+
+#: public/js/grid.js:70
+msgid "Last page"
+msgstr "Letzte Seite"
+
+#: public/js/grid.js:75
+msgid "Count exactly"
+msgstr "Exakt zählen"
+
+#: public/js/grid.js:76
+msgid "Count rows with COUNT(*) (may take a while for large tables)"
+msgstr "Zeilen mit COUNT(*) zählen (kann bei großen Tabellen dauern)"
+
+#: public/js/grid.js:88
+msgid "Rows per page"
+msgstr "Zeilen pro Seite"
+
+#: public/js/grid.js:102
+msgid "{n} / page"
+msgstr "{n} / Seite"
+
+#: public/js/grid.js:113
+msgid "Open as SQL"
+msgstr "Als SQL öffnen"
+
+#: public/js/grid.js:114
+msgid "Open a SELECT query in the query tool"
+msgstr "SELECT-Abfrage im Query Tool öffnen"
+
+#: public/js/grid.js:299
+msgid "Click to sort"
+msgstr "Klicken zum Sortieren"
+
+#: public/js/grid.js:300
+msgid "Double-click a cell to edit, right-click for NULL"
+msgstr "Doppelklick auf Zelle zum Bearbeiten, Rechtsklick für NULL"
+
+#: public/js/grid.js:318
+msgid "Editable"
+msgstr "Bearbeitbar"
+
+#: public/js/grid.js:320
+msgid "Double-click a cell to edit (saved immediately); click row numbers and press Del to delete; “+ New row” to insert"
+msgstr "Doppelklick auf eine Zelle zum Bearbeiten (sofort gespeichert); Zeilennummer anklicken und Entf zum Löschen; „+ Neue Zeile“ zum Einfügen"
+
+#: public/js/grid.js:322
+msgid "Your account may not change table data"
+msgstr "Dein Konto darf keine Tabellendaten ändern"
+
+#: public/js/grid.js:324
+msgid "Without a primary key rows cannot be changed unambiguously"
+msgstr "Ohne Primärschlüssel können Zeilen nicht eindeutig geändert werden"
+
+#: public/js/grid.js:325
+msgid "Views and materialized views are not editable"
+msgstr "Views und Materialized Views sind nicht bearbeitbar"
+
+#: public/js/grid.js:328
+msgid "{n} column is not shown: the database role may not read it"
+msgid_plural "{n} columns are not shown: the database role may not read them"
+msgstr[0] "{n} Spalte wird nicht angezeigt: Die Datenbankrolle darf sie nicht lesen"
+msgstr[1] "{n} Spalten werden nicht angezeigt: Die Datenbankrolle darf sie nicht lesen"
+
+#: public/js/grid.js:337
+msgid "unknown"
+msgstr "unbekannt"
+
+#: public/js/grid.js:338
+msgid "Rows {from}–{to} of {total} · {ms} ms"
+msgstr "Zeilen {from}–{to} von {total} · {ms} ms"
+
+#: public/js/index-overview.js:21
+msgid "Leftover of a failed rebuild"
+msgstr "Rest eines fehlgeschlagenen Neuaufbaus"
+
+#: public/js/index-overview.js:22 public/js/objects.js:360
+msgid "INVALID"
+msgstr "UNGÜLTIG"
+
+#: public/js/index-overview.js:23
+msgid "Not used"
+msgstr "Nicht benutzt"
+
+#: public/js/index-overview.js:24
+msgid "valid"
+msgstr "gültig"
+
+#: public/js/index-overview.js:30 public/js/structure.js:455
+msgid "Rebuild index"
+msgstr "Index neu aufbauen"
+
+#: public/js/index-overview.js:34 public/js/structure.js:459
+msgid "Rebuild"
+msgstr "Neu aufbauen"
+
+#: public/js/index-overview.js:36 public/js/structure.js:386
+#: public/js/structure.js:461
+msgid "CONCURRENTLY (does not block writes, takes longer)"
+msgstr "CONCURRENTLY (blockiert keine Schreibzugriffe, dauert länger)"
+
+#: public/js/index-overview.js:38
+msgid "Rebuild the invalid index “{name}” from the table data (REINDEX)?"
+msgstr "Ungültigen Index „{name}“ aus den Tabellendaten neu aufbauen (REINDEX)?"
+
+#: public/js/index-overview.js:39
+msgid "If the index is invalid because a unique index found duplicates, the rebuild fails again: remove the duplicates first or delete the index."
+msgstr "Ist der Index ungültig, weil ein eindeutiger Index Duplikate gefunden hat, schlägt auch der Neuaufbau fehl: erst die Duplikate entfernen oder den Index löschen."
+
+#: public/js/index-overview.js:40 public/js/structure.js:464
+msgid "Index “{name}” rebuilt"
+msgstr "Index „{name}“ neu aufgebaut"
+
+#: public/js/index-overview.js:48 public/js/structure.js:497
+msgid "Delete index"
+msgstr "Index löschen"
+
+#: public/js/index-overview.js:52 public/js/structure.js:502
+msgid "CONCURRENTLY (does not block writes; not together with CASCADE)"
+msgstr "CONCURRENTLY (blockiert keine Schreibzugriffe; nicht zusammen mit CASCADE)"
+
+#: public/js/index-overview.js:55
+msgid "Delete “{name}”, the leftover of a failed REINDEX CONCURRENTLY? The original index stays."
+msgstr "„{name}“ löschen, den Rest eines fehlgeschlagenen REINDEX CONCURRENTLY? Der ursprüngliche Index bleibt erhalten."
+
+#: public/js/index-overview.js:56
+msgid "Really delete the invalid index “{name}”?"
+msgstr "Ungültigen Index „{name}“ wirklich löschen?"
+
+#: public/js/index-overview.js:57 public/js/structure.js:503
+msgid "Index “{name}” deleted"
+msgstr "Index „{name}“ gelöscht"
+
+#: public/js/index-overview.js:82 public/js/objects.js:497
+msgid "Rebuild …"
+msgstr "Neu aufbauen …"
+
+#: public/js/index-overview.js:99
+msgid "No indexes."
+msgstr "Keine Indizes."
+
+#: public/js/index-overview.js:99
+msgid "No problems found."
+msgstr "Keine Probleme gefunden."
+
+#: public/js/index-overview.js:111
+msgid "{n} invalid index – rebuild or delete it; it costs writes but is not used for queries."
+msgid_plural "{n} invalid indexes – rebuild or delete them; they cost writes but are not used for queries."
+msgstr[0] "{n} ungültiger Index – neu aufbauen oder löschen; er kostet Schreibaufwand, wird aber für Abfragen nicht benutzt."
+msgstr[1] "{n} ungültige Indizes – neu aufbauen oder löschen; sie kosten Schreibaufwand, werden aber für Abfragen nicht benutzt."
+
+#: public/js/index-overview.js:116
+msgid "Scans count since the last statistics reset; unused indexes that do not enforce a constraint are candidates for deletion."
+msgstr "Scans zählen seit dem letzten Zurücksetzen der Statistik; unbenutzte Indizes, die keinen Constraint durchsetzen, sind Kandidaten zum Löschen."
+
+#: public/js/index-overview.js:117
+msgid "Only the first {n} indexes are shown."
+msgstr "Es werden nur die ersten {n} Indizes angezeigt."
+
+#: public/js/index-overview.js:129 public/js/rewrite.js:54
+#: public/js/rewrite.js:198
+msgid "Index"
+msgstr "Index"
+
+#: public/js/index-overview.js:129
+msgid "Scans"
+msgstr "Scans"
+
+#: public/js/index-overview.js:129 public/js/maintenance-status.js:177
+#: public/js/objects.js:81 public/js/tables.js:240 public/js/wraparound.js:394
+msgid "Table"
+msgstr "Tabelle"
+
+#: public/js/index-overview.js:134
+msgid "Only invalid and unused indexes"
+msgstr "Nur ungültige und unbenutzte Indizes"
+
+#: public/js/index-overview.js:140
+msgid "Index overview"
+msgstr "Index-Übersicht"
+
+#: public/js/log-viewer.js:25
+msgid "Server logs can contain sensitive data – passwords of DDL statements, row values in error messages, query texts."
+msgstr "Server-Logs können sensible Daten enthalten – Passwörter aus DDL-Anweisungen, Zeilenwerte in Fehlermeldungen, Abfragetexte."
+
+#: public/js/log-viewer.js:27
+msgid "logging_collector is off: the server writes to stderr, which the service manager or a redirect handles. PostgreSQL rotates nothing and there are no files in log_directory to read here."
+msgstr "logging_collector ist aus: Der Server schreibt nach stderr, das der Dienstverwalter oder eine Umleitung übernimmt. PostgreSQL rotiert nichts, und es gibt keine Dateien in log_directory, die hier gelesen werden könnten."
+
+#: public/js/log-viewer.js:28
+msgid "log_rotation_age and log_rotation_size are 0: the log file is never rotated automatically."
+msgstr "log_rotation_age und log_rotation_size sind 0: Die Log-Datei wird nie automatisch rotiert."
+
+#: public/js/log-viewer.js:30
+msgid "PostgreSQL does not delete old log files. Use a cyclic log_filename (e.g. postgresql-%a.log) with log_truncate_on_rotation = on, or remove old files with an external tool (logrotate, cron)."
+msgstr "PostgreSQL löscht alte Log-Dateien nicht. Einen zyklischen log_filename (z. B. postgresql-%a.log) mit log_truncate_on_rotation = on verwenden oder alte Dateien mit einem externen Werkzeug (logrotate, cron) entfernen."
+
+#: public/js/log-viewer.js:31
+msgid "log_destination writes to syslog or the event log only – there are no log files to read here."
+msgstr "log_destination schreibt nur nach syslog oder ins Ereignisprotokoll – hier gibt es keine Log-Dateien zu lesen."
+
+#: public/js/log-viewer.js:32
+msgid "Every (changing) statement is logged (log_statement or log_min_duration_statement = 0): large logs, and the statements may contain sensitive data."
+msgstr "Jede (ändernde) Anweisung wird protokolliert (log_statement oder log_min_duration_statement = 0): große Logs, und die Anweisungen können sensible Daten enthalten."
+
+#: public/js/log-viewer.js:45
+msgid "Server log – {name}"
+msgstr "Server-Log – {name}"
+
+#: public/js/log-viewer.js:63
+msgid "Log file"
+msgstr "Log-Datei"
+
+#: public/js/log-viewer.js:66
+msgid "Severity"
+msgstr "Schweregrad"
+
+#: public/js/log-viewer.js:67
+msgid "All messages"
+msgstr "Alle Meldungen"
+
+#: public/js/log-viewer.js:68
+msgid "Warnings and worse"
+msgstr "Warnungen und schlimmer"
+
+#: public/js/log-viewer.js:69
+msgid "Errors and worse"
+msgstr "Fehler und schlimmer"
+
+#: public/js/log-viewer.js:71
+msgid "Filter text"
+msgstr "Text filtern"
+
+#: public/js/log-viewer.js:73
+msgid "Load older"
+msgstr "Ältere laden"
+
+#: public/js/log-viewer.js:74
+msgid "Rotate log …"
+msgstr "Log rotieren …"
+
+#: public/js/log-viewer.js:82
+msgid "Follow"
+msgstr "Mitlaufen"
+
+#: public/js/log-viewer.js:116
+msgid "Your role may not list the log files: that needs superuser or pg_monitor (pg_ls_logdir)."
+msgstr "Ihre Rolle darf die Log-Dateien nicht auflisten: Dafür braucht es Superuser oder pg_monitor (pg_ls_logdir)."
+
+#: public/js/log-viewer.js:127
+msgid "The log directory is empty."
+msgstr "Das Log-Verzeichnis ist leer."
+
+#: public/js/log-viewer.js:127
+msgid "There is no log directory (log_directory) – see the notes on the settings above."
+msgstr "Es gibt kein Log-Verzeichnis (log_directory) – siehe die Hinweise zu den Einstellungen oben."
+
+#: public/js/log-viewer.js:132
+msgid "Your role may list but not read the log files: that needs superuser, pg_read_server_files or EXECUTE on pg_read_binary_file."
+msgstr "Ihre Rolle darf die Log-Dateien auflisten, aber nicht lesen: Dafür braucht es Superuser, pg_read_server_files oder EXECUTE auf pg_read_binary_file."
+
+#: public/js/log-viewer.js:164
+msgid "Log settings ({n} note)"
+msgid_plural "Log settings ({n} notes)"
+msgstr[0] "Log-Einstellungen ({n} Hinweis)"
+msgstr[1] "Log-Einstellungen ({n} Hinweise)"
+
+#: public/js/log-viewer.js:177
+msgid "Current log file: {file}"
+msgstr "Aktuelle Log-Datei: {file}"
+
+#: public/js/log-viewer.js:269
+msgid "{shown} of {size} shown · {n} entries"
+msgstr "{shown} von {size} angezeigt · {n} Einträge"
+
+#: public/js/log-viewer.js:278
+msgid "Rotate log"
+msgstr "Log rotieren"
+
+#: public/js/log-viewer.js:279
+msgid "Start a new log file now (pg_rotate_logfile)? The server keeps writing to the new file; the old one stays."
+msgstr "Jetzt eine neue Log-Datei beginnen (pg_rotate_logfile)? Der Server schreibt in die neue Datei weiter; die alte bleibt erhalten."
+
+#: public/js/log-viewer.js:280
+msgid "Rotate"
+msgstr "Rotieren"
+
+#: public/js/log-viewer.js:285
+msgid "Log rotated"
+msgstr "Log rotiert"
+
+#: public/js/log-viewer.js:285
+msgid "Not rotated – logging_collector is off"
+msgstr "Nicht rotiert – logging_collector ist aus"
+
+#: public/js/maintenance-progress.js:18
+msgid "manual"
+msgstr "manuell"
+
+#: public/js/maintenance-progress.js:19
+msgid "autovacuum"
+msgstr "Autovacuum"
+
+#: public/js/maintenance-progress.js:20
+msgid "anti-wraparound"
+msgstr "Anti-Wraparound"
+
+#: public/js/maintenance-progress.js:23
+msgid "blocks"
+msgstr "Blöcke"
+
+#: public/js/maintenance-progress.js:23
+msgid "rows"
+msgstr "Zeilen"
+
+#: public/js/maintenance-progress.js:26
+msgid "indexes"
+msgstr "Indizes"
+
+#: public/js/maintenance-progress.js:27
+msgid "index passes"
+msgstr "Index-Durchläufe"
+
+#: public/js/maintenance-progress.js:28
+msgid "child tables"
+msgstr "Kindtabellen"
+
+#: public/js/maintenance-progress.js:29
+msgid "extended statistics"
+msgstr "erweiterte Statistiken"
+
+#: public/js/maintenance-progress.js:30
+msgid "waiting for transactions"
+msgstr "wartet auf Transaktionen"
+
+#: public/js/maintenance-progress.js:31
+msgid "partitions"
+msgstr "Partitionen"
+
+#: public/js/maintenance-progress.js:32
+msgid "rows read"
+msgstr "Zeilen gelesen"
+
+#: public/js/maintenance-progress.js:33
+msgid "rows written"
+msgstr "Zeilen geschrieben"
+
+#: public/js/maintenance-progress.js:34
+msgid "indexes rebuilt"
+msgstr "Indizes neu aufgebaut"
+
+#: public/js/maintenance-progress.js:58
+msgid "mode: {mode}"
+msgstr "Modus: {mode}"
+
+#: public/js/maintenance-progress.js:59
+msgid "cost delay: {time}"
+msgstr "Kostenverzögerung: {time}"
+
+#: public/js/maintenance-progress.js:73
+msgid "Running maintenance"
+msgstr "Laufende Wartung"
+
+#: public/js/maintenance-progress.js:79
+msgid "The progress of running maintenance is not available."
+msgstr "Der Fortschritt laufender Wartung ist nicht verfügbar."
+
+#: public/js/maintenance-progress.js:83
+msgid "No maintenance running."
+msgstr "Keine laufende Wartung."
+
+#: public/js/maintenance-progress.js:86
+msgid "Command"
+msgstr "Befehl"
+
+#: public/js/maintenance-progress.js:86
+msgid "Details"
+msgstr "Details"
+
+#: public/js/maintenance-progress.js:86
+msgid "Phase"
+msgstr "Phase"
+
+#: public/js/maintenance-progress.js:86
+msgid "Progress"
+msgstr "Fortschritt"
+
+#: public/js/maintenance-progress.js:86 public/js/wraparound.js:168
+msgid "Running for"
+msgstr "Läuft seit"
+
+#: public/js/maintenance-progress.js:86
+msgid "Started by"
+msgstr "Gestartet von"
+
+#: public/js/maintenance-progress.js:122
+msgid "Cancel maintenance"
+msgstr "Wartung abbrechen"
+
+#: public/js/maintenance-progress.js:124
+msgid "Cancel {command} of session {pid}? The work done so far is lost."
+msgstr "{command} der Sitzung {pid} abbrechen? Die bisherige Arbeit geht verloren."
+
+#: public/js/maintenance-progress.js:125
+msgid "An anti-wraparound vacuum starts again soon – PostgreSQL needs it to prevent wraparound."
+msgstr "Ein Anti-Wraparound-Vacuum startet bald wieder – PostgreSQL braucht es, um einen Wraparound zu verhindern."
+
+#: public/js/maintenance-progress.js:126
+msgid "Autovacuum starts it again later."
+msgstr "Autovacuum startet ihn später erneut."
+
+#: public/js/maintenance-progress.js:130 public/js/monitor.js:358
+#: public/js/monitor.js:365
+msgid "Cancel query"
+msgstr "Abfrage abbrechen"
+
+#: public/js/maintenance-progress.js:136 public/js/monitor.js:371
+msgid "Query of {pid} cancelled"
+msgstr "Abfrage von {pid} abgebrochen"
+
+#: public/js/maintenance-status.js:20
+msgid "Autovacuum is switched off for this table (autovacuum_enabled = false)."
+msgstr "Autovacuum ist für diese Tabelle abgeschaltet (autovacuum_enabled = false)."
+
+#: public/js/maintenance-status.js:21
+msgid "Autovacuum is switched off on the server (autovacuum = off)."
+msgstr "Autovacuum ist auf dem Server abgeschaltet (autovacuum = off)."
+
+#: public/js/maintenance-status.js:22
+msgid "Autovacuum never processes partitioned and foreign tables – run ANALYZE yourself."
+msgstr "Autovacuum bearbeitet partitionierte Tabellen und Fremdtabellen nie – ANALYZE selbst ausführen."
+
+#: public/js/maintenance-status.js:23
+msgid "Never analyzed – the planner has no statistics."
+msgstr "Nie analysiert – der Planer hat keine Statistik."
+
+#: public/js/maintenance-status.js:24
+msgid "Never vacuumed."
+msgstr "Nie gevacuumt."
+
+#: public/js/maintenance-status.js:25
+msgid "Many dead rows."
+msgstr "Viele tote Zeilen."
+
+#: public/js/maintenance-status.js:26
+msgid "track_counts is off – there are no statistics and autovacuum cannot work."
+msgstr "track_counts ist aus – es gibt keine Statistik, und Autovacuum kann nicht arbeiten."
+
+#: public/js/maintenance-status.js:27
+msgid "Older than autovacuum_freeze_max_age – autovacuum freezes it to prevent wraparound."
+msgstr "Älter als autovacuum_freeze_max_age – Autovacuum friert sie ein, um einen Wraparound zu verhindern."
+
+#: public/js/maintenance-status.js:32
+msgid "partitioned"
+msgstr "partitioniert"
+
+#: public/js/maintenance-status.js:33
+msgid "materialized view"
+msgstr "Materialized View"
+
+#: public/js/maintenance-status.js:34
+msgid "foreign table"
+msgstr "Fremdtabelle"
+
+#: public/js/maintenance-status.js:46
+msgid "Maintenance – {schema} ({dbname})"
+msgstr "Wartung – {schema} ({dbname})"
+
+#: public/js/maintenance-status.js:47
+msgid "Maintenance – {dbname}"
+msgstr "Wartung – {dbname}"
+
+#: public/js/maintenance-status.js:64 public/js/maintenance-status.js:69
+#: public/js/wraparound.js:407
+msgid "never"
+msgstr "nie"
+
+#: public/js/maintenance-status.js:70
+msgid "{time} (auto)"
+msgstr "{time} (auto)"
+
+#: public/js/maintenance-status.js:83 public/js/maintenance.js:254
+msgid "VACUUM …"
+msgstr "VACUUM …"
+
+#: public/js/maintenance-status.js:84 public/js/maintenance.js:255
+msgid "ANALYZE …"
+msgstr "ANALYZE …"
+
+#: public/js/maintenance-status.js:87 public/js/maintenance-status.js:88
+msgid "Filter tables"
+msgstr "Tabellen filtern"
+
+#: public/js/maintenance-status.js:105
+msgid "Only tables that need attention"
+msgstr "Nur Tabellen, die Aufmerksamkeit brauchen"
+
+#: public/js/maintenance-status.js:133 public/js/monitor.js:265
+msgid "As of {time}"
+msgstr "Stand {time}"
+
+#: public/js/maintenance-status.js:145
+msgid "Only the first {n} tables are shown."
+msgstr "Es werden nur die ersten {n} Tabellen angezeigt."
+
+#: public/js/maintenance-status.js:152
+msgid "The statistics lag behind by up to a second and are reset after a crash."
+msgstr "Die Statistik hinkt bis zu einer Sekunde hinterher und wird nach einem Absturz zurückgesetzt."
+
+#: public/js/maintenance-status.js:153
+msgid "Statistics since {time}."
+msgstr "Statistik seit {time}."
+
+#: public/js/maintenance-status.js:154
+msgid "Autovacuum runs when a counter exceeds its threshold (threshold + scale factor × rows; storage parameters of the table win)."
+msgstr "Autovacuum läuft, wenn ein Zähler seine Schwelle überschreitet (Schwelle + Skalierungsfaktor × Zeilen; Storage-Parameter der Tabelle haben Vorrang)."
+
+#: public/js/maintenance-status.js:173
+msgid "No tables"
+msgstr "Keine Tabellen"
+
+#: public/js/maintenance-status.js:180
+msgid "Live rows"
+msgstr "Lebende Zeilen"
+
+#: public/js/maintenance-status.js:181
+msgid "Dead rows"
+msgstr "Tote Zeilen"
+
+#: public/js/maintenance-status.js:183
+msgid "Dead %"
+msgstr "Tot %"
+
+#: public/js/maintenance-status.js:190
+msgid "Autovacuum at dead rows"
+msgstr "Autovacuum bei toten Zeilen"
+
+#: public/js/maintenance-status.js:193
+msgid "Dead rows / threshold of the next autovacuum"
+msgstr "Tote Zeilen / Schwelle des nächsten Autovacuums"
+
+#: public/js/maintenance-status.js:200
+msgid "Autovacuum at inserts"
+msgstr "Autovacuum bei Einfügungen"
+
+#: public/js/maintenance-status.js:203
+msgid "Rows inserted since the last vacuum / threshold of the next autovacuum"
+msgstr "Seit dem letzten Vacuum eingefügte Zeilen / Schwelle des nächsten Autovacuums"
+
+#: public/js/maintenance-status.js:210
+msgid "Autoanalyze at changes"
+msgstr "Autoanalyze bei Änderungen"
+
+#: public/js/maintenance-status.js:213
+msgid "Rows changed since the last analyze / threshold of the next autoanalyze"
+msgstr "Seit dem letzten Analyze geänderte Zeilen / Schwelle des nächsten Autoanalyze"
+
+#: public/js/maintenance-status.js:219 public/js/wraparound.js:394
+msgid "Last vacuum"
+msgstr "Letztes Vacuum"
+
+#: public/js/maintenance-status.js:220
+msgid "Last analyze"
+msgstr "Letztes Analyze"
+
+#: public/js/maintenance-status.js:222
+msgid "Vacuums"
+msgstr "Vacuums"
+
+#: public/js/maintenance-status.js:226 public/js/maintenance-status.js:234
+msgid "Manual / automatic"
+msgstr "Manuell / automatisch"
+
+#: public/js/maintenance-status.js:230
+msgid "Analyzes"
+msgstr "Analyzes"
+
+#: public/js/maintenance-status.js:239
+msgid "Vacuum time"
+msgstr "Vacuum-Zeit"
+
+#: public/js/maintenance-status.js:240
+msgid "Analyze time"
+msgstr "Analyze-Zeit"
+
+#: public/js/maintenance-status.js:244 public/js/wraparound.js:182
+#: public/js/wraparound.js:208 public/js/wraparound.js:394
+msgid "XID age"
+msgstr "XID-Alter"
+
+#: public/js/maintenance-status.js:248
+msgid "Age of relfrozenxid; autovacuum freezes the table from autovacuum_freeze_max_age on"
+msgstr "Alter von relfrozenxid; ab autovacuum_freeze_max_age friert Autovacuum die Tabelle ein"
+
+#: public/js/maintenance-status.js:260
+msgid "Hints"
+msgstr "Hinweise"
+
+#: public/js/maintenance.js:23
+msgid "FULL – rewrite the table and give the space back to the operating system"
+msgstr "FULL – Tabelle neu schreiben und den Platz an das Betriebssystem zurückgeben"
+
+#: public/js/maintenance.js:24
+msgid "FREEZE – freeze all rows (as for a wraparound vacuum)"
+msgstr "FREEZE – alle Zeilen einfrieren (wie bei einem Wraparound-Vacuum)"
+
+#: public/js/maintenance.js:25 public/js/rewrite.js:60
+msgid "VERBOSE – show a detailed report"
+msgstr "VERBOSE – ausführlichen Bericht anzeigen"
+
+#: public/js/maintenance.js:26 public/js/rewrite.js:61
+msgid "ANALYZE – update the planner statistics as well"
+msgstr "ANALYZE – zusätzlich die Planer-Statistiken aktualisieren"
+
+#: public/js/maintenance.js:27
+msgid "SKIP_LOCKED – skip tables that are locked"
+msgstr "SKIP_LOCKED – gesperrte Tabellen überspringen"
+
+#: public/js/maintenance.js:28
+msgid "Index cleanup (INDEX_CLEANUP)"
+msgstr "Indexbereinigung (INDEX_CLEANUP)"
+
+#: public/js/maintenance.js:29
+msgid "TRUNCATE – give empty pages at the end back to the operating system"
+msgstr "TRUNCATE – leere Seiten am Ende an das Betriebssystem zurückgeben"
+
+#: public/js/maintenance.js:30
+msgid "PROCESS_TOAST – include the TOAST table"
+msgstr "PROCESS_TOAST – die TOAST-Tabelle einbeziehen"
+
+#: public/js/maintenance.js:31
+msgid "PROCESS_MAIN – include the table itself"
+msgstr "PROCESS_MAIN – die Tabelle selbst einbeziehen"
+
+#: public/js/maintenance.js:32
+msgid "Parallel workers for the indexes (PARALLEL)"
+msgstr "Parallele Worker für die Indizes (PARALLEL)"
+
+#: public/js/maintenance.js:33
+msgid "Buffer limit (BUFFER_USAGE_LIMIT)"
+msgstr "Puffergrenze (BUFFER_USAGE_LIMIT)"
+
+#: public/js/maintenance.js:34
+msgid "DISABLE_PAGE_SKIPPING – do not skip any page"
+msgstr "DISABLE_PAGE_SKIPPING – keine Seite überspringen"
+
+#: public/js/maintenance.js:35
+msgid "CONCURRENTLY – do not block writes (takes longer)"
+msgstr "CONCURRENTLY – Schreibzugriffe nicht blockieren (dauert länger)"
+
+#: public/js/maintenance.js:36
+msgid "Move the indexes to tablespace (TABLESPACE)"
+msgstr "Indizes in Tablespace verschieben (TABLESPACE)"
+
+#: public/js/maintenance.js:40
+msgid "Needs a short exclusive lock at the end; switch off on busy tables."
+msgstr "Braucht am Ende kurz eine exklusive Sperre; bei stark genutzten Tabellen ausschalten."
+
+#: public/js/maintenance.js:41
+msgid "Empty: PostgreSQL decides; 0: no parallel workers."
+msgstr "Leer: PostgreSQL entscheidet; 0: keine parallelen Worker."
+
+#: public/js/maintenance.js:42
+msgid "e.g. 256kB, 16MB; 0: no limit; empty: vacuum_buffer_usage_limit."
+msgstr "z. B. 256kB, 16MB; 0: keine Grenze; leer: vacuum_buffer_usage_limit."
+
+#: public/js/maintenance.js:43
+msgid "Only when data corruption is suspected."
+msgstr "Nur bei Verdacht auf beschädigte Daten."
+
+#: public/js/maintenance.js:44
+msgid "Without it VACUUM waits for locks of other sessions."
+msgstr "Ohne die Option wartet VACUUM auf Sperren anderer Sitzungen."
+
+#: public/js/maintenance.js:52
+msgid "REINDEX SYSTEM rebuilds the indexes of the system catalogs with exclusive locks – other sessions of the database have to wait. Only when catalog indexes are suspected to be corrupt."
+msgstr "REINDEX SYSTEM baut die Indizes der Systemkataloge mit exklusiven Sperren neu auf – andere Sitzungen der Datenbank müssen warten. Nur bei Verdacht auf beschädigte Katalogindizes."
+
+#: public/js/maintenance.js:56
+msgid "CONCURRENTLY does not block writes but takes longer: each index is built with two passes over the table, and a table can have only one index build at a time. If it fails, an invalid index (…_ccnew) is left behind – delete it or rebuild again."
+msgstr "CONCURRENTLY blockiert keine Schreibzugriffe, dauert aber länger: Jeder Index wird mit zwei Durchläufen über die Tabelle aufgebaut, und pro Tabelle ist nur ein Indexaufbau gleichzeitig möglich. Schlägt es fehl, bleibt ein ungültiger Index (…_ccnew) zurück – löschen oder erneut aufbauen."
+
+#: public/js/maintenance.js:57
+msgid "Without CONCURRENTLY writes to the table are blocked while its indexes are rebuilt, and each index is locked exclusively (ACCESS EXCLUSIVE): queries that would use it wait."
+msgstr "Ohne CONCURRENTLY sind Schreibzugriffe auf die Tabelle blockiert, solange ihre Indizes neu aufgebaut werden, und jeder Index wird exklusiv gesperrt (ACCESS EXCLUSIVE): Abfragen, die ihn benutzen würden, warten."
+
+#: public/js/maintenance.js:58
+msgid "The indexes of the TOAST table are rebuilt as well."
+msgstr "Die Indizes der TOAST-Tabelle werden mit neu aufgebaut."
+
+#: public/js/maintenance.js:59
+msgid "With CONCURRENTLY the system catalogs are skipped."
+msgstr "Mit CONCURRENTLY werden die Systemkataloge übersprungen."
+
+#: public/js/maintenance.js:98
+msgid "(unchanged)"
+msgstr "(unverändert)"
+
+#: public/js/maintenance.js:128
+msgid "VACUUM FULL locks each table exclusively (ACCESS EXCLUSIVE) while it is rewritten – no reads or writes – and needs about as much free disk space as the table. Plain VACUUM is usually enough."
+msgstr "VACUUM FULL sperrt jede Tabelle exklusiv (ACCESS EXCLUSIVE), solange sie neu geschrieben wird – kein Lesen, kein Schreiben – und braucht etwa so viel freien Plattenplatz wie die Tabelle. Normales VACUUM genügt meistens."
+
+#: public/js/maintenance.js:129
+msgid "From PostgreSQL 19 on VACUUM FULL is deprecated; use REPACK."
+msgstr "Ab PostgreSQL 19 ist VACUUM FULL veraltet; REPACK verwenden."
+
+#: public/js/maintenance.js:134
+msgid "DISABLE_PAGE_SKIPPING reads every page of the table; only when data corruption is suspected."
+msgstr "DISABLE_PAGE_SKIPPING liest jede Seite der Tabelle; nur bei Verdacht auf beschädigte Daten."
+
+#: public/js/maintenance.js:157
+msgid "Only superusers can rebuild the indexes of the system catalogs."
+msgstr "Nur Superuser können die Indizes der Systemkataloge neu aufbauen."
+
+#: public/js/maintenance.js:165
+msgid "Run ANALYZE"
+msgstr "ANALYZE ausführen"
+
+#: public/js/maintenance.js:165
+msgid "Run REINDEX"
+msgstr "REINDEX ausführen"
+
+#: public/js/maintenance.js:165
+msgid "Run VACUUM"
+msgstr "VACUUM ausführen"
+
+#: public/js/maintenance.js:166
+msgid "ANALYZE finished"
+msgstr "ANALYZE abgeschlossen"
+
+#: public/js/maintenance.js:166
+msgid "REINDEX finished"
+msgstr "REINDEX abgeschlossen"
+
+#: public/js/maintenance.js:166
+msgid "VACUUM finished"
+msgstr "VACUUM abgeschlossen"
+
+#: public/js/maintenance.js:192 public/js/rewrite.js:155
+msgid "Done in {ms} ms."
+msgstr "Fertig nach {ms} ms."
+
+#: public/js/maintenance.js:192
+msgid "The messages of the server could not be collected (another maintenance run is collecting)."
+msgstr "Die Meldungen des Servers konnten nicht gesammelt werden (ein anderer Wartungslauf sammelt gerade)."
+
+#: public/js/maintenance.js:231
+msgid "Column names, separated by commas; empty: all columns."
+msgstr "Spaltennamen, durch Kommas getrennt; leer: alle Spalten."
+
+#: public/js/maintenance.js:231
+msgid "Only these columns (ANALYZE)"
+msgstr "Nur diese Spalten (ANALYZE)"
+
+#: public/js/maintenance.js:258
+msgid "Rebuild indexes …"
+msgstr "Indizes neu aufbauen …"
+
+#: public/js/maintenance.js:265
+msgid "Rebuild system catalog indexes …"
+msgstr "Indizes der Systemkataloge neu aufbauen …"
+
+#: public/js/maintenance.js:268
+msgid "System catalogs of database {name}"
+msgstr "Systemkataloge der Datenbank {name}"
+
+#: public/js/monitor.js:24
+msgid "Off"
+msgstr "Aus"
+
+#: public/js/monitor.js:36
+msgid "Monitoring – {name}"
+msgstr "Monitoring – {name}"
+
+#: public/js/monitor.js:69
+msgid "Refresh interval"
+msgstr "Aktualisierungsintervall"
+
+#: public/js/monitor.js:105
+msgid "Interval"
+msgstr "Intervall"
+
+#: public/js/monitor.js:106
+msgid "Hide idle"
+msgstr "Leerlauf ausblenden"
+
+#: public/js/monitor.js:110
+msgid "Hide background processes"
+msgstr "Hintergrundprozesse ausblenden"
+
+#: public/js/monitor.js:136
+msgid "Sessions"
+msgstr "Sitzungen"
+
+#: public/js/monitor.js:138
+msgid "Databases"
+msgstr "Datenbanken"
+
+#: public/js/monitor.js:152
+msgid "No sessions"
+msgstr "Keine Sitzungen"
+
+#: public/js/monitor.js:159
+msgid "No data"
+msgstr "Keine Daten"
+
+#: public/js/monitor.js:162 public/js/monitor.js:253
+msgid "Connections"
+msgstr "Verbindungen"
+
+#: public/js/monitor.js:163
+msgid "Commits"
+msgstr "Commits"
+
+#: public/js/monitor.js:164
+msgid "Rollbacks"
+msgstr "Rollbacks"
+
+#: public/js/monitor.js:166 public/js/monitor.js:259
+msgid "Cache hit"
+msgstr "Cache-Hit"
+
+#: public/js/monitor.js:171
+msgid "Deadlocks"
+msgstr "Deadlocks"
+
+#: public/js/monitor.js:172
+msgid "Temp data"
+msgstr "Temp-Daten"
+
+#: public/js/monitor.js:174
+msgid "Statistics since"
+msgstr "Statistik seit"
+
+#: public/js/monitor.js:214
+msgid "Statistics not available: {message}"
+msgstr "Statistik nicht verfügbar: {message}"
+
+#: public/js/monitor.js:253
+msgid "Client connections / max_connections"
+msgstr "Client-Verbindungen / max_connections"
+
+#: public/js/monitor.js:254
+msgid "Sessions in state active"
+msgstr "Sitzungen im Zustand active"
+
+#: public/js/monitor.js:255
+msgid "Idle in transaction"
+msgstr "Idle in Transaktion"
+
+#: public/js/monitor.js:255
+msgid "Open transactions without a running query"
+msgstr "Offene Transaktionen ohne laufende Abfrage"
+
+#: public/js/monitor.js:256
+msgid "Blocked"
+msgstr "Blockiert"
+
+#: public/js/monitor.js:256
+msgid "Sessions waiting for locks held by others"
+msgstr "Sitzungen, die auf Sperren anderer warten"
+
+#: public/js/monitor.js:257
+msgid "Commits + rollbacks per second (all databases)"
+msgstr "Commits + Rollbacks pro Sekunde (alle Datenbanken)"
+
+#: public/js/monitor.js:257
+msgid "Transactions/s"
+msgstr "Transaktionen/s"
+
+#: public/js/monitor.js:258
+msgid "Rollbacks per second"
+msgstr "Rollbacks pro Sekunde"
+
+#: public/js/monitor.js:258
+msgid "Rollbacks/s"
+msgstr "Rollbacks/s"
+
+#: public/js/monitor.js:259
+msgid "Share of blocks read from shared buffers"
+msgstr "Anteil der Blöcke aus dem Shared Buffer"
+
+#: public/js/monitor.js:261
+msgid "{version} · started {time}"
+msgstr "{version} · gestartet {time}"
+
+#: public/js/monitor.js:287
+msgid "Actions"
+msgstr "Aktionen"
+
+#: public/js/monitor.js:294 public/js/triggers.js:129
+#: public/js/wraparound.js:182
+msgid "State"
+msgstr "Status"
+
+#: public/js/monitor.js:301
+msgid "Duration"
+msgstr "Dauer"
+
+#: public/js/monitor.js:305 public/js/wraparound.js:182
+msgid "Application"
+msgstr "Anwendung"
+
+#: public/js/monitor.js:310
+msgid "Client"
+msgstr "Client"
+
+#: public/js/monitor.js:312
+msgid "Waiting for"
+msgstr "Wartet auf"
+
+#: public/js/monitor.js:320
+msgid "Blocked by"
+msgstr "Blockiert von"
+
+#: public/js/monitor.js:325 public/js/wraparound.js:168
+#: public/js/wraparound.js:182
+msgid "Query"
+msgstr "Abfrage"
+
+#: public/js/monitor.js:331 public/js/structure.js:68
+#: public/js/structure.js:103 public/js/structure.js:238 public/js/tables.js:54
+#: public/js/tables.js:95 public/js/types.js:188 public/js/types.js:393
+#: public/js/wraparound.js:230
+msgid "Type"
+msgstr "Typ"
+
+#: public/js/monitor.js:353 public/js/monitor.js:365
+#: public/js/wraparound.js:200 public/js/wraparound.js:279
+msgid "Terminate"
+msgstr "Beenden"
+
+#: public/js/monitor.js:358 public/js/wraparound.js:277
+msgid "Terminate connection"
+msgstr "Verbindung beenden"
+
+#: public/js/monitor.js:363 public/js/wraparound.js:278
+msgid "Really terminate connection {pid} ({user}@{db})? Open transactions will be rolled back."
+msgstr "Verbindung {pid} ({user}@{db}) wirklich beenden? Offene Transaktionen werden zurückgerollt."
+
+#: public/js/monitor.js:364
+msgid "Cancel the running query of session {pid} ({user}@{db})?"
+msgstr "Laufende Abfrage von Sitzung {pid} ({user}@{db}) abbrechen?"
+
+#: public/js/monitor.js:371 public/js/wraparound.js:285
+msgid "Connection {pid} terminated"
+msgstr "Verbindung {pid} beendet"
+
+#: public/js/monitor.js:373
+msgid "{action} failed: {message}"
+msgstr "{action} fehlgeschlagen: {message}"
+
+#: public/js/objects.js:65
+msgid "Views"
+msgstr "Views"
+
+#: public/js/objects.js:66
+msgid "Materialized views"
+msgstr "Materialized Views"
+
+#: public/js/objects.js:67
+msgid "Sequences"
+msgstr "Sequenzen"
+
+#: public/js/objects.js:71
+msgid "Functions"
+msgstr "Funktionen"
+
+#: public/js/objects.js:72
+msgid "Procedures"
+msgstr "Prozeduren"
+
+#: public/js/objects.js:76
+msgid "Types"
+msgstr "Typen"
+
+#: public/js/objects.js:77
+msgid "Domains"
+msgstr "Domains"
+
+#: public/js/objects.js:83
+msgid "View"
+msgstr "View"
+
+#: public/js/objects.js:84
+msgid "Materialized view"
+msgstr "Materialized View"
+
+#: public/js/objects.js:85
+msgid "Sequence"
+msgstr "Sequenz"
+
+#: public/js/objects.js:127
+msgid "Query tool"
+msgstr "Query Tool"
+
+#: public/js/objects.js:150
+msgid "Wraparound"
+msgstr "Wraparound"
+
+#: public/js/objects.js:154 public/js/objects.js:217 public/js/objects.js:247
+#: public/js/objects.js:283
+msgid "Owner: {owner}"
+msgstr "Besitzer: {owner}"
+
+#: public/js/objects.js:155
+msgid "Encoding: {encoding}"
+msgstr "Encoding: {encoding}"
+
+#: public/js/objects.js:156 public/js/objects.js:219 public/js/objects.js:365
+msgid "Size: {size}"
+msgstr "Größe: {size}"
+
+#: public/js/objects.js:157
+msgid "Connections not allowed"
+msgstr "Verbindungen nicht erlaubt"
+
+#: public/js/objects.js:158
+msgid "No CONNECT privilege"
+msgstr "Keine CONNECT-Berechtigung"
+
+#: public/js/objects.js:160
+msgid "Transaction ID wraparound is near (XID age {xid}, MultiXact age {mxid}) – see the server monitor."
+msgstr "Transaktions-ID-Wraparound droht (XID-Alter {xid}, MultiXact-Alter {mxid}) – siehe Server-Monitor."
+
+#: public/js/objects.js:170
+msgid "Group role (no LOGIN)"
+msgstr "Gruppenrolle (kein LOGIN)"
+
+#: public/js/objects.js:170
+msgid "Login role"
+msgstr "Login-Rolle"
+
+#: public/js/objects.js:171
+msgid "Superuser"
+msgstr "Superuser"
+
+#: public/js/objects.js:172
+msgid "Member of: {groups}"
+msgstr "Mitglied von: {groups}"
+
+#: public/js/objects.js:173
+msgid "Connection limit: {limit}"
+msgstr "Verbindungslimit: {limit}"
+
+#: public/js/objects.js:174
+msgid "Password valid until: {date}"
+msgstr "Passwort gültig bis: {date}"
+
+#: public/js/objects.js:201
+msgid "Add to group …"
+msgstr "Zu Gruppe hinzufügen …"
+
+#: public/js/objects.js:202
+msgid "Remove from group …"
+msgstr "Aus Gruppe entfernen …"
+
+#: public/js/objects.js:203
+msgid "Add member …"
+msgstr "Mitglied hinzufügen …"
+
+#: public/js/objects.js:204
+msgid "Remove member …"
+msgstr "Mitglied entfernen …"
+
+#: public/js/objects.js:206
+msgid "Reassign owned objects …"
+msgstr "Eigene Objekte übertragen …"
+
+#: public/js/objects.js:218
+msgid "Rows (estimated): {count}"
+msgstr "Zeilen (geschätzt): {count}"
+
+#: public/js/objects.js:220
+msgid "Partition: {bound}"
+msgstr "Partition: {bound}"
+
+#: public/js/objects.js:230
+msgid "Extension {name} {version}"
+msgstr "Extension {name} {version}"
+
+#: public/js/objects.js:231
+msgid "Schema: {schema}"
+msgstr "Schema: {schema}"
+
+#: public/js/objects.js:232
+msgid "Version {version} available"
+msgstr "Version {version} verfügbar"
+
+#: public/js/objects.js:245
+msgid "Returns: {type}"
+msgstr "Rückgabe: {type}"
+
+#: public/js/objects.js:246
+msgid "Language: {language}"
+msgstr "Sprache: {language}"
+
+#: public/js/objects.js:257
+msgid "Open definition in query tool"
+msgstr "Definition im Query Tool öffnen"
+
+#: public/js/objects.js:262
+msgid "Edit definition …"
+msgstr "Definition bearbeiten …"
+
+#: public/js/objects.js:279
+msgid "Values: {values}"
+msgstr "Werte: {values}"
+
+#: public/js/objects.js:280
+msgid "{n} attribute"
+msgid_plural "{n} attributes"
+msgstr[0] "{n} Attribut"
+msgstr[1] "{n} Attribute"
+
+#: public/js/objects.js:281
+msgid "Subtype: {type}"
+msgstr "Subtyp: {type}"
+
+#: public/js/objects.js:282
+msgid "Base type: {type}"
+msgstr "Basistyp: {type}"
+
+#: public/js/objects.js:293
+msgid "Add value …"
+msgstr "Wert hinzufügen …"
+
+#: public/js/objects.js:294
+msgid "Rename value …"
+msgstr "Wert umbenennen …"
+
+#: public/js/objects.js:297
+msgid "Add attribute …"
+msgstr "Attribut hinzufügen …"
+
+#: public/js/objects.js:298
+msgid "Rename attribute …"
+msgstr "Attribut umbenennen …"
+
+#: public/js/objects.js:299
+msgid "Remove attribute …"
+msgstr "Attribut entfernen …"
+
+#: public/js/objects.js:302
+msgid "Add CHECK constraint …"
+msgstr "CHECK-Constraint hinzufügen …"
+
+#: public/js/objects.js:303
+msgid "Validate constraint …"
+msgstr "Constraint validieren …"
+
+#: public/js/objects.js:304
+msgid "Rename constraint …"
+msgstr "Constraint umbenennen …"
+
+#: public/js/objects.js:305
+msgid "Remove constraint …"
+msgstr "Constraint entfernen …"
+
+#: public/js/objects.js:325
+msgid "Create enum type …"
+msgstr "Enum-Typ anlegen …"
+
+#: public/js/objects.js:326
+msgid "Create composite type …"
+msgstr "Composite-Typ anlegen …"
+
+#: public/js/objects.js:327
+msgid "Create range type …"
+msgstr "Range-Typ anlegen …"
+
+#: public/js/objects.js:328
+msgid "Create domain …"
+msgstr "Domain anlegen …"
+
+#: public/js/objects.js:336
+msgid "Remove …"
+msgstr "Entfernen …"
+
+#: public/js/objects.js:349 public/js/structure.js:74
+#: public/js/structure.js:142 public/js/tables.js:60 public/js/tables.js:95
+msgid "Identity"
+msgstr "Identity"
+
+#: public/js/objects.js:350 public/js/structure.js:143
+msgid "Generated"
+msgstr "Generiert"
+
+#: public/js/objects.js:360
+msgid "LEFTOVER"
+msgstr "REST"
+
+#: public/js/objects.js:366
+msgid "INVALID – not used for queries; rebuild or delete it"
+msgstr "UNGÜLTIG – wird für Abfragen nicht benutzt; neu aufbauen oder löschen"
+
+#: public/js/objects.js:367
+msgid "Leftover of a failed REINDEX CONCURRENTLY – delete it"
+msgstr "Rest eines fehlgeschlagenen REINDEX CONCURRENTLY – löschen"
+
+#: public/js/objects.js:368
+msgid "Clustering index of the table (CLUSTER / REPACK USING INDEX)"
+msgstr "Clusterindex der Tabelle (CLUSTER / REPACK USING INDEX)"
+
+#: public/js/objects.js:383
+msgid "off"
+msgstr "aus"
+
+#: public/js/objects.js:385
+msgid "Cloned from the partitioned table"
+msgstr "Von der partitionierten Tabelle übernommen"
+
+#: public/js/objects.js:403 public/js/structure.js:249 public/js/tables.js:99
+msgid "Columns"
+msgstr "Spalten"
+
+#: public/js/objects.js:407
+msgid "Constraints"
+msgstr "Constraints"
+
+#: public/js/objects.js:409
+msgid "Triggers"
+msgstr "Trigger"
+
+#: public/js/objects.js:411 public/js/tables.js:300
+msgid "Partitions"
+msgstr "Partitionen"
+
+#: public/js/objects.js:420
+msgid "View data"
+msgstr "Daten anzeigen"
+
+#: public/js/objects.js:425
+msgid "ERD with neighbour tables"
+msgstr "ERD mit Nachbartabellen"
+
+#: public/js/objects.js:432
+msgid "Refresh …"
+msgstr "Aktualisieren …"
+
+#: public/js/objects.js:441
+msgid "Empty …"
+msgstr "Leeren …"
+
+#: public/js/objects.js:449
+msgid "Rewrite table …"
+msgstr "Tabelle neu schreiben …"
+
+#: public/js/objects.js:459
+msgid "Maintenance status"
+msgstr "Wartungsstatus"
+
+#: public/js/objects.js:463
+msgid "Index overview …"
+msgstr "Index-Übersicht …"
+
+#: public/js/objects.js:487
+msgid "Validate …"
+msgstr "Validieren …"
+
+#: public/js/objects.js:500
+msgid "Remove clustering index …"
+msgstr "Clusterindex entfernen …"
+
+#: public/js/objects.js:500
+msgid "Set as clustering index …"
+msgstr "Als Clusterindex setzen …"
+
+#: public/js/objects.js:501
+msgid "Delete leftover …"
+msgstr "Rest löschen …"
+
+#: public/js/objects.js:516
+msgid "Enable …"
+msgstr "Aktivieren …"
+
+#: public/js/objects.js:518
+msgid "Disable …"
+msgstr "Deaktivieren …"
+
+#: public/js/objects.js:519
+msgid "Change firing …"
+msgstr "Auslösung ändern …"
+
+#: public/js/objects.js:531
+msgid "Create trigger …"
+msgstr "Trigger anlegen …"
+
+#: public/js/objects.js:548
+msgid "Set value …"
+msgstr "Wert setzen …"
+
+#: public/js/objects.js:549
+msgid "Restart …"
+msgstr "Neu starten …"
+
+#: public/js/objects.js:585
+msgid "Create schema in “{database}”"
+msgstr "Schema in „{database}“ anlegen"
+
+#: public/js/objects.js:599
+msgid "Schema “{name}” created"
+msgstr "Schema „{name}“ angelegt"
+
+#: public/js/objects.js:621
+msgid "Rename schema “{name}”"
+msgstr "Schema „{name}“ umbenennen"
+
+#: public/js/objects.js:621
+msgid "Schema “{name}”"
+msgstr "Schema „{name}“"
+
+#: public/js/objects.js:628
+msgid "Schema “{name}” saved"
+msgstr "Schema „{name}“ gespeichert"
+
+#: public/js/objects.js:640
+msgid "{n} view"
+msgid_plural "{n} views"
+msgstr[0] "{n} View"
+msgstr[1] "{n} Views"
+
+#: public/js/objects.js:641
+msgid "{n} materialized view"
+msgid_plural "{n} materialized views"
+msgstr[0] "{n} Materialized View"
+msgstr[1] "{n} Materialized Views"
+
+#: public/js/objects.js:642
+msgid "{n} sequence"
+msgid_plural "{n} sequences"
+msgstr[0] "{n} Sequenz"
+msgstr[1] "{n} Sequenzen"
+
+#: public/js/objects.js:643
+msgid "{n} function"
+msgid_plural "{n} functions"
+msgstr[0] "{n} Funktion"
+msgstr[1] "{n} Funktionen"
+
+#: public/js/objects.js:644
+msgid "{n} type"
+msgid_plural "{n} types"
+msgstr[0] "{n} Typ"
+msgstr[1] "{n} Typen"
+
+#: public/js/objects.js:658
+msgid "The schema contains {objects}. Without CASCADE it cannot be dropped."
+msgstr "Das Schema enthält {objects}. Ohne CASCADE kann es nicht gelöscht werden."
+
+#: public/js/objects.js:661
+msgid "Delete schema"
+msgstr "Schema löschen"
+
+#: public/js/objects.js:665
+msgid "Really delete schema “{name}” in database “{database}”?"
+msgstr "Schema „{name}“ in Datenbank „{database}“ wirklich löschen?"
+
+#: public/js/objects.js:667
+msgid "Schema “{name}” deleted"
+msgstr "Schema „{name}“ gelöscht"
+
+#: public/js/objects.js:689
+msgid "Roles"
+msgstr "Rollen"
+
+#: public/js/objects.js:710
+msgid "Extensions"
+msgstr "Extensions"
+
+#: public/js/objects.js:715
+msgid "System catalogs"
+msgstr "Systemkataloge"
+
+#: public/js/objects.js:727
+msgid "ERD of all schemas"
+msgstr "ERD aller Schemas"
+
+#: public/js/objects.js:731
+msgid "Create schema …"
+msgstr "Schema anlegen …"
+
+#: public/js/objects.js:732 public/js/objects.js:827
+msgid "Install extension …"
+msgstr "Extension installieren …"
+
+#: public/js/objects.js:785 public/js/objects.js:819
+msgid "ERD"
+msgstr "ERD"
+
+#: public/js/objects.js:790 public/js/objects.js:817
+msgid "Create table …"
+msgstr "Tabelle anlegen …"
+
+#: public/js/objects.js:791 public/js/objects.js:821
+msgid "Create view …"
+msgstr "View anlegen …"
+
+#: public/js/objects.js:792 public/js/objects.js:823
+msgid "Create materialized view …"
+msgstr "Materialized View anlegen …"
+
+#: public/js/objects.js:793 public/js/objects.js:838
+msgid "Create sequence …"
+msgstr "Sequenz anlegen …"
+
+#: public/js/objects.js:794 public/js/objects.js:830
+msgid "Create function …"
+msgstr "Funktion anlegen …"
+
+#: public/js/objects.js:795 public/js/objects.js:833
+msgid "Create procedure …"
+msgstr "Prozedur anlegen …"
+
+#: public/js/rewrite.js:50
+msgid "Without order – give the space back ({command})"
+msgstr "Ohne Ordnung – Platz zurückgeben ({command})"
+
+#: public/js/rewrite.js:51
+msgid "Order the rows by an index ({command})"
+msgstr "Zeilen nach einem Index ordnen ({command})"
+
+#: public/js/rewrite.js:55
+msgid "(choose an index)"
+msgstr "(Index wählen)"
+
+#: public/js/rewrite.js:55
+msgid "Clustering index of the table ({name})"
+msgstr "Clusterindex der Tabelle ({name})"
+
+#: public/js/rewrite.js:62
+msgid "CONCURRENTLY – keep the table usable while it is rewritten"
+msgstr "CONCURRENTLY – Tabelle während des Neuschreibens nutzbar lassen"
+
+#: public/js/rewrite.js:101
+msgid "Size now: {size} (table, indexes and TOAST). Rewriting needs about as much free disk space again."
+msgstr "Größe jetzt: {size} (Tabelle, Indizes und TOAST). Das Neuschreiben braucht etwa noch einmal so viel freien Plattenplatz."
+
+#: public/js/rewrite.js:103
+msgid "CONCURRENTLY: reads and writes go on (SHARE UPDATE EXCLUSIVE); the table is locked exclusively only for the final swap. It needs a primary key or replica identity, is not possible for unlogged and partitioned tables, and is not MVCC-safe: transactions with an older snapshot may see the table empty afterwards."
+msgstr "CONCURRENTLY: Lesen und Schreiben gehen weiter (SHARE UPDATE EXCLUSIVE); exklusiv gesperrt wird nur beim abschließenden Tausch. Braucht einen Primärschlüssel oder eine Replica Identity, geht nicht für ungeloggte und partitionierte Tabellen und ist nicht MVCC-sicher: Transaktionen mit älterem Snapshot sehen die Tabelle danach womöglich leer."
+
+#: public/js/rewrite.js:104
+msgid "The table is locked exclusively (ACCESS EXCLUSIVE) for the whole rewrite – no reads, no writes."
+msgstr "Die Tabelle ist während des ganzen Neuschreibens exklusiv gesperrt (ACCESS EXCLUSIVE) – kein Lesen, kein Schreiben."
+
+#: public/js/rewrite.js:105
+msgid "Autovacuum never rewrites a table; plain VACUUM makes the space reusable and is usually enough. Rewrite only heavily bloated tables, or to order the rows by an index."
+msgstr "Autovacuum schreibt Tabellen nie neu; normales VACUUM macht den Platz wiederverwendbar und genügt meist. Nur stark aufgeblähte Tabellen neu schreiben oder um die Zeilen nach einem Index zu ordnen."
+
+#: public/js/rewrite.js:106
+msgid "The table has no clustering index: choose an index."
+msgstr "Die Tabelle hat keinen Clusterindex: einen Index wählen."
+
+#: public/js/rewrite.js:107
+msgid "From PostgreSQL 19 on REPACK replaces VACUUM FULL (deprecated) and CLUSTER."
+msgstr "Ab PostgreSQL 19 ersetzt REPACK VACUUM FULL (veraltet) und CLUSTER."
+
+#: public/js/rewrite.js:116 public/js/rewrite.js:208
+msgid "Rewrite table"
+msgstr "Tabelle neu schreiben"
+
+#: public/js/rewrite.js:158
+msgid "Size: {before} → {after} ({saved} % less)"
+msgstr "Größe: {before} → {after} ({saved} % weniger)"
+
+#: public/js/rewrite.js:164
+msgid "Table {name} rewritten"
+msgstr "Tabelle {name} neu geschrieben"
+
+#: public/js/roles.js:16
+msgid "Can log in (LOGIN)"
+msgstr "Darf sich anmelden (LOGIN)"
+
+#: public/js/roles.js:17
+msgid "Superuser (SUPERUSER)"
+msgstr "Superuser (SUPERUSER)"
+
+#: public/js/roles.js:18
+msgid "Can create databases (CREATEDB)"
+msgstr "Darf Datenbanken anlegen (CREATEDB)"
+
+#: public/js/roles.js:19
+msgid "Can create roles (CREATEROLE)"
+msgstr "Darf Rollen anlegen (CREATEROLE)"
+
+#: public/js/roles.js:20
+msgid "Inherits privileges of its groups (INHERIT)"
+msgstr "Erbt die Rechte ihrer Gruppen (INHERIT)"
+
+#: public/js/roles.js:21
+msgid "Replication (REPLICATION)"
+msgstr "Replikation (REPLICATION)"
+
+#: public/js/roles.js:22
+msgid "Bypasses row level security (BYPASSRLS)"
+msgstr "Umgeht Row Level Security (BYPASSRLS)"
+
+#: public/js/roles.js:47
+msgid "Sent to PostgreSQL as SCRAM-SHA-256 hash (ASCII passwords) and never shown or logged."
+msgstr "Wird als SCRAM-SHA-256-Hash an PostgreSQL übertragen (ASCII-Passwörter) und nie angezeigt oder protokolliert."
+
+#: public/js/roles.js:52
+msgid "Empty: forever."
+msgstr "Leer: unbegrenzt."
+
+#: public/js/roles.js:52
+msgid "Password valid until"
+msgstr "Passwort gültig bis"
+
+#: public/js/roles.js:59 public/js/roles.js:62 public/js/roles.js:148
+msgid "Member of"
+msgstr "Mitglied von"
+
+#: public/js/roles.js:71
+msgid "No other roles."
+msgstr "Keine anderen Rollen."
+
+#: public/js/roles.js:93
+msgid "Create group role on “{server}”"
+msgstr "Gruppenrolle auf „{server}“ anlegen"
+
+#: public/js/roles.js:93
+msgid "Create login role on “{server}”"
+msgstr "Login-Rolle auf „{server}“ anlegen"
+
+#: public/js/roles.js:107
+msgid "Role “{name}” created"
+msgstr "Rolle „{name}“ angelegt"
+
+#: public/js/roles.js:122
+msgid "{name} (with ADMIN OPTION)"
+msgstr "{name} (mit ADMIN OPTION)"
+
+#: public/js/roles.js:138
+msgid "Empty: unchanged. Sent as SCRAM-SHA-256 hash (ASCII passwords), never shown or logged."
+msgstr "Leer: unverändert. Wird als SCRAM-SHA-256-Hash übertragen (ASCII-Passwörter), nie angezeigt oder protokolliert."
+
+#: public/js/roles.js:139
+msgid "Remove password"
+msgstr "Passwort entfernen"
+
+#: public/js/roles.js:150
+msgid "Open connections"
+msgstr "Offene Verbindungen"
+
+#: public/js/roles.js:151
+msgid "Gagnastjori is connected as this role."
+msgstr "Gagnastjori ist mit dieser Rolle verbunden."
+
+#: public/js/roles.js:155
+msgid "Rename role “{name}”"
+msgstr "Rolle „{name}“ umbenennen"
+
+#: public/js/roles.js:155
+msgid "Role “{name}”"
+msgstr "Rolle „{name}“"
+
+#: public/js/roles.js:175
+msgid "Role “{name}” saved"
+msgstr "Rolle „{name}“ gespeichert"
+
+#: public/js/roles.js:185
+msgid "Owns {n} object in the database “{database}”."
+msgid_plural "Owns {n} objects in the database “{database}”."
+msgstr[0] "Besitzt {n} Objekt in der Datenbank „{database}“."
+msgstr[1] "Besitzt {n} Objekte in der Datenbank „{database}“."
+
+#: public/js/roles.js:186
+msgid "Owns {n} shared object (database or tablespace)."
+msgid_plural "Owns {n} shared objects (databases, tablespaces)."
+msgstr[0] "Besitzt {n} gemeinsames Objekt (Datenbank oder Tablespace)."
+msgstr[1] "Besitzt {n} gemeinsame Objekte (Datenbanken, Tablespaces)."
+
+#: public/js/roles.js:188
+msgid "Has {n} privilege in the database “{database}”."
+msgid_plural "Has {n} privileges in the database “{database}”."
+msgstr[0] "Hat {n} Recht in der Datenbank „{database}“."
+msgstr[1] "Hat {n} Rechte in der Datenbank „{database}“."
+
+#: public/js/roles.js:189
+msgid "Has {n} privilege on shared objects."
+msgid_plural "Has {n} privileges on shared objects."
+msgstr[0] "Hat {n} Recht auf gemeinsamen Objekten."
+msgstr[1] "Hat {n} Rechte auf gemeinsamen Objekten."
+
+#: public/js/roles.js:196
+msgid "Without DROP OWNED (or REASSIGN OWNED) the role cannot be dropped."
+msgstr "Ohne DROP OWNED (oder REASSIGN OWNED) kann die Rolle nicht gelöscht werden."
+
+#: public/js/roles.js:197
+msgid "DROP OWNED and REASSIGN OWNED only affect the database “{database}”."
+msgstr "DROP OWNED und REASSIGN OWNED wirken nur in der Datenbank „{database}“."
+
+#: public/js/roles.js:209
+msgid "Delete role"
+msgstr "Rolle löschen"
+
+#: public/js/roles.js:213
+msgid "Really delete role “{name}”?"
+msgstr "Rolle „{name}“ wirklich löschen?"
+
+#: public/js/roles.js:216
+msgid "First drop its objects and privileges in “{database}” (DROP OWNED)"
+msgstr "Zuerst ihre Objekte und Rechte in „{database}“ löschen (DROP OWNED)"
+
+#: public/js/roles.js:217
+msgid "Role “{name}” deleted"
+msgstr "Rolle „{name}“ gelöscht"
+
+#: public/js/roles.js:239
+msgid "With ADMIN OPTION (may grant the membership to others)"
+msgstr "Mit ADMIN OPTION (darf die Mitgliedschaft weitergeben)"
+
+#: public/js/roles.js:246
+msgid "Add “{name}” to a group"
+msgstr "„{name}“ zu einer Gruppe hinzufügen"
+
+#: public/js/roles.js:251
+msgid "Grant"
+msgstr "Gewähren"
+
+#: public/js/roles.js:252
+msgid "“{name}” is now a member of “{group}”"
+msgstr "„{name}“ ist jetzt Mitglied von „{group}“"
+
+#: public/js/roles.js:263
+msgid "Remove “{name}” from a group"
+msgstr "„{name}“ aus einer Gruppe entfernen"
+
+#: public/js/roles.js:266
+msgid "Only revoke the ADMIN OPTION"
+msgstr "Nur die ADMIN OPTION entziehen"
+
+#: public/js/roles.js:268
+msgid "Revoke"
+msgstr "Entziehen"
+
+#: public/js/roles.js:269
+msgid "Membership of “{name}” in “{group}” revoked"
+msgstr "Mitgliedschaft von „{name}“ in „{group}“ entzogen"
+
+#: public/js/roles.js:278
+msgid "Add a member to “{name}”"
+msgstr "Mitglied zu „{name}“ hinzufügen"
+
+#: public/js/roles.js:280 public/js/roles.js:296
+msgid "Member"
+msgstr "Mitglied"
+
+#: public/js/roles.js:283 public/js/types.js:363 public/js/types.js:397
+#: public/js/types.js:440
+msgid "Add"
+msgstr "Hinzufügen"
+
+#: public/js/roles.js:284
+msgid "“{member}” is now a member of “{name}”"
+msgstr "„{member}“ ist jetzt Mitglied von „{name}“"
+
+#: public/js/roles.js:295
+msgid "Remove a member from “{name}”"
+msgstr "Mitglied aus „{name}“ entfernen"
+
+#: public/js/roles.js:298
+msgid "“{member}” is no longer a member of “{name}”"
+msgstr "„{member}“ ist kein Mitglied von „{name}“ mehr"
+
+#: public/js/roles.js:307
+msgid "Reassign objects of “{name}”"
+msgstr "Objekte von „{name}“ übertragen"
+
+#: public/js/roles.js:311
+msgid "New owner"
+msgstr "Neuer Owner"
+
+#: public/js/roles.js:315
+msgid "Only objects in the database “{database}” and shared objects."
+msgstr "Nur Objekte in der Datenbank „{database}“ und gemeinsame Objekte."
+
+#: public/js/roles.js:318
+msgid "Reassign"
+msgstr "Übertragen"
+
+#: public/js/roles.js:319
+msgid "Objects of “{name}” now belong to “{owner}”"
+msgstr "Objekte von „{name}“ gehören jetzt „{owner}“"
+
+#: public/js/rowedit.js:127
+msgid "Set to NULL"
+msgstr "Auf NULL setzen"
+
+#: public/js/rowedit.js:133
+msgid "Reset to DEFAULT"
+msgstr "Auf DEFAULT zurücksetzen"
+
+#: public/js/rowedit.js:147 public/js/rowedit.js:216
+msgid "New row"
+msgstr "Neue Zeile"
+
+#: public/js/rowedit.js:149
+msgid "Duplicate row"
+msgid_plural "Duplicate {n} rows"
+msgstr[0] "Zeile duplizieren"
+msgstr[1] "{n} Zeilen duplizieren"
+
+#: public/js/rowedit.js:154
+msgid "Save {n} new row"
+msgid_plural "Save {n} new rows"
+msgstr[0] "{n} neue Zeile speichern"
+msgstr[1] "{n} neue Zeilen speichern"
+
+#: public/js/rowedit.js:162
+msgid "Delete row …"
+msgid_plural "Delete {n} rows …"
+msgstr[0] "Zeile löschen …"
+msgstr[1] "{n} Zeilen löschen …"
+
+#: public/js/rowedit.js:216
+msgid "Insert a new row at the top (columns without a value get their DEFAULT)"
+msgstr "Neue Zeile oben einfügen (Spalten ohne Wert erhalten ihren DEFAULT)"
+
+#: public/js/rowedit.js:219
+msgid "Save new rows (Ctrl+S)"
+msgstr "Neue Zeilen speichern (Strg+S)"
+
+#: public/js/rowedit.js:220
+msgid "Discard new, unsaved rows (Esc)"
+msgstr "Neue, nicht gespeicherte Zeilen verwerfen (Esc)"
+
+#: public/js/rowedit.js:222 public/js/rowedit.js:238 public/js/rowedit.js:455
+msgid "Delete row"
+msgid_plural "Delete {n} rows"
+msgstr[0] "Zeile löschen"
+msgstr[1] "{n} Zeilen löschen"
+
+#: public/js/rowedit.js:224
+msgid "Delete selected rows (Del) – click row numbers, Ctrl/Shift for several"
+msgstr "Ausgewählte Zeilen löschen (Entf) – Zeilennummer anklicken, Strg/Shift für mehrere"
+
+#: public/js/rowedit.js:235
+msgid "Save new row"
+msgid_plural "Save {n} new rows"
+msgstr[0] "Neue Zeile speichern"
+msgstr[1] "{n} neue Zeilen speichern"
+
+#: public/js/rowedit.js:362
+msgid "Insert failed: {message}"
+msgstr "Einfügen fehlgeschlagen: {message}"
+
+#: public/js/rowedit.js:370
+msgid "{n} row inserted"
+msgid_plural "{n} rows inserted"
+msgstr[0] "{n} Zeile eingefügt"
+msgstr[1] "{n} Zeilen eingefügt"
+
+#: public/js/rowedit.js:379
+msgid "Discard new rows"
+msgstr "Neue Zeilen verwerfen"
+
+#: public/js/rowedit.js:380
+msgid "{n} new, unsaved row will be lost."
+msgid_plural "{n} new, unsaved rows will be lost."
+msgstr[0] "{n} neue, nicht gespeicherte Zeile geht verloren."
+msgstr[1] "{n} neue, nicht gespeicherte Zeilen gehen verloren."
+
+#: public/js/rowedit.js:426
+msgid "Change to “{column}” failed: {message}"
+msgstr "Änderung an „{column}“ fehlgeschlagen: {message}"
+
+#: public/js/rowedit.js:436
+msgid "No rows selected – click row numbers (Ctrl/Shift for several)."
+msgstr "Keine Zeilen ausgewählt – Zeilennummer anklicken (Strg/Shift für mehrere)."
+
+#: public/js/rowedit.js:458
+msgid "{n} selected row will be deleted permanently."
+msgid_plural "{n} selected rows will be deleted permanently."
+msgstr[0] "{n} ausgewählte Zeile wird endgültig gelöscht."
+msgstr[1] "{n} ausgewählte Zeilen werden endgültig gelöscht."
+
+#: public/js/rowedit.js:459
+msgid "The selected row will be deleted permanently."
+msgstr "Die ausgewählte Zeile wird endgültig gelöscht."
+
+#: public/js/rowedit.js:470
+msgid "{n} row deleted"
+msgid_plural "{n} rows deleted"
+msgstr[0] "{n} Zeile gelöscht"
+msgstr[1] "{n} Zeilen gelöscht"
+
+#: public/js/rowedit.js:475
+msgid "Delete failed: {message}"
+msgstr "Löschen fehlgeschlagen: {message}"
+
+#: public/js/sequences.js:44
+msgid "Empty: the limit of the data type."
+msgstr "Leer: Grenze des Datentyps."
+
+#: public/js/sequences.js:46
+msgid "Increment"
+msgstr "Inkrement"
+
+#: public/js/sequences.js:47
+msgid "Minimum"
+msgstr "Minimum"
+
+#: public/js/sequences.js:48
+msgid "Maximum"
+msgstr "Maximum"
+
+#: public/js/sequences.js:49
+msgid "Start value"
+msgstr "Startwert"
+
+#: public/js/sequences.js:50
+msgid "Cache"
+msgstr "Cache"
+
+#: public/js/sequences.js:50
+msgid "Values handed out in advance per session."
+msgstr "Werte, die je Sitzung im Voraus vergeben werden."
+
+#: public/js/sequences.js:51
+msgid "CYCLE (start again after the limit)"
+msgstr "CYCLE (nach der Grenze von vorn beginnen)"
+
+#: public/js/sequences.js:65
+msgid "Create sequence in “{schema}”"
+msgstr "Sequenz in „{schema}“ anlegen"
+
+#: public/js/sequences.js:70 public/js/sequences.js:109
+msgid "Data type"
+msgstr "Datentyp"
+
+#: public/js/sequences.js:74 public/js/sequences.js:117
+msgid "Owned by column"
+msgstr "Gehört zu Spalte"
+
+#: public/js/sequences.js:78
+msgid "Dropping the column (or table) drops the sequence as well."
+msgstr "Wird die Spalte (oder Tabelle) gelöscht, wird die Sequenz mitgelöscht."
+
+#: public/js/sequences.js:85
+msgid "Sequence “{name}” created"
+msgstr "Sequenz „{name}“ angelegt"
+
+#: public/js/sequences.js:131 public/js/sequences.js:174
+msgid "(not used yet)"
+msgstr "(noch nicht verwendet)"
+
+#: public/js/sequences.js:131 public/js/sequences.js:174
+msgid "Last value"
+msgstr "Letzter Wert"
+
+#: public/js/sequences.js:132
+msgid "Identity column"
+msgstr "Identity-Spalte"
+
+#: public/js/sequences.js:135
+msgid "Sequence “{name}”"
+msgstr "Sequenz „{name}“"
+
+#: public/js/sequences.js:169
+msgid "Set value of “{name}”"
+msgstr "Wert von „{name}“ setzen"
+
+#: public/js/sequences.js:176 public/js/types.js:168 public/js/types.js:346
+#: public/js/types.js:374 public/js/wraparound.js:259
+msgid "Value"
+msgstr "Wert"
+
+#: public/js/sequences.js:177
+msgid "Value counts as used (next value = value + increment)"
+msgstr "Wert gilt als vergeben (nächster Wert = Wert + Inkrement)"
+
+#: public/js/sequences.js:180
+msgid "Set value"
+msgstr "Wert setzen"
+
+#: public/js/sequences.js:181
+msgid "Value of “{name}” set"
+msgstr "Wert von „{name}“ gesetzt"
+
+#: public/js/sequences.js:189
+msgid "Restart “{name}”"
+msgstr "„{name}“ neu starten"
+
+#: public/js/sequences.js:194
+msgid "Empty: the start value of the sequence."
+msgstr "Leer: Startwert der Sequenz."
+
+#: public/js/sequences.js:194
+msgid "Restart with"
+msgstr "Neu starten mit"
+
+#: public/js/sequences.js:195
+msgid "Restart"
+msgstr "Neu starten"
+
+#: public/js/sequences.js:196
+msgid "“{name}” restarted"
+msgstr "„{name}“ neu gestartet"
+
+#: public/js/sequences.js:205
+msgid "Delete sequence"
+msgstr "Sequenz löschen"
+
+#: public/js/sequences.js:212
+msgid "Belongs to the identity column {column}: drop the identity there instead."
+msgstr "Gehört zur Identity-Spalte {column}: Identity stattdessen dort entfernen."
+
+#: public/js/sequences.js:216
+msgid "Owned by column {column}."
+msgstr "Gehört zu Spalte {column}."
+
+#: public/js/sequences.js:219
+msgid "Also drop column defaults using it (CASCADE)"
+msgstr "Spalten-Defaults, die sie verwenden, ebenfalls löschen (CASCADE)"
+
+#: public/js/structure.js:63
+msgid "Add column to “{table}”"
+msgstr "Spalte zu „{table}“ hinzufügen"
+
+#: public/js/structure.js:69 public/js/tables.js:55 public/js/types.js:205
+#: public/js/types.js:394
+msgid "Length/precision"
+msgstr "Länge/Präzision"
+
+#: public/js/structure.js:71 public/js/structure.js:111 public/js/tables.js:65
+#: public/js/tables.js:95 public/js/types.js:206 public/js/types.js:275
+msgid "Default"
+msgstr "Default"
+
+#: public/js/structure.js:71
+msgid "SQL expression"
+msgstr "SQL-Ausdruck"
+
+#: public/js/structure.js:82
+msgid "Column “{name}” added"
+msgstr "Spalte „{name}“ hinzugefügt"
+
+#: public/js/structure.js:106
+msgid "Conversion (USING)"
+msgstr "Umwandlung (USING)"
+
+#: public/js/structure.js:108
+msgid "Only for a type change: expression that converts the existing values."
+msgstr "Nur bei Typänderung: Ausdruck, der die vorhandenen Werte umwandelt."
+
+#: public/js/structure.js:111
+msgid "SQL expression; empty removes it"
+msgstr "SQL-Ausdruck; leer entfernt ihn"
+
+#: public/js/structure.js:115
+msgid "Statistics target"
+msgstr "Statistikziel"
+
+#: public/js/structure.js:119
+msgid "-1: default_statistics_target; 0: no statistics; up to 10000 for more precise estimates of skewed columns."
+msgstr "-1: default_statistics_target; 0: keine Statistik; bis 10000 für genauere Schätzungen bei schief verteilten Spalten."
+
+#: public/js/structure.js:123
+msgid "Distinct values (n_distinct)"
+msgstr "Verschiedene Werte (n_distinct)"
+
+#: public/js/structure.js:124 public/js/structure.js:130
+msgid "estimated by ANALYZE"
+msgstr "von ANALYZE geschätzt"
+
+#: public/js/structure.js:125
+msgid "Overrides the estimate: a count, or −1 to 0 for a share of the rows (−1: all distinct). Empty: estimated."
+msgstr "Ersetzt die Schätzung: eine Anzahl, oder −1 bis 0 für einen Anteil der Zeilen (−1: alle verschieden). Leer: geschätzt."
+
+#: public/js/structure.js:129
+msgid "Distinct values with child tables (n_distinct_inherited)"
+msgstr "Verschiedene Werte mit Kindtabellen (n_distinct_inherited)"
+
+#: public/js/structure.js:136
+msgid "Column “{name}”"
+msgstr "Spalte „{name}“"
+
+#: public/js/structure.js:136
+msgid "Rename column “{name}”"
+msgstr "Spalte „{name}“ umbenennen"
+
+#: public/js/structure.js:144 public/js/structure.js:294
+#: public/js/wraparound.js:238
+msgid "no"
+msgstr "nein"
+
+#: public/js/structure.js:144 public/js/structure.js:294
+#: public/js/structure.js:427 public/js/structure.js:431 public/js/views.js:137
+#: public/js/wraparound.js:238
+msgid "yes"
+msgstr "ja"
+
+#: public/js/structure.js:160
+msgid "Column “{name}” saved"
+msgstr "Spalte „{name}“ gespeichert"
+
+#: public/js/structure.js:174
+msgid "Statistics settings apply from the next ANALYZE of the table. "
+msgstr "Statistik-Einstellungen wirken ab dem nächsten ANALYZE der Tabelle. "
+
+#: public/js/structure.js:178
+msgid "Analyze now …"
+msgstr "Jetzt analysieren …"
+
+#: public/js/structure.js:199
+msgid "Delete column"
+msgstr "Spalte löschen"
+
+#: public/js/structure.js:203
+msgid "Really delete column “{name}” of table “{table}” with all its values?"
+msgstr "Spalte „{name}“ der Tabelle „{table}“ mit allen Werten wirklich löschen?"
+
+#: public/js/structure.js:204
+msgid "Column “{name}” deleted"
+msgstr "Spalte „{name}“ gelöscht"
+
+#: public/js/structure.js:230
+msgid "Add constraint to “{table}”"
+msgstr "Constraint zu „{table}“ hinzufügen"
+
+#: public/js/structure.js:248 public/js/structure.js:372
+msgid "Empty: PostgreSQL chooses a name."
+msgstr "Leer: PostgreSQL wählt einen Namen."
+
+#: public/js/structure.js:249
+msgid "Primary key, UNIQUE, foreign key: column names, separated by commas."
+msgstr "Primärschlüssel, UNIQUE, Fremdschlüssel: Spaltennamen, durch Kommas getrennt."
+
+#: public/js/structure.js:250
+msgid "Condition (CHECK)"
+msgstr "Bedingung (CHECK)"
+
+#: public/js/structure.js:251
+msgid "(same schema)"
+msgstr "(gleiches Schema)"
+
+#: public/js/structure.js:251
+msgid "Referenced schema"
+msgstr "Referenziertes Schema"
+
+#: public/js/structure.js:252
+msgid "Referenced table"
+msgstr "Referenzierte Tabelle"
+
+#: public/js/structure.js:253
+msgid "Empty: its primary key."
+msgstr "Leer: deren Primärschlüssel."
+
+#: public/js/structure.js:253
+msgid "Referenced columns"
+msgstr "Referenzierte Spalten"
+
+#: public/js/structure.js:258
+msgid "NOT VALID (do not check existing rows)"
+msgstr "NOT VALID (vorhandene Zeilen nicht prüfen)"
+
+#: public/js/structure.js:274 public/js/types.js:441
+msgid "Constraint added"
+msgstr "Constraint hinzugefügt"
+
+#: public/js/structure.js:289
+msgid "Constraint “{name}”"
+msgstr "Constraint „{name}“"
+
+#: public/js/structure.js:294
+msgid "Validated"
+msgstr "Validiert"
+
+#: public/js/structure.js:302
+msgid "Constraint “{name}” saved"
+msgstr "Constraint „{name}“ gespeichert"
+
+#: public/js/structure.js:310
+msgid "Validate constraint"
+msgstr "Constraint validieren"
+
+#: public/js/structure.js:314 public/js/types.js:454
+msgid "Validate"
+msgstr "Validieren"
+
+#: public/js/structure.js:317
+msgid "Check all existing rows against “{name}”? Afterwards the constraint is fully valid."
+msgstr "Alle vorhandenen Zeilen gegen „{name}“ prüfen? Danach ist der Constraint vollständig gültig."
+
+#: public/js/structure.js:318
+msgid "Constraint “{name}” validated"
+msgstr "Constraint „{name}“ validiert"
+
+#: public/js/structure.js:326
+msgid "Delete constraint"
+msgstr "Constraint löschen"
+
+#: public/js/structure.js:330
+msgid "Really delete constraint “{name}” of table “{table}”?"
+msgstr "Constraint „{name}“ der Tabelle „{table}“ wirklich löschen?"
+
+#: public/js/structure.js:331
+msgid "Constraint “{name}” deleted"
+msgstr "Constraint „{name}“ gelöscht"
+
+#: public/js/structure.js:367
+msgid "Create index on “{table}”"
+msgstr "Index auf „{table}“ anlegen"
+
+#: public/js/structure.js:375
+msgid "Keys"
+msgstr "Schlüssel"
+
+#: public/js/structure.js:379
+msgid "One per line: a column or an (expression), optionally ASC/DESC and NULLS FIRST/LAST."
+msgstr "Einer pro Zeile: eine Spalte oder ein (Ausdruck), optional ASC/DESC und NULLS FIRST/LAST."
+
+#: public/js/structure.js:382
+msgid "Method"
+msgstr "Methode"
+
+#: public/js/structure.js:383
+msgid "Additional columns (INCLUDE)"
+msgstr "Zusätzliche Spalten (INCLUDE)"
+
+#: public/js/structure.js:383
+msgid "Column names, separated by commas."
+msgstr "Spaltennamen, durch Kommas getrennt."
+
+#: public/js/structure.js:384
+msgid "Condition (partial index)"
+msgstr "Bedingung (partieller Index)"
+
+#: public/js/structure.js:397
+msgid "Index created"
+msgstr "Index angelegt"
+
+#: public/js/structure.js:416
+msgid "Index “{name}”"
+msgstr "Index „{name}“"
+
+#: public/js/structure.js:423
+msgid "Valid"
+msgstr "Gültig"
+
+#: public/js/structure.js:425
+msgid "no – leftover of a failed REINDEX CONCURRENTLY; delete it"
+msgstr "nein – Rest eines fehlgeschlagenen REINDEX CONCURRENTLY; löschen"
+
+#: public/js/structure.js:428
+msgid "no – not used for queries; rebuild or delete it"
+msgstr "nein – wird für Abfragen nicht benutzt; neu aufbauen oder löschen"
+
+#: public/js/structure.js:430
+msgid "Belongs to constraint"
+msgstr "Gehört zu Constraint"
+
+#: public/js/structure.js:431
+msgid "Clustering index"
+msgstr "Clusterindex"
+
+#: public/js/structure.js:440
+msgid "Index “{name}” saved"
+msgstr "Index „{name}“ gespeichert"
+
+#: public/js/structure.js:463
+msgid "Rebuild index “{name}” from the table data (REINDEX)?"
+msgstr "Index „{name}“ aus den Tabellendaten neu aufbauen (REINDEX)?"
+
+#: public/js/structure.js:474
+msgid "Remove clustering index"
+msgstr "Clusterindex entfernen"
+
+#: public/js/structure.js:474
+msgid "Set clustering index"
+msgstr "Clusterindex setzen"
+
+#: public/js/structure.js:478
+msgid "Set"
+msgstr "Setzen"
+
+#: public/js/structure.js:482
+msgid "Remove the clustering index of table “{table}”?"
+msgstr "Clusterindex der Tabelle „{table}“ entfernen?"
+
+#: public/js/structure.js:483
+msgid "Make “{name}” the clustering index of table “{table}”? Rewriting the table ordered by an index without naming one (CLUSTER, REPACK USING INDEX) then uses it."
+msgstr "„{name}“ zum Clusterindex der Tabelle „{table}“ machen? Ein Neuschreiben nach Index ohne Indexangabe (CLUSTER, REPACK USING INDEX) nutzt ihn dann."
+
+#: public/js/structure.js:484
+msgid "Only marks the index; the rows are ordered by the next rewrite, and new rows are not kept in order."
+msgstr "Markiert nur den Index; geordnet werden die Zeilen beim nächsten Neuschreiben, neue Zeilen werden nicht in Ordnung gehalten."
+
+#: public/js/structure.js:485
+msgid "Clustering index removed"
+msgstr "Clusterindex entfernt"
+
+#: public/js/structure.js:485
+msgid "Clustering index set"
+msgstr "Clusterindex gesetzt"
+
+#: public/js/structure.js:501
+msgid "Really delete index “{name}”?"
+msgstr "Index „{name}“ wirklich löschen?"
+
+#: public/js/tables.js:53
+msgid "Column name"
+msgstr "Spaltenname"
+
+#: public/js/tables.js:71
+msgid "Remove column"
+msgstr "Spalte entfernen"
+
+#: public/js/tables.js:95 public/js/types.js:189
+msgid "Length"
+msgstr "Länge"
+
+#: public/js/tables.js:106
+msgid "+ Add column"
+msgstr "+ Spalte hinzufügen"
+
+#: public/js/tables.js:145
+msgid "Create table in “{schema}”"
+msgstr "Tabelle in „{schema}“ anlegen"
+
+#: public/js/tables.js:154
+msgid "Partitioning"
+msgstr "Partitionierung"
+
+#: public/js/tables.js:157
+msgid "(not partitioned)"
+msgstr "(nicht partitioniert)"
+
+#: public/js/tables.js:161 public/js/tables.js:300
+msgid "Partition key"
+msgstr "Partitionsschlüssel"
+
+#: public/js/tables.js:163
+msgid "Column names, separated by commas. The primary key must contain them."
+msgstr "Spaltennamen, durch Kommas getrennt. Der Primärschlüssel muss sie enthalten."
+
+#: public/js/tables.js:165
+msgid "UNLOGGED (faster, not crash-safe, not replicated)"
+msgstr "UNLOGGED (schneller, nicht absturzsicher, nicht repliziert)"
+
+#: public/js/tables.js:185 public/js/tables.js:409
+msgid "Table “{name}” created"
+msgstr "Tabelle „{name}“ angelegt"
+
+#: public/js/tables.js:204
+msgid "{min} to {max}"
+msgstr "{min} bis {max}"
+
+#: public/js/tables.js:210
+msgid "(global: {value})"
+msgstr "(global: {value})"
+
+#: public/js/tables.js:232
+msgid "Autovacuum"
+msgstr "Autovacuum"
+
+#: public/js/tables.js:232
+msgid "Autovacuum ({n} parameter set)"
+msgid_plural "Autovacuum ({n} parameters set)"
+msgstr[0] "Autovacuum ({n} Parameter gesetzt)"
+msgstr[1] "Autovacuum ({n} Parameter gesetzt)"
+
+#: public/js/tables.js:235
+msgid "Storage parameters of this table; empty fields use the global setting (shown greyed). Changes apply from the next autovacuum run."
+msgstr "Storage-Parameter dieser Tabelle; leere Felder nutzen die globale Einstellung (grau angezeigt). Änderungen wirken ab dem nächsten Autovacuum-Lauf."
+
+#: public/js/tables.js:240
+msgid "Parameter"
+msgstr "Parameter"
+
+#: public/js/tables.js:240
+msgid "TOAST table"
+msgstr "TOAST-Tabelle"
+
+#: public/js/tables.js:248
+msgid "Global setting: {name} = {value} ({source})"
+msgstr "Globale Einstellung: {name} = {value} ({source})"
+
+#: public/js/tables.js:285
+msgid "Moving to another schema keeps the data."
+msgstr "Beim Verschieben in ein anderes Schema bleiben die Daten erhalten."
+
+#: public/js/tables.js:296
+msgid "Rows (estimated)"
+msgstr "Zeilen (geschätzt)"
+
+#: public/js/tables.js:298
+msgid "Persistence"
+msgstr "Persistenz"
+
+#: public/js/tables.js:304
+msgid "Rename table “{name}”"
+msgstr "Tabelle „{name}“ umbenennen"
+
+#: public/js/tables.js:304
+msgid "Table “{name}”"
+msgstr "Tabelle „{name}“"
+
+#: public/js/tables.js:312
+msgid "Table “{name}” saved"
+msgstr "Tabelle „{name}“ gespeichert"
+
+#: public/js/tables.js:326
+msgid "Foreign key {name}"
+msgstr "Fremdschlüssel {name}"
+
+#: public/js/tables.js:326
+msgid "View {name}"
+msgstr "View {name}"
+
+#: public/js/tables.js:335
+msgid "Empty table"
+msgstr "Tabelle leeren"
+
+#: public/js/tables.js:339
+msgctxt "verb"
+msgid "Empty"
+msgstr "Leeren"
+
+#: public/js/tables.js:341
+msgid "Really delete all rows of table “{name}”? This cannot be undone."
+msgstr "Wirklich alle Zeilen der Tabelle „{name}“ löschen? Das kann nicht rückgängig gemacht werden."
+
+#: public/js/tables.js:346
+msgid "Referenced by {keys}. Without CASCADE the table cannot be emptied; with CASCADE those tables are emptied too."
+msgstr "Referenziert von {keys}. Ohne CASCADE kann die Tabelle nicht geleert werden; mit CASCADE werden diese Tabellen ebenfalls geleert."
+
+#: public/js/tables.js:351
+msgid "Also empty tables referencing it (CASCADE)"
+msgstr "Referenzierende Tabellen ebenfalls leeren (CASCADE)"
+
+#: public/js/tables.js:352
+msgid "Restart identity columns and sequences (RESTART IDENTITY)"
+msgstr "Identity-Spalten und Sequenzen zurücksetzen (RESTART IDENTITY)"
+
+#: public/js/tables.js:353
+msgid "Table “{name}” emptied"
+msgstr "Tabelle „{name}“ geleert"
+
+#: public/js/tables.js:362
+msgid "Delete table"
+msgstr "Tabelle löschen"
+
+#: public/js/tables.js:366
+msgid "Really delete table “{name}” with all its data?"
+msgstr "Tabelle „{name}“ mit allen Daten wirklich löschen?"
+
+#: public/js/tables.js:370
+msgid "Table “{name}” deleted"
+msgstr "Tabelle „{name}“ gelöscht"
+
+#: public/js/tables.js:395
+msgid "Copy table “{name}”"
+msgstr "Tabelle „{name}“ kopieren"
+
+#: public/js/tables.js:400 public/js/wraparound.js:259
+msgid "Source"
+msgstr "Quelle"
+
+#: public/js/tables.js:404
+msgid "Copy foreign keys (a reference to the table itself points to the copy)"
+msgstr "Fremdschlüssel mitkopieren (ein Verweis auf die Tabelle selbst zeigt auf die Kopie)"
+
+#: public/js/tables.js:405
+msgid "Copy rows"
+msgstr "Zeilen mitkopieren"
+
+#: public/js/tables.js:408
+msgctxt "verb"
+msgid "Copy"
+msgstr "Kopieren"
+
+#: public/js/tables.js:425
+msgid "Really delete?"
+msgstr "Wirklich löschen?"
+
+#: public/js/tables.js:429
+msgid "Really delete {n} table with all its data?"
+msgid_plural "Really delete {n} tables with all their data?"
+msgstr[0] "{n} Tabelle mit allen Daten wirklich löschen?"
+msgstr[1] "{n} Tabellen mit allen Daten wirklich löschen?"
+
+#: public/js/tables.js:433
+msgid "{n} table deleted"
+msgid_plural "{n} tables deleted"
+msgstr[0] "{n} Tabelle gelöscht"
+msgstr[1] "{n} Tabellen gelöscht"
+
+#: public/js/tabs.js:69
+msgid "Close {title}"
+msgstr "{title} schließen"
+
+#: public/js/terminal.js:34
+msgid "psql – {dbname}"
+msgstr "psql – {dbname}"
+
+#: public/js/terminal.js:54
+msgid "psql was ended after a long time without input."
+msgstr "psql wurde nach längerer Zeit ohne Eingabe beendet."
+
+#: public/js/terminal.js:56
+msgid "psql was ended: signed out."
+msgstr "psql wurde beendet: abgemeldet."
+
+#: public/js/terminal.js:58
+msgid "psql was ended: the server profile was changed or deleted."
+msgstr "psql wurde beendet: Das Serverprofil wurde geändert oder gelöscht."
+
+#: public/js/terminal.js:60
+msgid "psql was ended."
+msgstr "psql wurde beendet."
+
+#: public/js/terminal.js:63
+msgid "psql was ended by signal {signal}."
+msgstr "psql wurde durch Signal {signal} beendet."
+
+#: public/js/terminal.js:64
+msgid "psql has ended (exit code {code})."
+msgstr "psql wurde beendet (Exit-Code {code})."
+
+#: public/js/terminal.js:98
+msgid "Restart psql"
+msgstr "psql neu starten"
+
+#: public/js/terminal.js:109
+msgid "psql runs on the Gagnastjóri server. Closing the tab ends it."
+msgstr "psql läuft auf dem Gagnastjóri-Server. Schließen des Tabs beendet es."
+
+#: public/js/terminal.js:114
+msgid "Loading terminal …"
+msgstr "Terminal wird geladen …"
+
+#: public/js/terminal.js:121
+msgid "The terminal could not be loaded: {message}"
+msgstr "Das Terminal konnte nicht geladen werden: {message}"
+
+#: public/js/terminal.js:161
+msgid "Connecting …"
+msgstr "Verbinde …"
+
+#: public/js/terminal.js:179
+msgid "The connection to the terminal was lost."
+msgstr "Die Verbindung zum Terminal wurde unterbrochen."
+
+#: public/js/terminal.js:179
+msgid "The terminal could not be opened. Are you still signed in?"
+msgstr "Das Terminal konnte nicht geöffnet werden. Bist du noch angemeldet?"
+
+#: public/js/terminal.js:208
+msgid "psql – database {dbname}"
+msgstr "psql – Datenbank {dbname}"
+
+#: public/js/tree.js:44
+msgid "No entries."
+msgstr "Keine Einträge."
+
+#: public/js/tree.js:136
+msgid "Empty"
+msgstr "Leer"
+
+#: public/js/triggers.js:26
+msgid "enabled"
+msgstr "aktiv"
+
+#: public/js/triggers.js:27
+msgid "disabled"
+msgstr "deaktiviert"
+
+#: public/js/triggers.js:28
+msgid "enabled (replica only)"
+msgstr "aktiv (nur Replikation)"
+
+#: public/js/triggers.js:29
+msgid "enabled (always)"
+msgstr "aktiv (immer)"
+
+#: public/js/triggers.js:45
+msgid "Create trigger on “{table}”"
+msgstr "Trigger auf „{table}“ anlegen"
+
+#: public/js/triggers.js:48
+msgid "There is no trigger function yet (RETURNS trigger): create one first."
+msgstr "Es gibt noch keine Triggerfunktion (RETURNS trigger): zuerst eine anlegen."
+
+#: public/js/triggers.js:53
+msgid "Timing"
+msgstr "Zeitpunkt"
+
+#: public/js/triggers.js:57
+msgid "INSTEAD OF only on views (row level, without WHEN)."
+msgstr "INSTEAD OF nur bei Views (pro Zeile, ohne WHEN)."
+
+#: public/js/triggers.js:62
+msgid "Only for UPDATE OF columns"
+msgstr "Nur bei UPDATE OF Spalten"
+
+#: public/js/triggers.js:65
+msgid "Comma-separated; empty: every UPDATE."
+msgstr "Kommagetrennt; leer: jedes UPDATE."
+
+#: public/js/triggers.js:69 public/js/wraparound.js:133
+#: public/js/wraparound.js:394
+msgid "Level"
+msgstr "Ebene"
+
+#: public/js/triggers.js:73
+msgid "TRUNCATE only per statement."
+msgstr "TRUNCATE nur pro Anweisung."
+
+#: public/js/triggers.js:75
+msgid "WHEN condition"
+msgstr "WHEN-Bedingung"
+
+#: public/js/triggers.js:78 public/js/triggers.js:130
+msgid "Trigger function"
+msgstr "Triggerfunktion"
+
+#: public/js/triggers.js:83
+msgid "One per line, passed as text (TG_ARGV)."
+msgstr "Eines pro Zeile, als Text übergeben (TG_ARGV)."
+
+#: public/js/triggers.js:99
+msgid "Trigger “{name}” created"
+msgstr "Trigger „{name}“ angelegt"
+
+#: public/js/triggers.js:114
+msgid "Trigger “{name}”"
+msgstr "Trigger „{name}“"
+
+#: public/js/triggers.js:131
+msgid "Cloned from the trigger of the partitioned table."
+msgstr "Vom Trigger der partitionierten Tabelle übernommen."
+
+#: public/js/triggers.js:149
+msgid "Enable trigger “{name}”"
+msgstr "Trigger „{name}“ aktivieren"
+
+#: public/js/triggers.js:157
+msgid "Fires"
+msgstr "Löst aus"
+
+#: public/js/triggers.js:161
+msgid "normally (not during replication)"
+msgstr "normal (nicht bei Replikation)"
+
+#: public/js/triggers.js:162
+msgid "only for replicated changes (session_replication_role = replica)"
+msgstr "nur bei replizierten Änderungen (session_replication_role = replica)"
+
+#: public/js/triggers.js:163
+msgid "always"
+msgstr "immer"
+
+#: public/js/triggers.js:168
+msgid "Enable"
+msgstr "Aktivieren"
+
+#: public/js/triggers.js:169
+msgid "Trigger “{name}” enabled"
+msgstr "Trigger „{name}“ aktiviert"
+
+#: public/js/triggers.js:177
+msgid "Disable trigger"
+msgstr "Trigger deaktivieren"
+
+#: public/js/triggers.js:183
+msgid "Disable trigger “{name}” on “{table}”? It stays defined but does not fire."
+msgstr "Trigger „{name}“ auf „{table}“ deaktivieren? Er bleibt bestehen, löst aber nicht mehr aus."
+
+#: public/js/triggers.js:187
+msgid "Disable"
+msgstr "Deaktivieren"
+
+#: public/js/triggers.js:188
+msgid "Trigger “{name}” disabled"
+msgstr "Trigger „{name}“ deaktiviert"
+
+#: public/js/triggers.js:196
+msgid "Delete trigger"
+msgstr "Trigger löschen"
+
+#: public/js/triggers.js:201
+msgid "Really delete trigger “{name}” on “{table}”?"
+msgstr "Trigger „{name}“ auf „{table}“ wirklich löschen?"
+
+#: public/js/types.js:24
+msgid "Enum type"
+msgstr "Enum-Typ"
+
+#: public/js/types.js:25
+msgid "Composite type"
+msgstr "Composite-Typ"
+
+#: public/js/types.js:26
+msgid "Range type"
+msgstr "Range-Typ"
+
+#: public/js/types.js:27
+msgid "Domain"
+msgstr "Domain"
+
+#: public/js/types.js:157
+msgid "Create enum type in “{schema}”"
+msgstr "Enum-Typ in „{schema}“ anlegen"
+
+#: public/js/types.js:166
+msgid "Values (in sort order)"
+msgstr "Werte (in Sortierreihenfolge)"
+
+#: public/js/types.js:167
+msgid "+ Add value"
+msgstr "+ Wert hinzufügen"
+
+#: public/js/types.js:175
+msgid "Create composite type in “{schema}”"
+msgstr "Composite-Typ in „{schema}“ anlegen"
+
+#: public/js/types.js:184 public/js/types.js:235
+msgid "Attributes"
+msgstr "Attribute"
+
+#: public/js/types.js:185
+msgid "+ Add attribute"
+msgstr "+ Attribut hinzufügen"
+
+#: public/js/types.js:197
+msgid "Create range type in “{schema}”"
+msgstr "Range-Typ in „{schema}“ anlegen"
+
+#: public/js/types.js:198 public/js/types.js:239
+msgid "Subtype"
+msgstr "Subtyp"
+
+#: public/js/types.js:198
+msgid "Type of the range bounds; needs a default B-tree operator class."
+msgstr "Typ der Bereichsgrenzen; braucht eine Standard-B-Tree-Operatorklasse."
+
+#: public/js/types.js:201
+msgid "Create domain in “{schema}”"
+msgstr "Domain in „{schema}“ anlegen"
+
+#: public/js/types.js:204 public/js/types.js:247
+msgid "Base type"
+msgstr "Basistyp"
+
+#: public/js/types.js:208
+msgid "CHECK constraint name"
+msgstr "Name des CHECK-Constraints"
+
+#: public/js/types.js:208 public/js/types.js:436
+msgid "Empty: chosen by PostgreSQL."
+msgstr "Leer: von PostgreSQL vergeben."
+
+#: public/js/types.js:209 public/js/types.js:437
+msgid "CHECK expression"
+msgstr "CHECK-Ausdruck"
+
+#: public/js/types.js:209 public/js/types.js:437
+msgid "VALUE stands for the value being checked."
+msgstr "VALUE steht für den geprüften Wert."
+
+#: public/js/types.js:226
+msgid "“{name}” created"
+msgstr "„{name}“ angelegt"
+
+#: public/js/types.js:233
+msgid "Values"
+msgstr "Werte"
+
+#: public/js/types.js:240
+msgid "Multirange type"
+msgstr "Multirange-Typ"
+
+#: public/js/types.js:241 public/js/types.js:248
+msgid "Collation"
+msgstr "Sortierfolge (Collation)"
+
+#: public/js/types.js:242
+msgid "Canonical function"
+msgstr "Kanonische Funktion"
+
+#: public/js/types.js:243
+msgid "Subtype difference"
+msgstr "Subtyp-Differenzfunktion"
+
+#: public/js/types.js:250
+msgid "CHECK constraints"
+msgstr "CHECK-Constraints"
+
+#: public/js/types.js:251
+msgid "not validated"
+msgstr "nicht validiert"
+
+#: public/js/types.js:275
+msgid "Empty: no default."
+msgstr "Leer: kein Default."
+
+#: public/js/types.js:288
+msgid "Used by columns"
+msgstr "Verwendet von Spalten"
+
+#: public/js/types.js:337
+msgid "Also change typed tables (CASCADE)"
+msgstr "Typisierte Tabellen ebenfalls ändern (CASCADE)"
+
+#: public/js/types.js:343
+msgid "Add value to “{name}”"
+msgstr "Wert zu „{name}“ hinzufügen"
+
+#: public/js/types.js:349
+msgid "Position"
+msgstr "Position"
+
+#: public/js/types.js:351
+msgid "(at the end)"
+msgstr "(am Ende)"
+
+#: public/js/types.js:353
+msgid "Before “{value}”"
+msgstr "Vor „{value}“"
+
+#: public/js/types.js:354
+msgid "After “{value}”"
+msgstr "Nach „{value}“"
+
+#: public/js/types.js:364
+msgid "Value added"
+msgstr "Wert hinzugefügt"
+
+#: public/js/types.js:372
+msgid "Rename value of “{name}”"
+msgstr "Wert von „{name}“ umbenennen"
+
+#: public/js/types.js:374 public/js/types.js:410 public/js/types.js:465
+msgid "New name"
+msgstr "Neuer Name"
+
+#: public/js/types.js:376
+msgid "Value renamed"
+msgstr "Wert umbenannt"
+
+#: public/js/types.js:390
+msgid "Add attribute to “{name}”"
+msgstr "Attribut zu „{name}“ hinzufügen"
+
+#: public/js/types.js:398
+msgid "Attribute added"
+msgstr "Attribut hinzugefügt"
+
+#: public/js/types.js:406
+msgid "Rename attribute of “{name}”"
+msgstr "Attribut von „{name}“ umbenennen"
+
+#: public/js/types.js:409 public/js/types.js:424
+msgid "Attribute"
+msgstr "Attribut"
+
+#: public/js/types.js:414
+msgid "Attribute renamed"
+msgstr "Attribut umbenannt"
+
+#: public/js/types.js:422
+msgid "Remove attribute of “{name}”"
+msgstr "Attribut von „{name}“ entfernen"
+
+#: public/js/types.js:426
+msgid "Attribute removed"
+msgstr "Attribut entfernt"
+
+#: public/js/types.js:434
+msgid "Add CHECK constraint to “{name}”"
+msgstr "CHECK-Constraint zu „{name}“ hinzufügen"
+
+#: public/js/types.js:438
+msgid "NOT VALID (do not check existing values now)"
+msgstr "NOT VALID (vorhandene Werte jetzt nicht prüfen)"
+
+#: public/js/types.js:451
+msgid "Validate constraint of “{name}”"
+msgstr "Constraint von „{name}“ validieren"
+
+#: public/js/types.js:453 public/js/types.js:465 public/js/types.js:477
+msgid "Constraint"
+msgstr "Constraint"
+
+#: public/js/types.js:455
+msgid "Constraint validated"
+msgstr "Constraint validiert"
+
+#: public/js/types.js:463
+msgid "Rename constraint of “{name}”"
+msgstr "Constraint von „{name}“ umbenennen"
+
+#: public/js/types.js:467
+msgid "Constraint renamed"
+msgstr "Constraint umbenannt"
+
+#: public/js/types.js:475
+msgid "Remove constraint of “{name}”"
+msgstr "Constraint von „{name}“ entfernen"
+
+#: public/js/types.js:479
+msgid "Constraint removed"
+msgstr "Constraint entfernt"
+
+#: public/js/types.js:487
+msgid "Delete domain"
+msgstr "Domain löschen"
+
+#: public/js/types.js:487
+msgid "Delete type"
+msgstr "Typ löschen"
+
+#: public/js/types.js:494
+msgid "Columns using it (dropped with CASCADE):"
+msgstr "Spalten dieses Typs (werden mit CASCADE gelöscht):"
+
+#: public/js/types.js:500
+msgid "Also drop columns and objects using it (CASCADE)"
+msgstr "Abhängige Spalten und Objekte ebenfalls löschen (CASCADE)"
+
+#: public/js/views.js:22
+msgid "Definition (query)"
+msgstr "Definition (Abfrage)"
+
+#: public/js/views.js:64
+msgid "Create materialized view"
+msgstr "Materialized View anlegen"
+
+#: public/js/views.js:64
+msgid "Create view"
+msgstr "View anlegen"
+
+#: public/js/views.js:76
+msgid "Materialized view “{name}” created"
+msgstr "Materialized View „{name}“ angelegt"
+
+#: public/js/views.js:76
+msgid "View “{name}” created"
+msgstr "View „{name}“ angelegt"
+
+#: public/js/views.js:84
+msgid "WITH NO DATA (fill later with “Refresh”)"
+msgstr "WITH NO DATA (später mit „Aktualisieren“ füllen)"
+
+#: public/js/views.js:89
+msgid "security_barrier (conditions cannot leak data)"
+msgstr "security_barrier (Bedingungen können keine Daten preisgeben)"
+
+#: public/js/views.js:91
+msgid "security_invoker (privileges of the querying user)"
+msgstr "security_invoker (Rechte des abfragenden Benutzers)"
+
+#: public/js/views.js:99
+msgid "Changes through the view must satisfy its WHERE condition."
+msgstr "Änderungen über die View müssen ihre WHERE-Bedingung erfüllen."
+
+#: public/js/views.js:137
+msgid "Filled"
+msgstr "Gefüllt"
+
+#: public/js/views.js:137
+msgid "no (WITH NO DATA, needs a refresh)"
+msgstr "nein (WITH NO DATA, braucht eine Aktualisierung)"
+
+#: public/js/views.js:140
+msgid "Depending views"
+msgstr "Abhängige Views"
+
+#: public/js/views.js:144
+msgid "A new definition recreates the materialized view (owner, comment and indexes are kept, privileges are not)."
+msgstr "Eine neue Definition legt die Materialized View neu an (Besitzer, Kommentar und Indizes bleiben erhalten, Rechte nicht)."
+
+#: public/js/views.js:145
+msgid "A new definition must keep the existing columns (new ones may be added at the end)."
+msgstr "Eine neue Definition muss die bestehenden Spalten behalten (neue dürfen am Ende hinzukommen)."
+
+#: public/js/views.js:149
+msgid "“{name}”"
+msgstr "„{name}“"
+
+#: public/js/views.js:183
+msgid "Refresh materialized view"
+msgstr "Materialized View aktualisieren"
+
+#: public/js/views.js:190
+msgid "Run the query of “{name}” again and store the result?"
+msgstr "Abfrage von „{name}“ erneut ausführen und das Ergebnis speichern?"
+
+#: public/js/views.js:193
+msgid "CONCURRENTLY needs a unique index on plain columns; without it reading is blocked during the refresh."
+msgstr "CONCURRENTLY braucht einen Unique-Index auf einfachen Spalten; ohne wird das Lesen während der Aktualisierung blockiert."
+
+#: public/js/views.js:194
+msgid "CONCURRENTLY (readers are not blocked)"
+msgstr "CONCURRENTLY (Lesezugriffe werden nicht blockiert)"
+
+#: public/js/views.js:195
+msgid "“{name}” refreshed"
+msgstr "„{name}“ aktualisiert"
+
+#: public/js/views.js:206
+msgid "Delete materialized view"
+msgstr "Materialized View löschen"
+
+#: public/js/views.js:206
+msgid "Delete view"
+msgstr "View löschen"
+
+#: public/js/wraparound.js:24
+msgid "normal"
+msgstr "normal"
+
+#: public/js/wraparound.js:25
+msgid "autovacuum forced"
+msgstr "Autovacuum erzwungen"
+
+#: public/js/wraparound.js:26
+msgid "failsafe"
+msgstr "Failsafe"
+
+#: public/js/wraparound.js:27
+msgid "warning"
+msgstr "Warnung"
+
+#: public/js/wraparound.js:28
+msgid "critical"
+msgstr "kritisch"
+
+#: public/js/wraparound.js:32
+msgid "Younger than autovacuum_freeze_max_age."
+msgstr "Jünger als autovacuum_freeze_max_age."
+
+#: public/js/wraparound.js:33
+msgid "Older than autovacuum_freeze_max_age: autovacuum freezes the oldest tables, even where it is switched off."
+msgstr "Älter als autovacuum_freeze_max_age: Autovacuum friert die ältesten Tabellen ein, auch wo es abgeschaltet ist."
+
+#: public/js/wraparound.js:34
+msgid "Older than vacuum_failsafe_age: VACUUM skips index cleanup and cost delays to freeze as fast as possible."
+msgstr "Älter als vacuum_failsafe_age: VACUUM lässt Indexbereinigung und Kostenverzögerung weg, um so schnell wie möglich einzufrieren."
+
+#: public/js/wraparound.js:35
+msgid "Fewer than 40 million IDs left: PostgreSQL warns on every new transaction. Run VACUUM on the whole database now."
+msgstr "Weniger als 40 Millionen IDs übrig: PostgreSQL warnt bei jeder neuen Transaktion. Jetzt VACUUM für die ganze Datenbank ausführen."
+
+#: public/js/wraparound.js:36
+msgid "Fewer than 3 million IDs left: PostgreSQL assigns no new IDs – no more writes until the database is vacuumed."
+msgstr "Weniger als 3 Millionen IDs übrig: PostgreSQL vergibt keine neuen IDs – keine Schreibzugriffe mehr, bis die Datenbank gevacuumt ist."
+
+#: public/js/wraparound.js:47
+msgid "{n} day"
+msgid_plural "{n} days"
+msgstr[0] "{n} Tag"
+msgstr[1] "{n} Tage"
+
+#: public/js/wraparound.js:68
+msgid "{age} of about {limit} (wraparound point)"
+msgstr "{age} von etwa {limit} (Wraparound-Punkt)"
+
+#: public/js/wraparound.js:95
+msgid "Transaction ID wraparound"
+msgstr "Transaktions-ID-Wraparound"
+
+#: public/js/wraparound.js:99
+msgid "What holds back freezing"
+msgstr "Was das Einfrieren aufhält"
+
+#: public/js/wraparound.js:101
+msgid "Autovacuum settings"
+msgstr "Autovacuum-Einstellungen"
+
+#: public/js/wraparound.js:124
+msgid "autovacuum_freeze_max_age: {xid}, autovacuum_multixact_freeze_max_age: {mxid}, vacuum_failsafe_age: {failsafe}"
+msgstr "autovacuum_freeze_max_age: {xid}, autovacuum_multixact_freeze_max_age: {mxid}, vacuum_failsafe_age: {failsafe}"
+
+#: public/js/wraparound.js:133
+msgid "MultiXact age (datminmxid)"
+msgstr "MultiXact-Alter (datminmxid)"
+
+#: public/js/wraparound.js:133
+msgid "XID age (datfrozenxid)"
+msgstr "XID-Alter (datfrozenxid)"
+
+#: public/js/wraparound.js:138
+msgid "template"
+msgstr "Template"
+
+#: public/js/wraparound.js:146
+msgid "Oldest tables …"
+msgstr "Älteste Tabellen …"
+
+#: public/js/wraparound.js:159
+msgid "VACUUM cannot freeze rows newer than the oldest of these – they keep the ages above from going down."
+msgstr "VACUUM kann keine Zeilen einfrieren, die jünger sind als die älteste davon – sie verhindern, dass die Alter oben sinken."
+
+#: public/js/wraparound.js:163
+msgid "None."
+msgstr "Keine."
+
+#: public/js/wraparound.js:166
+msgid "Running anti-wraparound vacuums"
+msgstr "Laufende Anti-Wraparound-Vacuums"
+
+#: public/js/wraparound.js:180
+msgid "Transactions with an XID or snapshot"
+msgstr "Transaktionen mit XID oder Snapshot"
+
+#: public/js/wraparound.js:182
+msgid "Transaction since"
+msgstr "Transaktion seit"
+
+#: public/js/wraparound.js:182 public/js/wraparound.js:230
+msgid "xmin age"
+msgstr "xmin-Alter"
+
+#: public/js/wraparound.js:206
+msgid "Prepared transactions"
+msgstr "Vorbereitete Transaktionen"
+
+#: public/js/wraparound.js:208
+msgid "GID"
+msgstr "GID"
+
+#: public/js/wraparound.js:208
+msgid "Prepared"
+msgstr "Vorbereitet"
+
+#: public/js/wraparound.js:222
+msgid "ROLLBACK PREPARED …"
+msgstr "ROLLBACK PREPARED …"
+
+#: public/js/wraparound.js:228
+msgid "Replication slots"
+msgstr "Replikations-Slots"
+
+#: public/js/wraparound.js:230
+msgid "Slot"
+msgstr "Slot"
+
+#: public/js/wraparound.js:230
+msgid "WAL"
+msgstr "WAL"
+
+#: public/js/wraparound.js:230
+msgid "catalog_xmin age"
+msgstr "catalog_xmin-Alter"
+
+#: public/js/wraparound.js:246
+msgid "Delete slot …"
+msgstr "Slot löschen …"
+
+#: public/js/wraparound.js:257
+msgid "Server-wide values from pg_settings; tables can override most of them with storage parameters (table properties, section Autovacuum)."
+msgstr "Serverweite Werte aus pg_settings; Tabellen können die meisten per Storage-Parameter überschreiben (Tabelleneigenschaften, Abschnitt Autovacuum)."
+
+#: public/js/wraparound.js:259
+msgid "Setting"
+msgstr "Einstellung"
+
+#: public/js/wraparound.js:315
+msgid "ROLLBACK PREPARED"
+msgstr "ROLLBACK PREPARED"
+
+#: public/js/wraparound.js:316
+msgid "Roll back the prepared transaction “{gid}”? Its changes are lost; a transaction manager that still wants to commit it will fail."
+msgstr "Vorbereitete Transaktion „{gid}“ zurückrollen? Ihre Änderungen gehen verloren; ein Transaktionsmanager, der sie noch committen will, scheitert."
+
+#: public/js/wraparound.js:317
+msgid "Roll back"
+msgstr "Zurückrollen"
+
+#: public/js/wraparound.js:318
+msgid "Prepared transaction “{gid}” rolled back"
+msgstr "Vorbereitete Transaktion „{gid}“ zurückgerollt"
+
+#: public/js/wraparound.js:326
+msgid "Delete replication slot"
+msgstr "Replikations-Slot löschen"
+
+#: public/js/wraparound.js:327
+msgid "Delete the replication slot “{slot}”? The replica or subscriber using it loses its position and has to be rebuilt (or its subscription re-synchronized)."
+msgstr "Replikations-Slot „{slot}“ löschen? Das Replikat oder der Subscriber, der ihn nutzt, verliert seine Position und muss neu aufgebaut (bzw. die Subscription neu synchronisiert) werden."
+
+#: public/js/wraparound.js:328
+msgid "Delete slot"
+msgstr "Slot löschen"
+
+#: public/js/wraparound.js:329
+msgid "Replication slot “{slot}” deleted"
+msgstr "Replikations-Slot „{slot}“ gelöscht"
+
+#: public/js/wraparound.js:359
+msgid "VACUUM (FREEZE) …"
+msgstr "VACUUM (FREEZE) …"
+
+#: public/js/wraparound.js:381
+msgid "Oldest tables – {dbname}"
+msgstr "Älteste Tabellen – {dbname}"
+
+#: public/js/wraparound.js:386
+msgid "The tables with the oldest unfrozen transaction IDs (the TOAST table counts too). Autovacuum freezes them first; VACUUM (FREEZE) does it now."
+msgstr "Die Tabellen mit den ältesten nicht eingefrorenen Transaktions-IDs (die TOAST-Tabelle zählt mit). Autovacuum friert sie zuerst ein; VACUUM (FREEZE) tut es sofort."
+
+#: public/js/wraparound.js:394
+msgid "MultiXact age"
+msgstr "MultiXact-Alter"
+
+#: templates/index.html.ep:7
+msgid "Loading …"
+msgstr "Wird geladen …"
+
+#: templates/index.html.ep:13
+msgid "PostgreSQL administration"
+msgstr "PostgreSQL-Administration"
+
+#: templates/index.html.ep:15
+msgid "Username"
+msgstr "Benutzername"
+
+#: templates/index.html.ep:19
+msgid "Password"
+msgstr "Passwort"
+
+#: templates/index.html.ep:23
+msgid "Sign in"
+msgstr "Anmelden"
+
+#: templates/index.html.ep:35
+msgid "Theme"
+msgstr "Farbschema"
+
+#: templates/index.html.ep:36
+msgid "Language"
+msgstr "Sprache"
+
+#: templates/index.html.ep:37
+msgid "Sign out"
+msgstr "Abmelden"
+
+#: templates/index.html.ep:41
+msgid "Object tree"
+msgstr "Objektbaum"
+
+#: templates/index.html.ep:43
+msgid "Servers"
+msgstr "Server"
+
+#: templates/index.html.ep:46
+msgid "Servers and database objects"
+msgstr "Server und Datenbankobjekte"
+
+#: templates/index.html.ep:50
+msgid "Resize object tree"
+msgstr "Breite des Objektbaums ändern"
+
+#: templates/index.html.ep:53
+msgid "Workspace"
+msgstr "Arbeitsbereich"
+
+#~ msgid "ANALYZE"
+#~ msgstr "ANALYZE"
+
+#~ msgid "DDL"
+#~ msgstr "DDL"
+
+#~ msgid "VACUUM"
+#~ msgstr "VACUUM"

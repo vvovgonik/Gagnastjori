@@ -1,0 +1,448 @@
+package Gagnastjori::Controller::DDL;
+
+# SPDX-FileCopyrightText: 2026 vvovgonik Softwareentwicklung
+# SPDX-License-Identifier: AGPL-3.0-or-later
+use v5.40;
+use utf8;
+use feature 'signatures';
+
+use Mojo::Base 'Mojolicious::Controller';
+use Mojo::Promise;
+use Mojo::Util   qw(steady_time);
+use Scalar::Util qw(blessed);
+
+use Gagnastjori::Exception;
+use Gagnastjori::Plugin::Errors;
+use Gagnastjori::Service::DDL       qw(ddl_kind);
+use Gagnastjori::Service::PgResults qw(query_checked_p);
+
+# Create, change and drop database objects (see Gagnastjori::Service::DDL).
+#
+#   POST   .../ddl/:kind  { "values": {...} | [{...}, ...],      "preview": false }
+#   PATCH  .../ddl/:kind  { "target": {...}, "changes": {...},   "preview": false }
+#   DELETE .../ddl/:kind  { "target": {...}, "cascade": false, "force": false, "drop_owned": false, "preview": false }
+#   GET    .../ddl/:kind?name=...   properties for the edit/drop dialogs
+#   GET    .../ddl/:kind/options    choices for the create dialog
+#
+# "..." is /api/connections/:conn_id/db/:dbname for objects in a database
+# and /api/connections/:conn_id for objects of the server (databases; run on
+# the maintenance database).
+#
+# values as a list creates several objects of a kind that runs in a
+# transaction, all in one (at most $MAX_BATCH; field errors as "<index>.<field>").
+#
+# Answers { sql: [...], executed: bool, duration_ms } - with "preview" the
+# statements are only built, not run. Executed DDL is logged and stored in
+# the query history. If a statement fails, "statement" names it (1-based);
+# without a transaction the statements before it stay executed.
+
+my $MAX_BATCH = 100;
+
+# Kinds whose objects belong to a table: the table is the object of the
+# permission (column, constraint, trigger)
+my %OF_TABLE = map { $_ => 1 } qw(column constraint trigger);
+
+# Kinds without objects below the database or server (rights on the
+# database or server itself)
+my %WITHOUT_OBJECT = map { $_ => 1 } qw(extension role);
+
+# Kinds whose requests carry a routine body: arbitrary SQL that later runs with
+# the rights of the role, like a query (#150). Writing one needs query.run.
+my %WRITES_CODE = map { $_ => 1 } qw(function);
+
+my $SQL_ROLES = <<~'SQL';
+  SELECT r.rolname AS name, r.rolcanlogin AS can_login, r.rolsuper AS is_superuser
+    FROM pg_catalog.pg_roles r
+   WHERE r.rolname !~ '^pg_'
+   ORDER BY r.rolname
+  SQL
+
+sub create ($self) {
+    my $json   = $self->_json or return;
+    my $values = $json->{'values'};
+    return $self->_create_all($json)                         if ref $values eq 'ARRAY';
+    return $self->_bad_request('Expected {"values": {...}}') if ref $values ne 'HASH';
+    return $self->_run(sub ($kind, $dbh) { $kind->create($dbh, $values); }, $json, 'create', $values, $values);
+}
+
+# Several objects of one kind in one transaction
+sub _create_all ($self, $json) {
+    my $list = $json->{'values'};
+    return $self->_bad_request("Expected {\"values\": [{...}, ...]} with 1 to $MAX_BATCH objects")
+        if !@{$list} || @{$list} > $MAX_BATCH || grep { ref $_ ne 'HASH' } @{$list};
+    my $kind = $self->_kind or return;
+    return $self->reply->json_error(422, 'Several objects at once are not possible for this kind', 'detail' => $self->param('kind'))
+        if !$kind->transactional({'action' => 'create', 'request' => $json});
+    my $build = sub ($kind, $dbh) {
+        return map {
+            _numbered($_, sub { $kind->create($dbh, $list->[$_]); })
+        } 0 .. $#{$list};
+    };
+    return $self->_run($build, $json, 'create', $list, $list);
+}
+
+# Statements of one object of a list; field errors get its index in front
+sub _numbered ($index, $build) {
+    my @sql = eval { $build->() };
+    my $err = $@ or return @sql;
+    die $err if !blessed $err || !$err->isa('Gagnastjori::Exception') || !$err->fields; ## no critic (RequireCarping) - rethrow
+    my %fields = map { ("$index.$_" => $err->fields->{$_}) } keys %{$err->fields};
+    my $numbered =
+        Gagnastjori::Exception->new($err->error)
+        ->status($err->status)
+        ->error($err->error)
+        ->fields(\%fields)
+        ->detail("$index." . ($err->detail // q{}));
+    die $numbered;                                                                      ## no critic (RequireCarping) - exception object
+}
+
+# POST .../ddl/:kind/action/:operation  { "target": {...}, "options": {...}, "preview": false }
+sub action ($self) {
+    my $json = $self->_json or return;
+    return $self->_bad_request('Expected {"target": {...}}') if ref $json->{'target'} ne 'HASH';
+    my $name    = $self->param('operation');
+    my $options = ref $json->{'options'} eq 'HASH' ? $json->{'options'} : {};
+    my $kind    = ddl_kind($self->param('kind'));
+    return $self->reply->json_error(404, 'Unknown action', 'detail' => $name)
+        if !$kind || !$kind->can('actions') || !grep { $_ eq $name } $kind->actions;
+    return $self->_run(
+        sub ($kind, $dbh) { $kind->action($dbh, $name, $json->{'target'}, $options); },
+        $json, $name, $json->{'target'}, $options,
+    );
+}
+
+sub alter ($self) {
+    my $json = $self->_json or return;
+    return $self->_bad_request('Expected {"target": {...}, "changes": {...}}')
+        if ref $json->{'target'} ne 'HASH' || ref $json->{'changes'} ne 'HASH';
+    return $self->_run(
+        sub ($kind, $dbh) { $kind->alter($dbh, $json->{'target'}, $json->{'changes'}); },
+        $json, 'alter', $json->{'target'}, $json->{'changes'},
+    );
+}
+
+sub drop ($self) {
+    my $json = $self->_json or return;
+    return $self->_bad_request('Expected {"target": {...}}') if ref $json->{'target'} ne 'HASH';
+    my %options = map { $_ => $json->{$_} ? 1 : 0 } qw(cascade force concurrently drop_owned);
+    return $self->_run(sub ($kind, $dbh) { $kind->drop($dbh, $json->{'target'}, \%options); }, $json, 'drop', $json->{'target'});
+}
+
+# GET .../ddl/:kind?name=...
+sub properties ($self) {
+    my $kind   = $self->_kind or return;
+    my %target = %{$self->req->query_params->to_hash};
+    return if !$self->_check_objects('properties', \%target);
+    my $database = $self->_database or return;
+    $self->render_later;
+    return Mojo::Promise->resolve->then(sub { $kind->properties_p($database, \%target); })->then(sub ($properties) {
+        $self->render('json' => $properties);
+    })->catch(sub ($err) {
+        $self->reply->pg_error($err, $database);
+    });
+}
+
+# GET .../ddl/:kind/options[?...] - query parameters go to options_p
+sub options ($self) {
+    my $kind = $self->_kind or return;
+    return $self->render('json' => {}) if !$kind->can('options_p');
+    my $database = $self->_database or return;
+    $self->render_later;
+    return $kind->options_p($database, $self->req->query_params->to_hash)->then(sub ($options) {
+        $self->render('json' => $options);
+    })->catch(sub ($err) {
+        $self->reply->pg_error($err, $database);
+    });
+}
+
+# GET .../roles - candidates for owners
+sub roles ($self) {
+    my $database = $self->_database or return;
+    $self->render_later;
+    return query_checked_p($database, $SQL_ROLES)->then(sub ($results) {
+        $self->render(
+            'json' => [
+                map {
+                    +{'name' => $_->{'name'}, 'can_login' => $_->{'can_login'} ? \1 : \0, 'is_superuser' => $_->{'is_superuser'} ? \1 : \0}
+                } @{$results->hashes->to_array},
+            ],
+        );
+    })->catch(sub ($err) {
+        $self->reply->pg_error($err, $database);
+    });
+}
+
+# Validate (kinds with validate_p check input against the database), build
+# the statements, then preview or execute them
+sub _run ($self, $build, $json, $action, $target, $input = undef) {
+    my $kind = $self->_kind or return;
+    return if !$self->_check_objects($action, $target, $input);
+    return if !$self->_check_code($action, $input);
+    my $database = $self->_database or return;
+    $self->render_later;
+    my $validated = Mojo::Promise->resolve;
+    if ($kind->can('validate_p') && ref $input eq 'ARRAY') {
+        for my $one (@{$input}) {
+            $validated = $validated->then(sub { $kind->validate_p($database, $action, $one, $one); });
+        }
+    } elsif ($kind->can('validate_p')) {
+        $validated = $validated->then(sub { $kind->validate_p($database, $action, $input // {}, $target); });
+    }
+    return $validated->then(sub { $self->_build_and_run($kind, $database, $build, $json, $action, $target); })->catch(sub ($err) {
+        $self->reply->pg_error($err, $database);
+    });
+}
+
+sub _build_and_run ($self, $kind, $database, $build, $json, $action, $target) {
+    my @sql = eval { $build->($kind, $database->dbh) };
+    return $self->reply->pg_error($@) if $@;
+
+    # What leaves the server (answer, log, query history) - e.g. without passwords
+    my $redact = $kind->can('redact') ? sub ($text) { $kind->redact($text); } : sub ($text) { $text; };
+    my @shown  = map { $redact->($_) } @sql;
+    return $self->render('json' => {'sql' => \@shown, 'executed' => \0}) if $json->{'preview'};
+
+    if ($kind->can('prepare')) {
+        my %context = ('connmgr' => $self->connmgr, 'user_id' => $self->current_user->{'id'}, 'server_id' => $self->param('conn_id'));
+        $kind->prepare(\%context, $action, $target, $action eq 'alter' ? $json->{'changes'} : $json);
+    }
+
+    # Views whose query the request writes: the relations they read are
+    # checked after the statements, before COMMIT (see _check_view_sources_p)
+    my @views = _defined_views($kind, $action, $target, $json);
+
+    my $started        = steady_time;
+    my $in_transaction = $kind->transactional({'action' => $action, 'request' => $json}) && (@sql > 1 || @views);
+    return $self->reply->json_error(500, 'View definitions need a transaction', 'detail' => $self->param('kind'))
+        if @views && !$in_transaction;
+    my $chain    = $in_transaction ? query_checked_p($database, 'BEGIN') : Mojo::Promise->resolve;
+    my $current  = 0;
+    my $checking = 0;
+    for my $index (0 .. $#sql) {
+        $chain = $chain->then(sub { $current = $index; query_checked_p($database, $sql[$index]); });
+    }
+    $chain = $chain->then(sub { $checking = 1; $self->_check_view_sources_p($kind, $database, \@views); }) if @views;
+    $chain = $chain->then(sub { $checking = 0; query_checked_p($database, 'COMMIT'); })                    if $in_transaction;
+
+    return $chain->then(sub {
+        my $duration_ms = _ms($started);
+        $self->app->log->info(
+            sprintf 'User "%s" ran %s %s "%s" on server %s/%s',
+            $self->current_user->{'username'}, $action, $self->param('kind'),
+            join(', ', map { $kind->label($_) } ref $target eq 'ARRAY' ? @{$target} : ($target)),
+            $self->param('conn_id'), $self->param('dbname') // $database->dbh->{'pg_db'},
+        );
+        $self->_remember($database, \@shown, $duration_ms, undef);
+
+        # Destructive statements are audited (docs/berechtigungskonzept.md section 12)
+        if ($action eq 'drop' || $action eq 'truncate') {
+            $self->audit(
+                "ddl.$action", {
+                    'server_id' => $self->param('conn_id'), 'dbname' => $self->param('dbname'), 'kind' => $self->param('kind'),
+                    'objects'   => [map { $kind->label($_) } ref $target eq 'ARRAY' ? @{$target} : ($target)],
+                },
+                $action eq 'drop' ? 'ddl.drop' : 'ddl.action',
+            );
+        }
+        $self->render('json' => {'sql' => \@shown, 'executed' => \1, 'duration_ms' => $duration_ms});
+    })->catch(sub ($err) {
+        my $info = Gagnastjori::Plugin::Errors::pg_error_info($err, $database); # before ROLLBACK resets it
+        $info->{$_} = $redact->($info->{$_}) for grep { defined $info->{$_} } qw(error detail hint);
+        $self->_remember($database, \@shown, _ms($started), $info->{'error'});
+        $info->{'statement'} = $current + 1 if @sql > 1 && !$checking;
+        my $done = $in_transaction ? $database->query_p('ROLLBACK')->catch(sub { }) : Mojo::Promise->resolve;
+        $done->then(sub {
+            my $status = delete $info->{'status'};
+            my $error  = delete $info->{'error'};
+            $self->reply->json_error($status, $error, %{$info}, 'sql' => \@shown);
+        });
+    });
+}
+
+sub _remember ($self, $database, $sql, $duration_ms, $error) {
+    my $user_id = $self->current_user->{'id'};
+    eval {
+        $self->query_history->add({
+                'user_id'     => $user_id,
+                'server_id'   => $self->param('conn_id'),
+                'dbname'      => $self->param('dbname') // $database->dbh->{'pg_db'},
+                'sql'         => join(";\n", @{$sql}) . ';',
+                'duration_ms' => $duration_ms,
+                'row_count'   => undef,
+                'error'       => $error,
+            },
+        );
+        1;
+    } or $self->app->log->warn("Could not store query history: $@");
+    return;
+}
+
+# Permissions on the objects of the request (docs/berechtigungskonzept.md
+# section 7.1): every object must be visible (404) and allowed (403). The
+# objects are taken from the fields the statements use, never from others.
+# A new object needs its schema (database, server) to be visible, a moved or
+# renamed one the permission at its new place too.
+sub _check_objects ($self, $action, $target, $input = undef) {
+    my $kind = $self->param('kind');
+    return 1 if $WITHOUT_OBJECT{$kind};
+    my $capability = $action eq 'properties' ? 'tree.browse' : $self->stash('perm');
+    for my $object (_objects($target)) {
+
+        # [target, whether it names a new object]
+        my @places = map { [$_, $action eq 'create'] } _permission_targets($kind, $action, $object);
+        if ($action eq 'alter' && ref $input eq 'HASH') {
+            my %known = map { (_place_key($_->[0]) => 1) } @places;
+            push @places, map { [$_, 1] } grep { !$known{_place_key($_)} } _permission_targets($kind, $action, {%{$object}, %{$input}});
+        }
+        for my $place (@places) {
+            my ($where, $is_new) = @{$place};
+            my %visible = %{$where};
+            if ($is_new) {
+                delete $visible{'object'} if !$OF_TABLE{$kind};
+                delete $visible{'schema'} if $kind eq 'schema';
+                delete $visible{'dbname'} if $kind eq 'database';
+            }
+            return 0 if !$self->require_object($capability, $where, \%visible);
+        }
+    }
+    return 1;
+}
+
+# A routine body is SQL the app rules cannot inspect (plpgsql, EXECUTE): a view
+# or trigger over it could read what the user may not see. Creating or
+# replacing one therefore needs query.run on the database, as the query tool
+# does; attribute changes (rename, owner, ...) do not.
+sub _check_code ($self, $action, $input) {
+    return 1 if !$WRITES_CODE{$self->param('kind')};
+    my @inputs = ref $input eq 'ARRAY' ? @{$input} : ($input);
+    my $writes = $action eq 'create' || ($action eq 'alter' && grep { ref $_ eq 'HASH' && exists $_->{'definition'} } @inputs);
+    return 1 if !$writes;
+    return $self->require_permission('query.run', {'kind' => undef});
+}
+
+# Views whose query the request writes ({schema, name}, kinds with defined_views)
+sub _defined_views ($kind, $action, $target, $json) {
+    return if !$kind->can('defined_views');
+    my $changes = $action eq 'alter' ? $json->{'changes'} : undef;
+    return map { $kind->defined_views($action, $_, $changes) } _objects($target);
+}
+
+# The relations a written view query reads (directly) must be visible (404)
+# and their rows readable (data.read, 403): otherwise the view would show
+# what the user may not see (issue #149). Views on visible views are fine,
+# whatever those read. Functions it calls must be visible (#150): their
+# bodies are not checked, writing one needs query.run (_check_code). Runs
+# inside the transaction, so a rejection rolls the view back.
+sub _check_view_sources_p ($self, $kind, $database, $views) {
+    my $chain = Mojo::Promise->resolve;
+    for my $view (@{$views}) {
+        $chain = $chain->then(sub { $kind->view_sources_p($database, $view); })->then(sub ($sources) {
+            $self->_check_view_source($_) for @{$sources};
+            return;
+        });
+    }
+    return $chain;
+}
+
+sub _check_view_source ($self, $source) {
+
+    # kind => undef: the rights of the source, not those of the view kind
+    my %place  = ('schema' => $source->{'schema'}, 'object' => $source->{'name'}, 'kind' => undef);
+    my $target = $self->permission_target(\%place);
+    if (defined(my $error = $self->authz->hidden($self->current_user, $self->permission_rules, $target))) {
+        my $name = join q{.}, grep { defined } @{$target}{qw(dbname schema object)};
+        Gagnastjori::Exception->throw(404, $error, 'detail' => qq{"$name" does not exist or is not visible});
+    }
+    return if ($source->{'kind'} // q{}) eq 'function';
+    return if $self->permitted('data.read', \%place);
+    $self->log_denied('data.read', \%place);
+    return Gagnastjori::Exception->throw(
+        403, 'Permission denied',
+        'detail'     => qq{Your account lacks the permission data.read on "$source->{'schema'}"."$source->{'name'}", which the view reads},
+        'permission' => 'data.read',
+    );
+}
+
+# (no hash slice: map aliases its elements and would create the keys)
+sub _place_key ($place) {
+    return join "\0", map { $place->{$_} // q{} } qw(dbname schema object);
+}
+
+# Objects of a request: one, a list (several at once) or {tables: [...]}
+sub _objects ($target) {
+    return grep { ref $_ eq 'HASH' } @{$target}             if ref $target eq 'ARRAY';
+    return ()                                               if ref $target ne 'HASH';
+    return grep { ref $_ eq 'HASH' } @{$target->{'tables'}} if ref $target->{'tables'} eq 'ARRAY';
+    return ($target);
+}
+
+# Permission targets ({dbname} or {schema, object}) of one object
+sub _permission_targets ($kind, $action, $object) {
+    my %field = map { $_ => (defined $object->{$_} && !ref $object->{$_} ? $object->{$_} : undef) } qw(schema name table);
+    return ({'dbname' => $field{'name'}}) if $kind eq 'database';
+    return ({'schema' => $field{'name'}}) if $kind eq 'schema';
+    my $place = sub ($name) { return {'schema' => $field{'schema'}, 'object' => $name}; };
+    return $place->($field{'table'}) if $OF_TABLE{$kind};
+    if ($kind eq 'index') {
+
+        # CREATE INDEX works on the table; clustering changes index and table
+        return $place->($field{'table'})                             if $action eq 'create';
+        return ($place->($field{'name'}), $place->($field{'table'})) if $action eq 'cluster_on' || $action eq 'without_cluster';
+    }
+    return $place->($field{'name'});
+}
+
+sub _json ($self) {
+    my $json = $self->req->json;
+    return $json if ref $json eq 'HASH';
+    $self->_bad_request('JSON object expected');
+    return;
+}
+
+sub _bad_request ($self, $detail) {
+    return $self->reply->json_error(400, 'Invalid request', 'detail' => $detail);
+}
+
+# Kinds of the server only below /api/connections/:conn_id/ddl, the others
+# only below .../db/:dbname/ddl
+sub _kind ($self) {
+    my $kind  = ddl_kind($self->param('kind'));
+    my $level = $kind && $kind->can('level') ? $kind->level : 'database';
+    return $kind if $kind && ($level eq 'server') == !defined $self->param('dbname');
+    $self->reply->json_error(404, 'Unknown object kind', 'detail' => $self->param('kind'));
+    return;
+}
+
+sub _database ($self) {
+    my $database = eval {
+        $self->connmgr->database(
+            $self->session_id, $self->current_user->{'id'}, $self->param('conn_id'),
+            $self->param('dbname'),
+        );
+    };
+    return $database if $database;
+    $self->reply->pg_error($@);
+    return;
+}
+
+sub _ms ($started) { return sprintf('%.1f', (steady_time - $started) * 1000) + 0; }
+
+1;
+
+__END__
+
+=encoding utf8
+
+=head1 NAME
+
+Gagnastjori::Controller::DDL - Preview and run DDL for database objects
+
+=head1 DESCRIPTION
+
+Statements are built by the object kinds of L<Gagnastjori::Service::DDL>
+(identifiers quoted, literals quoted, options from whitelists) and run
+non-blocking with C<query_p>; kinds that allow it run in one transaction.
+PostgreSQL errors answer with SQLSTATE, detail and hint plus the statements
+(C<sql>); invalid input answers C<422> with C<fields>.
+
+=cut

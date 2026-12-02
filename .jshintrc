@@ -1,0 +1,17 @@
+{
+  "esversion": 11,
+  "module": true,
+  "browser": true,
+  "undef": true,
+  "unused": true,
+  "eqeqeq": true,
+  "nonew": true,
+  "noarg": true,
+  "freeze": true,
+  "globals": {
+    "AbortController": false,
+    "crypto": false,
+    "EventTarget": false,
+    "ResizeObserver": false
+  }
+}

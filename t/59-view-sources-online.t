@@ -1,0 +1,200 @@
+# SPDX-FileCopyrightText: 2026 vvovgonik Softwareentwicklung
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# The query of a view or materialized view must not read relations the user
+# may not see (404) or whose rows the user may not read (data.read, 403):
+# the view would show them (issue #149), nor call functions the user may not
+# see (#150). Rejected statements are rolled back.
+
+use v5.40;
+use utf8;
+use feature 'signatures';
+
+use Test::More;
+
+plan 'skip_all' => 'set TEST_ONLINE to a PostgreSQL connection string (e.g. postgresql://user@localhost/postgres)'
+    unless $ENV{'TEST_ONLINE'};
+
+use Test::Mojo;
+use Mojo::Pg;
+use Mojo::URL;
+use Gagnastjori::Model::ServerCredentials;
+
+local $ENV{'GAGNASTJORI_MASTER_KEY'} = 'k' x 32;
+my $url    = Mojo::URL->new($ENV{'TEST_ONLINE'});
+my $admin  = Mojo::Pg->new($ENV{'TEST_ONLINE'});
+my $testdb = "gagnastjori_test_$$";
+my $role   = "gagnastjori_test_role_$$";
+$admin->db->query(qq{CREATE DATABASE "$testdb"});
+$admin->db->query(qq{CREATE ROLE "$role" LOGIN PASSWORD 'pw'});
+
+# The PostgreSQL role may read everything: only the application's rules stop it
+my $fixture = Mojo::Pg->new($ENV{'TEST_ONLINE'});
+$fixture->dsn($fixture->dsn =~ s/dbname=[^;]+/dbname=$testdb/rx);
+$fixture->db->query($_) for split m/;\n/x, <<~"SQL";
+  CREATE SCHEMA sales;
+  CREATE SCHEMA hr;
+  CREATE SCHEMA pub;
+  CREATE TABLE sales.customer (id integer PRIMARY KEY, name text);
+  CREATE TABLE sales.secret_pay (id integer PRIMARY KEY, amount numeric);
+  CREATE TABLE hr.staff (id integer PRIMARY KEY, salary numeric);
+  CREATE TABLE pub.notice (id integer PRIMARY KEY);
+  CREATE VIEW sales.staff_count AS SELECT count(*) AS staff FROM hr.staff;
+  CREATE FUNCTION hr.staff_rows() RETURNS TABLE (id integer, salary numeric) LANGUAGE sql AS 'SELECT id, salary FROM hr.staff';
+  CREATE FUNCTION sales.answer() RETURNS integer LANGUAGE sql AS 'SELECT 42';
+  GRANT USAGE ON SCHEMA sales, hr, pub TO "$role";
+  GRANT CREATE ON SCHEMA sales TO "$role";
+  GRANT SELECT ON ALL TABLES IN SCHEMA sales, hr, pub TO "$role"
+  SQL
+
+my $app = Test::Mojo->new(
+    'Gagnastjori', {
+        'app_db'      => ':temp:',
+        'argon2'      => {'t_cost'       => 1, 'm_cost' => '1M'},
+        'connections' => {'allow_pgpass' => 0},
+    },
+)->app;
+my $server = $app->add_server(
+    {'name'     => 'local', 'host' => $url->host || 'localhost', 'port' => $url->port || 5432, 'maintenance_db' => $testdb},
+    {'username' => $role},
+);
+my $credential = $app->server_credentials->default_of($server);
+$app->server_credentials->set_password(
+    $credential->{'id'},
+    $app->crypto->encrypt('pw', Gagnastjori::Model::ServerCredentials->key_context($credential->{'id'})),
+);
+
+# carol: sees everything but schema hr and sales.secret_*, reads rows and
+# creates or changes objects only in schema sales
+my $group = $app->groups->add('Sales');
+$app->servers->assign($server, $group, $credential->{'id'});
+$app->groups->add_member($group, $app->users->add('carol', $app->passwords->hash('carol-password-123')));
+my %database = ('server_id' => $server, 'dbname' => $testdb);
+$app->groups->set_rule($group, 'tree.browse', 'allow', {'server_id' => $server});
+$app->groups->set_rule($group, 'tree.browse', 'deny',  {%database, 'schema' => 'hr'});
+$app->groups->set_rule($group, 'tree.browse', 'deny',  {%database, 'schema' => 'sales', 'object' => 'secret_*'});
+$app->groups->set_rule($group, $_,            'allow', {%database, 'schema' => 'sales'}) for qw(data.read ddl.create ddl.alter);
+
+my $carol = Test::Mojo->new($app);
+$carol->post_ok('/api/login' => 'json' => {'username' => 'carol', 'password' => 'carol-password-123'})->status_is(200);
+my %headers = ('X-CSRF-Token' => $carol->tx->res->json('/csrf_token'));
+my $base    = "/api/connections/$server/db/$testdb";
+
+sub exists_in_sales ($name) {
+    return defined $fixture->db->query('SELECT pg_catalog.to_regclass($1) AS oid', qq{sales."$name"})->hash->{'oid'};
+}
+
+sub definition_of ($name) {
+    return $fixture->db->query('SELECT pg_catalog.pg_get_viewdef(pg_catalog.to_regclass($1)) AS d', qq{sales."$name"})->hash->{'d'};
+}
+
+sub create_ok ($kind, $name, $definition, $status) {
+    return $carol->post_ok(
+        "$base/ddl/$kind" => \%headers => 'json' => {'values' => {'schema' => 'sales', 'name' => $name, 'definition' => $definition}},)
+        ->status_is($status, "$kind $name: $definition");
+}
+
+subtest 'views reading visible, readable relations' => sub {
+    create_ok('view', 'v_customer', 'SELECT id, name FROM sales.customer', 200)->json_is('/executed' => 1);
+    ok exists_in_sales('v_customer'), 'created';
+    create_ok('view', 'v_count', 'SELECT staff FROM sales.staff_count', 200);
+    ok exists_in_sales('v_count'), 'a visible view counts, not what it reads itself';
+    create_ok('view', 'v_constant', 'SELECT 1 AS one', 200);
+};
+
+subtest 'views reading hidden or unreadable relations' => sub {
+    create_ok('view', 'v_staff', 'SELECT * FROM hr.staff', 404)
+        ->json_is('/error' => 'Schema not found')
+        ->json_like('/detail' => qr/hr\.staff/x)
+        ->json_hasnt('/statement');
+    ok !exists_in_sales('v_staff'), 'rolled back';
+
+    create_ok('view', 'v_pay', 'SELECT c.id FROM sales.customer c JOIN sales.secret_pay p USING (id)', 404)
+        ->json_is('/error' => 'Object not found');
+    create_ok('view', 'v_where', 'SELECT id FROM sales.customer WHERE EXISTS (SELECT 1 FROM hr.staff)', 404);
+    create_ok('view', 'v_cte',   'WITH s AS (SELECT salary FROM hr.staff) SELECT * FROM s',             404);
+
+    create_ok('view', 'v_notice', 'SELECT * FROM pub.notice', 403)
+        ->json_is('/error'      => 'Permission denied')
+        ->json_is('/permission' => 'data.read');
+    ok !exists_in_sales('v_notice'), 'rolled back';
+    ok $app->sqlite->db->query(q{SELECT 1 FROM audit_log WHERE action = 'denied' AND capability = 'data.read'})->array,
+        'denial audited';
+
+    ok !exists_in_sales($_), "$_ not created" for qw(v_pay v_where v_cte);
+};
+
+subtest 'functions a view calls (#150)' => sub {
+    create_ok('view', 'v_rows', 'SELECT * FROM hr.staff_rows()', 404)->json_like('/detail' => qr/hr\.staff_rows/x);
+    ok !exists_in_sales('v_rows'), 'rolled back';
+    create_ok('view', 'v_answer', 'SELECT sales.answer() AS a', 200);
+    create_ok('view', 'v_lower',  q{SELECT lower('X') AS l, now() AS t}, 200);
+    ok exists_in_sales($_), "$_ created" for qw(v_answer v_lower);
+
+    # Without query.run no function body that could read hr.staff (a new
+    # routine names its schema only in the definition: ddl.create on the database)
+    $app->groups->set_rule($group, 'ddl.create', 'allow', \%database);
+    $carol->post_ok("$base/ddl/function" => \%headers => 'json' =>
+            {'values' => {'definition' => 'CREATE FUNCTION sales.f() RETURNS SETOF integer LANGUAGE sql AS $$ SELECT 1 $$'}})
+        ->status_is(403)
+        ->json_is('/permission' => 'query.run');
+};
+
+subtest 'several views at once' => sub {
+    my @values = (
+        {'schema' => 'sales', 'name' => 'v_one', 'definition' => 'SELECT id FROM sales.customer'},
+        {'schema' => 'sales', 'name' => 'v_two', 'definition' => 'SELECT id FROM hr.staff'},
+    );
+    $carol->post_ok("$base/ddl/view" => \%headers => 'json' => {'values' => \@values})->status_is(404);
+    ok !exists_in_sales($_), "$_ rolled back" for qw(v_one v_two);
+};
+
+subtest 'changed view definitions' => sub {
+    my %target = ('schema' => 'sales', 'name' => 'v_customer');
+    $carol->patch_ok("$base/ddl/view" => \%headers => 'json' =>
+            {'target' => \%target, 'changes' => {'definition' => 'SELECT id, salary::text AS name FROM hr.staff'}})->status_is(404);
+    like definition_of('v_customer'), qr/customer/x, 'definition kept';
+
+    # The check follows a rename in the same change
+    $carol->patch_ok("$base/ddl/view" => \%headers => 'json' =>
+            {'target' => \%target, 'changes' => {'name' => 'v_moved', 'definition' => 'SELECT id, salary::text AS name FROM hr.staff'}},)
+        ->status_is(404);
+    ok exists_in_sales('v_customer') && !exists_in_sales('v_moved'), 'neither renamed nor changed';
+    $carol->patch_ok("$base/ddl/view" => \%headers => 'json' =>
+            {'target' => \%target, 'changes' => {'name' => 'v_renamed', 'definition' => 'SELECT id, name FROM sales.customer ORDER BY id'}},
+    )->status_is(200);
+    ok exists_in_sales('v_renamed'), 'renamed with an allowed definition';
+
+    $carol->patch_ok("$base/ddl/view" => \%headers => 'json' =>
+            {'target' => {'schema' => 'sales', 'name' => 'v_renamed'}, 'changes' => {'comment' => 'c'}})
+        ->status_is(200, 'other changes need no check');
+};
+
+subtest 'materialized views' => sub {
+    create_ok('matview', 'm_staff', 'SELECT * FROM hr.staff', 404);
+    ok !exists_in_sales('m_staff'), 'rolled back';
+    create_ok('matview', 'm_customer', 'SELECT id FROM sales.customer', 200);
+
+    my %target = ('schema' => 'sales', 'name' => 'm_customer');
+    $carol->patch_ok(
+        "$base/ddl/matview" => \%headers => 'json' => {'target' => \%target, 'changes' => {'definition' => 'SELECT id FROM hr.staff'}})
+        ->status_is(404);
+    like definition_of('m_customer'), qr/customer/x, 'dropped and recreated view restored by the rollback';
+    $carol->patch_ok("$base/ddl/matview" => \%headers => 'json' =>
+            {'target' => \%target, 'changes' => {'definition' => 'SELECT id, name FROM sales.customer'}})->status_is(200);
+    like definition_of('m_customer'), qr/name/x, 'allowed definition';
+};
+
+subtest 'preview builds without checking' => sub {
+    $carol->post_ok("$base/ddl/view" => \%headers => 'json' =>
+            {'preview' => 1, 'values' => {'schema' => 'sales', 'name' => 'v_preview', 'definition' => 'SELECT * FROM hr.staff'}},)
+        ->status_is(200)
+        ->json_is('/executed' => 0);
+};
+
+undef $carol;
+$app->connmgr->invalidate_server($server);
+$admin->db->query(qq{DROP DATABASE "$testdb" WITH (FORCE)});
+$admin->db->query(qq{DROP ROLE "$role"});
+
+done_testing;

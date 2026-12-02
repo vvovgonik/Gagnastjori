@@ -1,0 +1,20 @@
+%# SPDX-FileCopyrightText: 2026 vvovgonik Softwareentwicklung
+%# SPDX-License-Identifier: AGPL-3.0-or-later
+<!DOCTYPE html>
+<html lang="<%= language =~ tr/_/-/r %>" data-language="<%= language %>" dir="<%= text_direction %>" data-theme="<%= theme %>">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="<%= theme eq 'auto' ? 'light dark' : theme %>">
+    <meta name="csp-nonce" content="<%= csp_nonce %>">
+    <title><%= title %></title>
+    <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/vendor/tabulator/tabulator.min.css">
+    <link rel="stylesheet" href="/vendor/xterm/xterm.css">
+    <link rel="stylesheet" href="/css/app.css">
+    <script type="module" src="/js/app.js"></script>
+  </head>
+  <body>
+    %= content
+  </body>
+</html>

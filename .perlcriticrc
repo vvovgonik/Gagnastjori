@@ -1,0 +1,56 @@
+severity = 3
+verbose  = %f:%l:%c: [%p] %m\n
+theme    = core
+# Test scripts are programs, not modules (RequireEndWithOne, RequireExplicitPackage)
+program-extensions = .t
+
+include = ProhibitExcessComplexity ProhibitConditionalUseStatements ProhibitUnreachableCode ProhibitUnusedVariables RequireTrailingCommas ProhibitReturnSort ProhibitExplicitReturnUndef ProhibitHardTabs ProhibitTrailingWhitespace ProhibitEvilModules ProhibitConditionalDeclarations ProhibitNullStatements ProhibitQuotedWordLists ProhibitLeadingZeros RequireLexicalLoopIterators ProhibitEmptyCommas ProhibitNestedSubs RequireBarewordIncludes ProhibitTwoArgOpen ProhibitBarewordFileHandles RequireFinalSemicolon ProhibitIfIfSameLine RequireTrailingCommaAtNewline TooMuchCode::ProhibitUnusedInclude TooMuchCode::ProhibitDuplicateSub ValuesAndExpressions::ProhibitDuplicateHashKeys Objects::ProhibitIndirectSyntax Vvovgonik::Modules::RequireExplicitInclusion Vvovgonik::Modules::ProhibitSelfInclude Variables::ProhibitPackageVars ProhibitInterpolationOfLiterals CodeLayout::ProhibitHashBarewords Vvovgonik::NamingConventions::NameLength ProhibitMismatchedOperators Vvovgonik::RegularExpressions::ProhibitCaptureVariable              Vvovgonik::Modules::ProhibitUseBase Vvovgonik::Modules::ProhibitUnusedImport Vvovgonik::TestingAndDebugging::RequireUseUtf8
+
+[Modules::RequireExplicitPackage]
+exempt_scripts = 1
+
+# Mojo::Base / v5.40 enable strict and warnings
+[TestingAndDebugging::RequireUseStrict]
+equivalent_modules = Mojo::Base
+
+[TestingAndDebugging::RequireUseWarnings]
+equivalent_modules = Mojo::Base
+
+# Mojolicious idiom: helpers and controllers use short-circuit returns
+[Subroutines::RequireFinalReturn]
+terminal_funcs = die croak
+
+# The project mandates `use v5.40;`
+[-ValuesAndExpressions::ProhibitVersionStrings]
+
+[Subroutines::ProhibitExcessComplexity]
+# Laut McCabe sollte die zyklomatische Zahl eines in sich abgeschlossenen Teilprogramms nicht hoeher als 10 sein. (Wikipedia)
+max_mccabe = 110
+
+[CodeLayout::ProhibitHardTabs]
+allow_leading_tabs = 0
+
+[CodeLayout::ProhibitQuotedWordLists]
+min_elements = 1
+
+[CodeLayout::RequireFinalSemicolon]
+except_expression_blocks = 1
+
+[Objects::ProhibitIndirectSyntax]
+forbid = throw
+
+[Variables::ProhibitPackageVars]
+packages = Data::Dumper File::Find FindBin DBI JSON Config::Tiny Carp
+
+[Vvovgonik::NamingConventions::NameLength]
+min_length_variable = 3
+max_length_variable = 64
+min_length_subroutine = 3
+max_length_subroutine = 64
+ignore_this = $1 $2 $3 $4 $c $i $j $r $id $it $ok $to %to
+
+[Vvovgonik::Modules::RequireExplicitInclusion]
+nested_packages = Perl::Critic RPC::XML
+
+[Vvovgonik::Modules::ProhibitUnusedImport]
+ignore_modules = Test::More Moose MooseX::NonMoose MooseX::MarkAsMethods Mojo::Base namespace::clean

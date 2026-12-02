@@ -1,0 +1,13 @@
+#!/usr/bin/env perl
+# Gagnastjóri - web-based PostgreSQL administration
+# SPDX-FileCopyrightText: 2026 vvovgonik Softwareentwicklung
+# SPDX-License-Identifier: AGPL-3.0-or-later
+use v5.40;
+use utf8;
+
+use Mojo::File qw(curfile);
+use lib curfile()->dirname->sibling('lib')->to_string;
+use Mojolicious::Commands;
+
+# Start command line interface for application
+Mojolicious::Commands->start_app('Gagnastjori');

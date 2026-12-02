@@ -1,0 +1,93 @@
+#!/usr/bin/env perl
+# SPDX-FileCopyrightText: 2026 vvovgonik Softwareentwicklung
+# SPDX-License-Identifier: AGPL-3.0-or-later
+use v5.40;
+use utf8;
+use feature 'signatures';
+
+# Update the gettext catalogs of the user interface:
+#
+#   tools/i18n-update            extract texts into po/gagnastjori.pot and
+#                                merge them into every po/<language>.po
+#   tools/i18n-update --init fr  additionally create po/fr.po
+#
+# Sources: public/js/*.js (t('…'), tn('…', '…', n), tc('context', '…')) and
+# templates/**/*.ep (<%= l '…' %>). Requires GNU gettext (xgettext, msgcat,
+# msgmerge, msginit).
+
+use FindBin qw($RealBin);
+use File::Temp qw(tempdir);
+use Getopt::Long qw(GetOptions);
+use List::Util   qw(pairs);
+use Locale::PO;
+use Mojo::File qw(path);
+
+my $home = path($RealBin)->dirname;
+my $po_dir   = $home->child('po');
+my $pot  = $po_dir->child('gagnastjori.pot');
+
+GetOptions('init=s' => \my $init) or die "Usage: $0 [--init LANGUAGE]\n";
+die "Invalid language code: $init\n" if defined $init && $init !~ m/\A[a-z]{2,3}(?:_[A-Z]{2})?\z/x;
+
+my $tmp = path(tempdir('CLEANUP' => 1));
+chdir $home or die "Cannot chdir to $home: $!\n";
+
+# JavaScript: xgettext knows the syntax incl. string concatenation
+my @javascript = map { $_->to_rel($home)->to_string; } $home->child('public', 'js')->list->grep(qr/\.js\z/x)->sort->each;
+run(
+    'xgettext', '--language=JavaScript', '--from-code=UTF-8', '--keyword', '--keyword=t', '--keyword=tn:1,2',
+    '--keyword=tc:1c,2', '--add-comments=TRANSLATORS:', '--sort-by-file', '--no-wrap',
+    '--output=' . $tmp->child('js.pot'), @javascript,
+);
+
+# Templates: <%= l 'text' %> or l("text")
+# Header of the template catalog (no creation date: keeps diffs small)
+my $header = join '', map {"$_\n";} 'Project-Id-Version: Gagnastjori', 'MIME-Version: 1.0',
+    'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: 8bit';
+my @entries = (Locale::PO->new('-msgid' => '', '-msgstr' => $header));
+my %seen = ();
+for my $file ($home->child('templates')->list_tree->grep(qr/\.ep\z/x)->sort->each) {
+    my $rel = $file->to_rel($home)->to_string;
+    my @lines = split m/\n/x, $file->slurp('UTF-8');
+    for my $index (0 .. $#lines) {
+        my @matches = $lines[$index] =~ m/\bl\s*\(?\s*(?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)")/gx;
+        for my $pair (pairs @matches) {
+            my ($single_quoted, $double_quoted) = @{$pair};
+            my $text = ($single_quoted // $double_quoted) =~ s/\\(.)/$1/gxr;
+            my $ref = $rel . q{:} . ($index + 1);
+            if (my $entry = $seen{$text}) {
+                $entry->reference(join q{ }, $entry->reference, $ref);
+                next;
+            }
+            push @entries, $seen{$text} = Locale::PO->new('-msgid' => $text, '-msgstr' => '', '-reference' => $ref);
+        }
+    }
+}
+Locale::PO->save_file_fromarray($tmp->child('templates.pot')->to_string, \@entries, 'UTF-8');
+
+run(
+    'msgcat', '--use-first', '--sort-by-file', '--no-wrap', '--output-file=' . $pot,
+    $tmp->child('templates.pot'), $tmp->child('js.pot'),
+);
+say "Wrote $pot";
+
+if (defined $init) {
+    my $file = $po_dir->child("$init.po");
+    die "$file exists already\n" if -e $file;
+    run('msginit', '--no-translator', '--no-wrap', "--locale=$init.UTF-8", "--input=$pot", "--output-file=$file");
+}
+
+for my $file ($po_dir->list->grep(qr/\.po\z/x)->sort->each) {
+    run('msgmerge', '--quiet', '--update', '--backup=none', '--no-wrap', '--sort-by-file', $file, $pot);
+    # msgfmt reports statistics on stderr
+    open my $msgfmt, '-|', 'sh', '-c', 'msgfmt --statistics --output-file=/dev/null "$1" 2>&1', 'msgfmt', $file
+        or die "msgfmt: $!\n";
+    my $stats = do { local $/ = undef; <$msgfmt>; } // '';
+    close $msgfmt;
+    say $file->basename, ': ', $stats =~ s/\s+\z//xr;
+}
+
+sub run (@command) {
+    system(@command) == 0 or die "Failed: @command\n";
+    return;
+}

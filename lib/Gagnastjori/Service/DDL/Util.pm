@@ -1,0 +1,137 @@
+package Gagnastjori::Service::DDL::Util;
+
+# SPDX-FileCopyrightText: 2026 vvovgonik Softwareentwicklung
+# SPDX-License-Identifier: AGPL-3.0-or-later
+use v5.40;
+use utf8;
+use feature 'signatures';
+
+use Exporter qw(import);
+use Math::BigInt;
+use Mojo::Util qw(encode);
+
+use Gagnastjori::Exception;
+use Gagnastjori::Service::SQLScript qw(split_statements);
+
+our @EXPORT_OK =
+    qw(check_name check_optional_name check_comment check_int check_bigint check_bool check_choice check_locale check_expression check_query qualified literal invalid);
+
+# Validation and quoting shared by the object kinds of Gagnastjori::Service::DDL.
+# Invalid input dies with a 422 Gagnastjori::Exception naming the field.
+
+# PostgreSQL truncates identifiers to NAMEDATALEN - 1 bytes
+my $MAX_NAME_BYTES    = 63;
+my $MAX_COMMENT_CHARS = 10_000;
+
+sub invalid ($field, $message) {
+    return Gagnastjori::Exception->throw(422, 'Invalid input', 'detail' => "$field: $message", 'fields' => {$field => $message});
+}
+
+# A required name: non-empty string, at most 63 bytes, no NUL
+sub check_name ($field, $value) {
+    invalid($field, 'is required')                                   if !defined $value || ref $value || $value eq '';
+    invalid($field, "must not be longer than $MAX_NAME_BYTES bytes") if length encode('UTF-8', $value) > $MAX_NAME_BYTES;
+    invalid($field, 'contains control characters')                   if $value =~ m/[\x00-\x1f\x7f]/x;
+    return $value;
+}
+
+# Optional name: undef or empty string means "not given"
+sub check_optional_name ($field, $value) {
+    return if !defined $value || (!ref $value && $value eq '');
+    return check_name($field, $value);
+}
+
+# Comment text or undef (removes the comment)
+sub check_comment ($field, $value) {
+    return unless defined $value;
+    invalid($field, 'must be text')                                          if ref $value;
+    invalid($field, "must not be longer than $MAX_COMMENT_CHARS characters") if length $value > $MAX_COMMENT_CHARS;
+    invalid($field, 'contains a NUL character')                              if $value =~ m/\x00/x;
+    return $value;
+}
+
+# Integer (number or numeric string) within [min, max]
+sub check_int ($field, $value, $min, $max) {
+    invalid($field, 'must be an integer') if !defined $value || ref $value || $value !~ m/\A-?\d{1,10}\z/x;
+    invalid($field, "must be between $min and $max") if $value < $min || $value > $max;
+    return $value + 0;
+}
+
+# 64-bit integer (bigint) as a canonical string: JSON numbers above 2^53
+# lose precision in the browser, so the values travel as strings.
+my $BIGINT_MIN = Math::BigInt->new('-9223372036854775808');
+my $BIGINT_MAX = Math::BigInt->new('9223372036854775807');
+
+sub check_bigint ($field, $value) {
+    invalid($field, 'must be an integer') if !defined $value || ref $value || $value !~ m/\A\s*[+-]?\d{1,20}\s*\z/x;
+    my $number = Math::BigInt->new($value =~ s/\s+//gxr);
+    invalid($field, 'must be a 64-bit integer') if $number < $BIGINT_MIN || $number > $BIGINT_MAX;
+    return $number->bstr;
+}
+
+# JSON boolean (or 0/1, "true"/"false") as 1/0
+sub check_bool ($field, $value) {
+    return $value ? 1 : 0 if ref $value     && eval { $value->isa('JSON::PP::Boolean') };
+    return 1              if defined $value && !ref $value && $value =~ m/\A(?:1|true)\z/x;
+    return 0              if defined $value && !ref $value && $value =~ m/\A(?:0|false)\z/x;
+    return invalid($field, 'must be true or false');
+}
+
+# One of a fixed list of values (keywords that are written into SQL as is)
+sub check_choice ($field, $value, @allowed) {
+    invalid($field, 'must be one of: ' . join(', ', @allowed)) if !defined $value || ref $value || !grep { $_ eq $value } @allowed;
+    return $value;
+}
+
+# Locale names such as de_DE.UTF-8, C, POSIX, und-u-ks-level2 (passed as literal)
+sub check_locale ($field, $value) {
+    invalid($field, 'is not a valid locale name') if !defined $value || ref $value || $value !~ m/\A[A-Za-z0-9_.@=-]{1,100}\z/x;
+    return $value;
+}
+
+# SQL expression written by the user (column default, ...). It is inserted
+# as is - the user may run any SQL in the query tool anyway - but must stay
+# one expression: no statement separator or comment outside of string
+# literals and quoted identifiers.
+sub check_expression ($field, $value) {
+    invalid($field, 'must be text')                            if !defined $value || ref $value;
+    invalid($field, 'must not be longer than 1000 characters') if length $value > 1000;
+    my $rest = $value =~ s/'(?:[^']|'')*'|"(?:[^"]|"")*"//gxr;
+    invalid($field, 'has an unterminated quote')                        if $rest  =~ m/['"]/x;
+    invalid($field, 'must be a single expression (no ";" or comments)') if $rest  =~ m{;|--|/\*}x;
+    invalid($field, 'is required')                                      if $value !~ m/\S/x;
+    return $value;
+}
+
+# Query of a view: exactly one SELECT / WITH / VALUES / TABLE statement
+# (a trailing semicolon is fine); returns it without the semicolon.
+sub check_query ($field, $value) {
+    invalid($field, 'is required')                                if !defined $value || ref $value || $value !~ m/\S/x;
+    invalid($field, 'must not be longer than 1000000 characters') if length $value > 1_000_000;
+    my @statements = split_statements($value);
+    invalid($field, 'must be a single statement')                      if @statements != 1;
+    invalid($field, 'must be a query (SELECT, WITH, VALUES or TABLE)') if !$statements[0]{'is_query'};
+    return $statements[0]{'sql'} =~ s/\A\s+|\s+\z//gxr;
+}
+
+# "schema"."name"
+sub qualified ($dbh, $schema, $name) {
+    return $dbh->quote_identifier($schema) . q{.} . $dbh->quote_identifier($name);
+}
+
+# String literal, or NULL for undef
+sub literal ($dbh, $value) {
+    return defined $value ? $dbh->quote($value) : 'NULL';
+}
+
+1;
+
+__END__
+
+=encoding utf8
+
+=head1 NAME
+
+Gagnastjori::Service::DDL::Util - Validation and quoting for DDL builders
+
+=cut

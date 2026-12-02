@@ -1,0 +1,175 @@
+# SPDX-FileCopyrightText: 2026 vvovgonik Softwareentwicklung
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# Permissions per schema, object and object kind (docs/berechtigungskonzept.md,
+# sections 5 and 7.1): routes, objects in the request body (DDL,
+# maintenance). Requests the permission check lets through fail later when
+# connecting to the (unreachable) server.
+
+use v5.40;
+use utf8;
+use feature 'signatures';
+
+use Test::More;
+use Test::Mojo;
+use Gagnastjori::Service::Authz qw(decide);
+
+local $ENV{'GAGNASTJORI_MASTER_KEY'} = 'k' x 32;
+my $app   = Test::Mojo->new('Gagnastjori', {'app_db' => ':temp:', 'argon2' => {'t_cost' => 1, 'm_cost' => '1M'}})->app;
+my $authz = $app->authz;
+my $class = 'Gagnastjori::Service::Authz';
+
+subtest 'hidden levels' => sub {
+    my $user  = {'id' => 1, 'is_admin' => 0};
+    my @rules = (
+        {'capability' => 'tree.browse', 'effect' => 'allow', 'server_id' => 3},
+        {'capability' => 'tree.browse', 'effect' => 'deny',  'server_id' => 3, 'dbname' => 'shop', 'schema' => 'hr'},
+        {
+            'capability' => 'tree.browse', 'effect' => 'deny', 'server_id' => 3, 'dbname' => 'shop', 'schema' => 'sales',
+            'object'     => 'secret_*',
+        },
+    );
+    my %shop = ('server_id' => 3, 'dbname' => 'shop');
+    is $authz->hidden($user, \@rules, {%shop, 'schema' => 'sales', 'object' => 'orders'}), undef,              'visible table';
+    is $authz->hidden($user, \@rules, {%shop, 'schema' => 'hr', 'object' => 'staff'}),     'Schema not found', 'table in a hidden schema';
+    is $authz->hidden($user, \@rules, {%shop, 'schema' => 'sales', 'object' => 'secret_pay'}), 'Object not found',   'hidden table';
+    is $authz->hidden($user, \@rules, {'server_id' => 4, 'dbname' => 'shop'}),                 'Database not found', 'other server';
+    is $authz->hidden({'is_admin' => 1}, [], {%shop, 'schema' => 'hr'}),                       undef, 'administrators see everything';
+};
+
+subtest 'scopes from command line options' => sub {
+    my $prod  = $app->add_server({'name' => 'Prod', 'host' => 'h'}, {'username' => 'u'});
+    my $scope = sub (%options) {
+        return eval { $class->scope_from_options($app->servers, \%options) } // $@;
+    };
+    is_deeply $scope->('server' => 'Prod', 'db' => 'shop', 'schema' => 'sales', 'object' => 'tmp_*', 'kind' => 'table'),
+        {'server_id' => $prod, 'dbname' => 'shop', 'schema' => 'sales', 'object' => 'tmp_*', 'kind' => 'table'}, 'complete scope';
+    like $scope->('server' => 'Prod', 'schema' => 'sales'),             qr/--schema\ needs\ --db/x,     'schema needs a database';
+    like $scope->('server' => 'Prod', 'db' => 'shop', 'object' => 't'), qr/--object\ needs\ --schema/x, 'object needs a schema';
+    like $scope->('kind' => 'tablespace'),                              qr/Unknown\ object\ kind/x,     'unknown kind';
+    like $scope->('kind' => 'role'),                                    qr/Unknown\ object\ kind/x,     'roles have role.manage';
+    is_deeply $scope->('kind' => 'index'), {'kind' => 'index'}, 'kind without scope';
+    like $class->scope_error('data.read', {'kind' => 'table'}), qr/only\ ddl/x, 'kind only for DDL';
+    is $class->scope_error('ddl.drop', {'server_id' => 1, 'dbname' => 'd', 'schema' => 's', 'object' => 'o', 'kind' => 'index'}), undef,
+        'ddl.drop per object and kind';
+    like $class->scope_error('query.run', {'server_id' => 1, 'dbname' => 'd', 'schema' => 's'}), qr/per\ database\ at\ most/x,
+        'query.run not per schema';
+    $app->servers->remove($prod);
+};
+
+# Requests of a user with object rules
+my $worker = $app->users->add('worker', $app->passwords->hash('worker-password-1'));
+my $group  = $app->groups->add('Objects');
+$app->groups->add_member($group, $worker);
+my $server = $app->add_server({'name' => 'Prod', 'host' => '127.0.0.1', 'port' => 1}, {'username' => 'u'});
+$app->servers->assign($server, $group, $app->server_credentials->default_of($server)->{'id'});
+my %shop = ('server_id' => $server, 'dbname' => 'shop');
+
+sub rules (@rules) {
+    $app->sqlite->db->delete('permissions', {'group_id' => $group});
+    $app->groups->set_rule($group, $_->[0], $_->[1], {%shop, @{$_}[2 .. $#{$_}]}) for @rules;
+    return;
+}
+
+my $client = Test::Mojo->new($app);
+$client->post_ok('/api/login' => 'json' => {'username' => 'worker', 'password' => 'worker-password-1'})->status_is(200);
+my %headers = ('X-CSRF-Token' => $client->tx->res->json('/csrf_token'));
+my $db_url  = "/api/connections/$server/db/shop";
+
+sub outcome ($method, $path, @body) {
+    my $call = "${method}_ok";
+    $client->$call($path => \%headers, @body);
+    my $res = $client->tx->res;
+    return 'passed' if $res->code == 400 && ($res->json('/error') // q{}) eq 'Could not connect to database server';
+    return join q{ }, $res->code, $res->json('/error') // q{};
+}
+
+my @browse = (
+    ['tree.browse', 'allow'], ['tree.browse', 'deny', 'schema' => 'hr'],
+    ['tree.browse', 'deny', 'schema' => 'sales', 'object' => 'secret_*'],
+);
+
+subtest 'routes with schema and table' => sub {
+    rules(@browse, ['data.read', 'allow', 'schema' => 'sales', 'object' => 'orders'], ['maintenance.view', 'allow']);
+    is outcome('get', "$db_url/schemas/sales/relations"),            'passed',                'visible schema';
+    is outcome('get', "$db_url/schemas/hr/relations"),               '404 Schema not found',  'hidden schema';
+    is outcome('get', "$db_url/tables/sales/orders/data"),           'passed',                'data.read on the table';
+    is outcome('get', "$db_url/tables/sales/items/data"),            '403 Permission denied', 'not on another table';
+    is outcome('get', "$db_url/tables/sales/secret_pay/columns"),    '404 Object not found',  'hidden table';
+    is outcome('get', "$db_url/tables/hr/staff/data"),               '404 Schema not found',  'table of a hidden schema';
+    is outcome('get', "$db_url/ddl/table?schema=hr&name=staff"),     '404 Schema not found',  'properties of a hidden object';
+    is outcome('get', "$db_url/ddl/table?schema=sales&name=orders"), 'passed',                'properties of a visible one';
+    is outcome('get', "$db_url/maintenance/status?schema=hr"),       '404 Schema not found',  'maintenance status of a hidden schema';
+    is outcome('get', "$db_url/erd?schema=hr"),                      '404 Schema not found',  'ERD of a hidden schema';
+};
+
+subtest 'DDL targets in the body' => sub {
+    rules(
+        @browse, ['ddl.drop', 'allow', 'schema' => 'sales', 'object' => 'tmp_*'], ['ddl.create', 'allow', 'schema' => 'sales'],
+        ['ddl.alter', 'allow', 'schema' => 'sales', 'object' => 'tmp_*'],
+    );
+    my $drop = sub ($kind, %target) { outcome('delete', "$db_url/ddl/$kind", 'json' => {'target' => \%target}) };
+    is $drop->('table', 'schema' => 'sales', 'name' => 'tmp_x'),    'passed',                'drop allowed by prefix';
+    is $drop->('table', 'schema' => 'sales', 'name' => 'orders'),   '403 Permission denied', 'other table';
+    is $drop->('table', 'schema' => 'hr',    'name' => 'tmp_x'),    '404 Schema not found',  'hidden schema';
+    is $drop->('table', 'schema' => 'sales', 'name' => 'secret_x'), '404 Object not found',  'hidden table';
+    is $drop->('index', 'schema' => 'sales', 'name' => 'orders_idx', 'table' => 'tmp_x'), '403 Permission denied',
+        'the index name counts, not a table sent along';
+    is $drop->('column', 'schema' => 'sales', 'table' => 'tmp_x', 'name' => 'c'), 'passed', 'columns belong to their table';
+    is outcome(
+        'post',
+        "$db_url/ddl/table/action/truncate",
+        'json' => {
+            'target' => {
+                'tables' => [
+                    {'schema' => 'sales', 'name' => 'tmp_a'}, {'schema' => 'sales', 'name' => 'orders'},
+                ],
+            },
+        },
+        ),
+        '403 Permission denied',
+        'every table of a list';
+
+    my $create = sub (%values) { outcome('post', "$db_url/ddl/table", 'json' => {'values' => \%values}) };
+    is $create->('schema' => 'sales',  'name' => 'new'), 'passed',                'create in the schema';
+    is $create->('schema' => 'public', 'name' => 'new'), '403 Permission denied', 'not in another schema';
+    is outcome(
+        'post', "$db_url/ddl/table",
+        'json' => {'values' => [{'schema' => 'sales', 'name' => 'a'}, {'schema' => 'public', 'name' => 'b'}]},
+        ),
+        '403 Permission denied', 'several at once: every one';
+    is $create->('schema' => 'hr', 'name' => 'new'), '404 Schema not found', 'not in a hidden schema';
+    is outcome('post', "$db_url/ddl/schema", 'json' => {'values' => {'name' => 'sales'}}), 'passed',
+        'a schema: the schema itself (new, so only the database must be visible)';
+
+    my $alter = sub (%changes) {
+        outcome('patch', "$db_url/ddl/table", 'json' => {'target' => {'schema' => 'sales', 'name' => 'tmp_a'}, 'changes' => \%changes});
+    };
+    is $alter->('comment' => 'x'),      'passed',                'alter allowed';
+    is $alter->('name'    => 'tmp_b'),  'passed',                'rename within the allowed names';
+    is $alter->('name'    => 'orders'), '403 Permission denied', 'rename to a name outside';
+    is $alter->('schema'  => 'hr'),     '404 Schema not found',  'move into a hidden schema';
+};
+
+subtest 'object kinds' => sub {
+    rules(['tree.browse', 'allow'], ['ddl.drop', 'allow'], ['ddl.drop', 'deny', 'kind' => 'table']);
+    is outcome('delete', "$db_url/ddl/index", 'json' => {'target' => {'schema' => 's', 'name' => 'i'}}), 'passed',                'index';
+    is outcome('delete', "$db_url/ddl/table", 'json' => {'target' => {'schema' => 's', 'name' => 't'}}), '403 Permission denied', 'table';
+    ok decide([{'capability' => 'ddl.drop', 'effect' => 'allow', 'kind' => 'index'}], 'ddl.drop', {'kind' => 'index'}), 'kind alone';
+};
+
+subtest 'tables to maintain' => sub {
+    rules(@browse, ['maintenance.run', 'allow', 'schema' => 'sales', 'object' => 'orders']);
+    my $vacuum = sub (%body) { outcome('post', "$db_url/maintenance/vacuum", 'json' => \%body) };
+    is $vacuum->('tables' => [['sales', 'orders']]),                     'passed',                'allowed table';
+    is $vacuum->('tables' => [['sales', 'orders'], ['sales', 'items']]), '403 Permission denied', 'one denied table fails all';
+    is $vacuum->('tables' => [['sales', 'orders'], ['hr', 'staff']]),    '404 Schema not found',  'hidden table';
+    is $vacuum->(),                                                      '403 Permission denied', 'whole database needs the right on it';
+    is $vacuum->('schema' => 'sales'),                                   '403 Permission denied', 'whole schema needs the right on it';
+    rules(@browse, ['maintenance.run', 'allow', 'schema' => 'sales']);
+    is $vacuum->('schema' => 'sales'), 'passed', 'schema allowed';
+    is outcome('post', "$db_url/maintenance/reindex", 'json' => {'tables' => [['sales',  'secret_x']]}), '404 Object not found',  'REINDEX';
+    is outcome('post', "$db_url/maintenance/rewrite", 'json' => {'tables' => [['public', 'x']]}),        '403 Permission denied', 'rewrite';
+};
+
+done_testing;

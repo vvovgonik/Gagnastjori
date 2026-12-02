@@ -1,0 +1,21 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 vvovgonik Softwareentwicklung
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# Stand-in for psql in t/63-terminal.t: shows its connection environment,
+# passfile and terminal size, then answers lines of input.
+# Like libpq: the passfile is read while connecting, before any output
+passfile=$(cat "$PGPASSFILE" 2>/dev/null)
+echo "CONN=$PGHOST|$PGPORT|$PGUSER|$PGDATABASE|$PGSSLMODE|$PGAPPNAME"
+echo "SECRET=${GAGNASTJORI_MASTER_KEY:-none}"
+echo "PASSFILE=$passfile"
+echo "ARGS=$#"
+echo "SIZE=$(stty size)"
+while IFS= read -r line; do
+  case "$line" in
+    quit) exit 7 ;;
+    size) echo "SIZE=$(stty size)" ;;
+    passfile) echo "PASSFILE_NOW=$(cat "$PGPASSFILE" 2>/dev/null)|" ;;
+    *) echo "ECHO=$line" ;;
+  esac
+done
