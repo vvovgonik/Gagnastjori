@@ -1,4 +1,4 @@
-# Gagnastjori
+# Gagnastjóri
 
 Gagnastjóri – web-based PostgreSQL administration (inspired by pgAdmin4),
 built with Perl and Mojolicious.
