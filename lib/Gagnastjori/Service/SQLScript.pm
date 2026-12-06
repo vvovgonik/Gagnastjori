@@ -65,18 +65,18 @@ sub split_statements ($script) {
             next;
         }
 
-        my $c = substr $script, $i, 1;
-        if ($c =~ m/[A-Za-z_]/x) {
+        my $char = substr $script, $i, 1;
+        if ($char =~ m/[A-Za-z_]/x) {
             my ($word) = substr($script, $i) =~ m/\A([A-Za-z_][A-Za-z0-9_\$]*)/x;
             $atomic = _atomic_depth($atomic, uc $word, $words[-1]);
             push @words, uc $word;
             $i += length $word;
             next;
         }
-        if ($c eq ';' && !$atomic) {
+        if ($char eq ';' && !$atomic) {
             $finish->($i);
-        } elsif ($c eq '(' && !@words) {
-            push @words, $c;
+        } elsif ($char eq '(' && !@words) {
+            push @words, $char;
         }
         $i++;
     }
@@ -136,9 +136,9 @@ sub redact_passwords ($text) {
     my $after_password = 0; # the previous token was PASSWORD (or PASSWORD =)
 
     while ($i < $len) {
-        my $c = substr $text, $i, 1;
-        if ($c =~ m/\s/x) {
-            $out .= $c;
+        my $char = substr $text, $i, 1;
+        if ($char =~ m/\s/x) {
+            $out .= $char;
             $i++;
             next;
         }
@@ -149,7 +149,13 @@ sub redact_passwords ($text) {
                 $out .= _redact_inside($token);
                 next;
             }
-            if ($after_password && $c ne '"') {
+            if ($char eq '"') {
+                # a quoted name spelled PASSWORD is the keyword too (SEC-005)
+                $out .= _redact_inside($token);
+                $after_password = uc(substr($token, 1, -1)) eq 'PASSWORD';
+                next;
+            }
+            if ($after_password) {
                 $found{'masked'}++;
                 $found{'placeholders'}++ if $token eq $MASK;
                 $out .= $MASK;
@@ -159,7 +165,7 @@ sub redact_passwords ($text) {
             $after_password = 0;
             next;
         }
-        if ($c =~ m/[A-Za-z_]/x) {
+        if ($char =~ m/[A-Za-z_]/x) {
             my ($word) = substr($text, $i) =~ m/\A([A-Za-z_][A-Za-z0-9_\$]*)/x;
             $out .= $word;
             $i += length $word;
@@ -175,9 +181,9 @@ sub redact_passwords ($text) {
             $after_password = uc $word eq 'PASSWORD';
             next;
         }
-        $out .= $c;
+        $out .= $char;
         $i++;
-        $after_password = 0 if !($after_password && $c eq '=');
+        $after_password = 0 if !($after_password && $char eq '=');
     }
     return ($out, \%found);
 }
@@ -205,13 +211,13 @@ sub _skip_literal ($source, $i) {
     }
     return _skip_block_comment($source, $i) if $two eq '/*';
 
-    my $c = substr $source, $i, 1;
-    if ($c eq q{'}) {
+    my $char = substr $source, $i, 1;
+    if ($char eq q{'}) {
         my $escapes = $i > 0 && substr($source, $i - 1, 1) =~ m/[eE]/x && _word_boundary_before($source, $i - 1);
         return _skip_string($source, $i, $escapes);
     }
-    return _skip_quoted_identifier($source, $i) if $c eq '"';
-    if ($c eq '$' && (my $tag = _dollar_tag($source, $i))) {
+    return _skip_quoted_identifier($source, $i) if $char eq '"';
+    if ($char eq '$' && (my $tag = _dollar_tag($source, $i))) {
         my $end = index $source, $tag, $i + length $tag;
         return $end < 0 ? length $source : $end + length $tag;
     }
@@ -259,9 +265,9 @@ sub _skip_string ($source, $i, $backslash_escapes) {
     my $len = length $source;
     $i++;
     while ($i < $len) {
-        my $c = substr $source, $i, 1;
-        if ($backslash_escapes && $c eq '\\') { $i += 2; next; }
-        if ($c eq q{'}) {
+        my $char = substr $source, $i, 1;
+        if ($backslash_escapes && $char eq '\\') { $i += 2; next; }
+        if ($char eq q{'}) {
             return $i + 1 unless substr($source, $i + 1, 1) eq q{'};
             $i += 2;
             next;

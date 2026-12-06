@@ -89,6 +89,10 @@ subtest 'redact passwords' => sub {
     is $masked->(q{ALTER ROLE x PASSWORD NULL; ALTER ROLE y PASSWORD 's1'; ALTER ROLE z PASSWORD 's2'}),
         q{ALTER ROLE x PASSWORD NULL; ALTER ROLE y PASSWORD '***'; ALTER ROLE z PASSWORD '***'}, 'several statements, NULL stays';
     is $masked->(q{ALTER ROLE "PASSWORD 'x" PASSWORD 'geheim'}), q{ALTER ROLE "PASSWORD 'x" PASSWORD '***'}, 'name with PASSWORD';
+    is $masked->(q{CREATE ROLE foo WITH "password" 'SecretP@ss123'}), q{CREATE ROLE foo WITH "password" '***'},
+        'quoted PASSWORD keyword';
+    is $masked->(q{ALTER USER foo WITH "PASSWORD" 'x' ; SELECT 'y'}), q{ALTER USER foo WITH "PASSWORD" '***' ; SELECT 'y'},
+        'quoted PASSWORD keyword, upper case, flag ends with the literal';
     is $masked->(q{SELECT 'PASSWORD ''x''' AS "password"}),      q{SELECT 'PASSWORD ''x''' AS "password"},   'literals and names stay';
     is $masked->(q{-- PASSWORD 'x' in a comment}),               q{-- PASSWORD 'x' in a comment},            'comment text stays';
     is $masked->(q{UPDATE app_users SET password = 'hash'}), q{UPDATE app_users SET password = '***'},
