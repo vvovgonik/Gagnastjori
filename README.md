@@ -294,7 +294,8 @@ monitoring) answer an empty `404`. The app logs a warning at startup when
 A typical production setup: hypnotoad listens on localhost, nginx
 terminates TLS in front of it, systemd starts it at boot. The paths below
 assume the application in `/opt/gagnastjori`, run by the system user
-`gagnastjori`; adjust them as needed.
+`gagnastjori`; adjust them as needed. On Arch Linux the
+[AUR package](#arch-linux-aur) sets up hypnotoad and systemd for you.
 
 **One worker.** The database connections of a login session and the
 registry of running queries live in the memory of a worker process
@@ -462,6 +463,49 @@ application take the client address and scheme from the `X-Forwarded-*`
 headers (otherwise every request seems to come from nginx); only enable it
 when hypnotoad is reachable through the proxy alone, as with `listen` on
 `127.0.0.1`.
+
+### Arch Linux (AUR)
+
+The AUR package `gagnastjori` installs the application with the setup
+described above. Some Perl dependencies (`perl-mojolicious`, `perl-mojo-pg`,
+`perl-mojo-sqlite`, `perl-crypt-argon2`) come from the AUR as well, which an
+AUR helper installs automatically:
+
+```sh
+yay -S gagnastjori                    # or paru, ...
+```
+
+The PKGBUILD lives in `packaging/archlinux/gagnastjori/`. To build without a
+helper, build and install the AUR dependencies first, then run `makepkg -si`
+in that directory.
+
+| Path | Purpose |
+|---|---|
+| `/usr/share/gagnastjori` | application (`bin`, `lib`, `public`, `templates`, `migrations`, `po`) |
+| `/etc/gagnastjori/gagnastjori.yml` | configuration (kept on updates); `hypnotoad` section on, listening on `http://127.0.0.1:8080` |
+| `/etc/gagnastjori/env` | secrets (root, `0600`); `GAGNASTJORI_MASTER_KEY` is generated on the first installation |
+| `/var/lib/gagnastjori` | application database, home of the system user `gagnastjori` |
+| `/usr/lib/systemd/system/gagnastjori.service` | hypnotoad as daemon, hardened as in [systemd](#systemd) |
+| `/usr/bin/gagnastjori` | command line; as root it uses the service's configuration, master key and database and runs as `gagnastjori` |
+
+**Back up `/etc/gagnastjori/env`** – without the master key the stored
+server passwords cannot be decrypted. Removing the package keeps it and
+`/var/lib/gagnastjori`.
+
+```sh
+sudo gagnastjori user add admin              # first account (administrator)
+sudo systemctl enable --now gagnastjori
+sudo systemctl reload gagnastjori            # after a package update: hot deployment
+journalctl -u gagnastjori
+```
+
+Put nginx (see [above](#nginx)) in front and set `secure_cookies: 1` in
+`/etc/gagnastjori/gagnastjori.yml`. For the [psql terminal](#terminal-psql)
+install `postgresql-libs` (psql) and `bubblewrap`, then set
+`terminal.enabled: 1` (`history_dir` below `/var/lib/gagnastjori`). The unit
+leaves out the hardening options that mask parts of `/proc`
+(`ProtectKernelTunables`, `ProtectKernelLogs`, `ProtectProc`): bubblewrap
+mounts a fresh `/proc`, which the kernel refuses below a masked one.
 
 ## Server profiles API
 
