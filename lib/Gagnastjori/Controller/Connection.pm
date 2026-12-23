@@ -10,6 +10,7 @@ use Mojo::Base 'Mojolicious::Controller';
 use Mojo::Util   qw(steady_time);
 use Scalar::Util qw(looks_like_number);
 use Gagnastjori::Model::ServerCredentials;
+use Gagnastjori::Service::ConnMgr ();
 
 my %SSL_MODES = map { $_ => 1 } qw(disable allow prefer require verify-ca verify-full);
 
@@ -306,9 +307,9 @@ sub _invalid ($self, $field, $message) {
 sub _rules ($self) {
     return (
         ['name',           1, undef,      _text(100)],
-        ['host',           1, undef,      sub ($value) { _text(255)->($value) // $self->_host_error($value); }],
+        ['host',           1, undef,      sub ($value) { _text(255)->($value) // $self->_host_error($value) // _rewrite_error($value); }],
         ['port',           0, 5432,       \&_port_error],
-        ['maintenance_db', 0, 'postgres', _text(63)],
+        ['maintenance_db', 0, 'postgres', sub ($value) { _text(63)->($value) // _rewrite_error($value); }],
         ['username',       1, undef,      _text(63)],
         ['ssl_mode',       0, 'prefer',   \&_ssl_mode_error],
     );
@@ -407,6 +408,12 @@ sub _host_error ($self, $value) {
     return 'must not contain whitespace' if $value =~ m/\s/x;
     return 'Unix socket connections are disabled on this server'
         if $value =~ m{\A/}x && !$self->connmgr->allow_unix_sockets;
+    return;
+}
+
+# Text the connection layer would rewrite (see Gagnastjori::Service::ConnMgr::dbd_rewrites)
+sub _rewrite_error ($value) {
+    return 'must not contain "db=", "database=" or dbname="' if Gagnastjori::Service::ConnMgr::dbd_rewrites($value);
     return;
 }
 

@@ -74,7 +74,9 @@ sub open_terminal ($self, %args) {
     my $server   = $self->connmgr->resolve($user_id, $server_id);
     my $password = delete $server->{'password'};
     my $dbname   = $args{'dbname'} // $server->{'maintenance_db'};
-    $self->connmgr->dsn_for($server, $dbname); # validates host, port and ssl_mode
+    # validates host, port, ssl_mode and maintenance_db; psql gets the database
+    # name through PGDATABASE, so it is not part of a DSN here
+    $self->connmgr->dsn_for($server);
 
     my $dir   = tempdir('gagnastjori-psql-XXXXXXXX', 'TMPDIR' => 1);
     my $files = $self->_prepare_files($dir, $server, $password, $user_id);
