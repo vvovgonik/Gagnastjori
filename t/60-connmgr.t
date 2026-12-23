@@ -7,6 +7,8 @@ use feature 'signatures';
 
 use Test::More;
 use Test::Mojo;
+use DBI;
+use DBD::Pg; # loaded first: the login stub below must not be replaced by the XS load
 use Mojo::Util qw(steady_time);
 use Gagnastjori::Service::ConnMgr;
 
@@ -47,10 +49,15 @@ subtest 'DSN' => sub {
         q{application_name='Gagnastjori';connect_timeout='10';passfile='/nonexistent/gagnastjori-no-pgpass'}, 'quoted DSN';
     like $connmgr->dsn_for($server, 'other'), qr/dbname='other'/x, 'explicit database';
 
-    my $evil = {%{$server}, 'host' => q{h' sslmode='disable}};
-    like $connmgr->dsn_for($evil, q{x';host='evil}), qr/host='h\\'\ sslmode=\\'disable'.*dbname='x\\';host=\\'evil'/x,
+    my $evil = {%{$server}, 'host' => q{h' sslmode}};
+    like $connmgr->dsn_for($evil, q{x';host}), qr/host='h\\'\ sslmode'.*dbname='x\\';host'/x,
         'quotes and backslashes escaped';
     like $connmgr->dsn_for({%{$server}, 'host' => 'a;b'}), qr/host='a;b'/x, 'semicolon stays inside quotes';
+
+    # DBD::Pg rewrites "db=", "database=" and dbname="..." in the DSN: such values are refused
+    throws(sub { $connmgr->dsn_for($server, 'shop db=other'); },   400, qr/Invalid/, 'db= in database name');
+    throws(sub { $connmgr->dsn_for($server, 'dbname="x"'); },      400, qr/Invalid/, 'dbname="..." in database name');
+    throws(sub { $connmgr->dsn_for({%{$server}, 'host' => 'x database=y'}); }, 400, qr/Invalid/, 'database= in host');
 
     throws(
         sub { $connmgr->dsn_for({%{$server}, 'host' => '/run/postgresql'}); }, 400, qr/Invalid server profile/,
@@ -66,6 +73,21 @@ subtest 'DSN' => sub {
     my $dsn     = $relaxed->dsn_for({%{$server}, 'host' => '/run/postgresql'});
     like $dsn,   qr{host='/run/postgresql'}x, 'unix socket allowed by option';
     unlike $dsn, qr/passfile/,                'pgpass allowed by option';
+};
+
+# DBD::Pg's connect rewrites the DSN before libpq sees it: check what it
+# hands over (login stubbed, no server needed) is exactly what was built
+subtest 'DBD::Pg passes the DSN to libpq unchanged' => sub {
+    my $connection = $connmgr->connection($alice, $srv);
+    my $seen;
+    no warnings 'redefine';
+    local *DBD::Pg::db::_login = sub { $seen = $_[1]; return 0; };
+    for my $dbname ('shop', 'my shop', "it's", 'a;b', 'db_x', 'dbname_y', 'x db', 'gs Neu "1"', q{x" host='evil'}) {
+        my $dsn = $connmgr->dsn_for($connection, $dbname);
+        undef $seen;
+        DBI->connect($dsn, 'user', 'pw', {'RaiseError' => 0, 'PrintError' => 0});
+        is $seen, $dsn =~ s{\Adbi:Pg:}{}r, "database $dbname";
+    }
 };
 
 subtest 'build_pg decrypts with the credential context' => sub {
