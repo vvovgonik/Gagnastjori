@@ -58,6 +58,12 @@ subtest 'authentication, CSRF and administrators only' => sub {
 my $id;
 
 subtest 'create' => sub {
+    $alice->post_ok($admin => $alice_headers => 'json' => {%profile, 'name' => 'Rewrite', 'maintenance_db' => 'x db=y'})
+        ->status_is(422)
+        ->json_like('/fields/maintenance_db' => qr/db=/x, 'DBD::Pg rewrite text refused');
+    $alice->post_ok($admin => $alice_headers => 'json' => {%profile, 'name' => 'Rewrite', 'host' => 'database=z'})
+        ->status_is(422)
+        ->json_like('/fields/host' => qr/database=/x, 'host refused');
     $alice->post_ok($admin => $alice_headers => 'json' => \%profile)
         ->status_is(201)
         ->header_like('Location' => qr{/api/admin/servers/\d+\z}x)

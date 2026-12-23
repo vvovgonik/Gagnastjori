@@ -173,7 +173,8 @@ sub _connect ($self, $pool) {
 }
 
 # DBD::Pg DSN with every value quoted libpq-style, so names containing
-# spaces, semicolons or quotes cannot inject further parameters.
+# spaces or semicolons cannot inject further parameters. A DSN that
+# DBD::Pg would rewrite (see dbd_rewrites) is refused.
 sub dsn_for ($self, $server, $dbname = undef) {
     my $host = $server->{'host'} // '';
     Gagnastjori::Exception->throw(400, 'Invalid server profile', 'detail' => 'host is required')
@@ -205,7 +206,19 @@ sub dsn_for ($self, $server, $dbname = undef) {
     while (my ($name, $value) = splice @params, 0, 2) {
         push @pairs, "$name=" . _conninfo_quote($value);
     }
-    return 'dbi:Pg:' . join ';', @pairs;
+    my $dsn = join ';', @pairs;
+    Gagnastjori::Exception->throw(
+        400, 'Invalid server profile', 'detail' => 'name or host contains text that DBD::Pg would rewrite',
+    ) if dbd_rewrites($dsn);
+    return "dbi:Pg:$dsn";
+}
+
+# True if DBD::Pg would rewrite this text in a DSN before libpq parses it
+# (DBD/Pg.pm, connect): "db=" and "database=" become "dbname=", and
+# dbname="..." becomes dbname='...'. Matched without \b, so this is a
+# superset of what DBD::Pg matches whatever the string's Unicode flag.
+sub dbd_rewrites ($text) {
+    return $text =~ m/(?:db|database)\s*=|dbname\s*=\s*"/x ? 1 : 0;
 }
 
 # Running queries of a session (run id chosen by the client -> backend pid),
@@ -321,6 +334,7 @@ sub _prune_active ($entry) {
     return $active;
 }
 
+# Quoted libpq value; the DSN is checked as a whole in dsn_for
 sub _conninfo_quote ($value) {
     Gagnastjori::Exception->throw(400, 'Invalid server profile', 'detail' => 'NUL character in connection parameter')
         if $value =~ m/\0/x;
