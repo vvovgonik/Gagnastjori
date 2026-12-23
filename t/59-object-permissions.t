@@ -13,6 +13,7 @@ use feature 'signatures';
 use Test::More;
 use Test::Mojo;
 use Gagnastjori::Service::Authz qw(decide);
+use Gagnastjori::Service::DDL::Table;
 
 local $ENV{'GAGNASTJORI_MASTER_KEY'} = 'k' x 32;
 my $app   = Test::Mojo->new('Gagnastjori', {'app_db' => ':temp:', 'argon2' => {'t_cost' => 1, 'm_cost' => '1M'}})->app;
@@ -121,14 +122,30 @@ subtest 'DDL targets in the body' => sub {
         "$db_url/ddl/table/action/truncate",
         'json' => {
             'target' => {
-                'tables' => [
-                    {'schema' => 'sales', 'name' => 'tmp_a'}, {'schema' => 'sales', 'name' => 'orders'},
-                ],
+                'schema' => 'sales', 'name' => 'orders',
+                'tables' => [{'schema' => 'sales', 'name' => 'tmp_a'}],
             },
         },
         ),
         '403 Permission denied',
-        'every table of a list';
+        'a tables list is not read for truncate: the named table counts';
+
+    # Only a table drop reads several objects from tables (issue #2)
+    my $delete = sub ($kind, $target) { outcome('delete', "$db_url/ddl/$kind", 'json' => {'target' => $target}) };
+    is $delete->('view', {'schema' => 'sales', 'name' => 'orders', 'tables' => []}), '403 Permission denied',
+        'view: empty tables list cannot hide the named view';
+    is $delete->('view', {'schema' => 'sales', 'name' => 'orders', 'tables' => [{'schema' => 'sales', 'name' => 'tmp_x'}]}),
+        '403 Permission denied', 'view: an allowed table in tables does not count';
+    is $delete->('view', {'schema' => 'hr', 'name' => 'x', 'tables' => []}), '404 Schema not found', 'view: hidden schema, empty tables';
+    is Gagnastjori::Service::DDL::Table->label({'schema' => 'sales', 'name' => 'tmp_a', 'tables' => ['x']}), 'sales.tmp_a',
+        'label names the object itself, not a tables list';
+    is $delete->('table', {'tables' => []}),                  '422 Invalid input', 'table drop: empty tables list refused';
+    is $delete->('table', {'tables' => ['sales.tmp_a']}),     '422 Invalid input', 'table drop: tables of strings refused';
+    is $delete->('table', {'tables' => [{'schema' => 'sales', 'name' => 'tmp_a'}, {'schema' => 'sales', 'name' => 'orders'}]}),
+        '403 Permission denied', 'table drop: one denied table fails all';
+    is $delete->('table', {'tables' => [{'schema' => 'sales', 'name' => 'tmp_a'}, {'schema' => 'hr', 'name' => 'staff'}]}),
+        '404 Schema not found', 'table drop: one hidden table fails all';
+    is $delete->('table', {'tables' => [{'schema' => 'sales', 'name' => 'tmp_a'}]}), 'passed', 'table drop: every table allowed';
 
     my $create = sub (%values) { outcome('post', "$db_url/ddl/table", 'json' => {'values' => \%values}) };
     is $create->('schema' => 'sales',  'name' => 'new'), 'passed',                'create in the schema';

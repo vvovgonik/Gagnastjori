@@ -135,8 +135,8 @@ my $SQL_OPTIONS = <<~'SQL';
 
 sub transactional ($class, $request = undef) { return 1; }
 
+# One table ({schema, name}); the controller passes each object of a request
 sub label ($class, $target) {
-    return join ', ', map  { $class->label($_) } @{$target->{'tables'}} if ref $target->{'tables'} eq 'ARRAY';
     return join q{.}, grep { defined } @{$target}{qw(schema name)};
 }
 

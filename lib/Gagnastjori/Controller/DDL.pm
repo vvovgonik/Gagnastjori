@@ -209,7 +209,7 @@ sub _build_and_run ($self, $kind, $database, $build, $json, $action, $target) {
 
     # Views whose query the request writes: the relations they read are
     # checked after the statements, before COMMIT (see _check_view_sources_p)
-    my @views = _defined_views($kind, $action, $target, $json);
+    my @views = _defined_views($kind, $self->param('kind'), $action, $target, $json);
 
     my $started        = steady_time;
     my $in_transaction = $kind->transactional({'action' => $action, 'request' => $json}) && (@sql > 1 || @views);
@@ -224,12 +224,14 @@ sub _build_and_run ($self, $kind, $database, $build, $json, $action, $target) {
     $chain = $chain->then(sub { $checking = 1; $self->_check_view_sources_p($kind, $database, \@views); }) if @views;
     $chain = $chain->then(sub { $checking = 0; query_checked_p($database, 'COMMIT'); })                    if $in_transaction;
 
+    # The objects the permission check covered, as the logs name them
+    my @named = map { $kind->label($_) } @{_objects($target, $self->param('kind'), $action) // []};
     return $chain->then(sub {
         my $duration_ms = _ms($started);
         $self->app->log->info(
             sprintf 'User "%s" ran %s %s "%s" on server %s/%s',
             $self->current_user->{'username'}, $action, $self->param('kind'),
-            join(', ', map { $kind->label($_) } ref $target eq 'ARRAY' ? @{$target} : ($target)),
+            join(', ', @named),
             $self->param('conn_id'), $self->param('dbname') // $database->dbh->{'pg_db'},
         );
         $self->_remember($database, \@shown, $duration_ms, undef);
@@ -239,7 +241,7 @@ sub _build_and_run ($self, $kind, $database, $build, $json, $action, $target) {
             $self->audit(
                 "ddl.$action", {
                     'server_id' => $self->param('conn_id'), 'dbname' => $self->param('dbname'), 'kind' => $self->param('kind'),
-                    'objects'   => [map { $kind->label($_) } ref $target eq 'ARRAY' ? @{$target} : ($target)],
+                    'objects'   => \@named,
                 },
                 $action eq 'drop' ? 'ddl.drop' : 'ddl.action',
             );
@@ -286,7 +288,14 @@ sub _check_objects ($self, $action, $target, $input = undef) {
     my $kind = $self->param('kind');
     return 1 if $WITHOUT_OBJECT{$kind};
     my $capability = $action eq 'properties' ? 'tree.browse' : $self->stash('perm');
-    for my $object (_objects($target)) {
+    my $objects    = _objects($target, $kind, $action);
+    # Nothing to check means nothing was checked: refused, never allowed
+    if (!defined $objects || !@{$objects}) {
+        my $message = 'must be a non-empty list of objects';
+        $self->reply->json_error(422, 'Invalid input', 'detail' => "tables: $message", 'fields' => {'tables' => $message});
+        return 0;
+    }
+    for my $object (@{$objects}) {
 
         # [target, whether it names a new object]
         my @places = map { [$_, $action eq 'create'] } _permission_targets($kind, $action, $object);
@@ -321,10 +330,10 @@ sub _check_code ($self, $action, $input) {
 }
 
 # Views whose query the request writes ({schema, name}, kinds with defined_views)
-sub _defined_views ($kind, $action, $target, $json) {
+sub _defined_views ($kind, $name, $action, $target, $json) {
     return if !$kind->can('defined_views');
     my $changes = $action eq 'alter' ? $json->{'changes'} : undef;
-    return map { $kind->defined_views($action, $_, $changes) } _objects($target);
+    return map { $kind->defined_views($action, $_, $changes) } @{_objects($target, $name, $action) // []};
 }
 
 # The relations a written view query reads (directly) must be visible (404)
@@ -368,12 +377,20 @@ sub _place_key ($place) {
     return join "\0", map { $place->{$_} // q{} } qw(dbname schema object);
 }
 
-# Objects of a request: one, a list (several at once) or {tables: [...]}
-sub _objects ($target) {
-    return grep { ref $_ eq 'HASH' } @{$target}             if ref $target eq 'ARRAY';
-    return ()                                               if ref $target ne 'HASH';
-    return grep { ref $_ eq 'HASH' } @{$target->{'tables'}} if ref $target->{'tables'} eq 'ARRAY';
-    return ($target);
+# Objects of a request (array of objects, or one object as a hash). Only a
+# table drop reads several objects from {tables: [...]}, the same key the
+# builder reads; for every other kind and action the key is ignored, so the
+# check covers the schema and name the statement uses. Undef for a malformed
+# tables list (the builder refuses it too).
+sub _objects ($target, $kind, $action) {
+    return [grep { ref $_ eq 'HASH' } @{$target}] if ref $target eq 'ARRAY';
+    return []                                     if ref $target ne 'HASH';
+    if ($kind eq 'table' && $action eq 'drop' && exists $target->{'tables'}) {
+        my $list = $target->{'tables'};
+        return if ref $list ne 'ARRAY' || !@{$list} || grep { ref $_ ne 'HASH' } @{$list};
+        return [@{$list}];
+    }
+    return [$target];
 }
 
 # Permission targets ({dbname} or {schema, object}) of one object
