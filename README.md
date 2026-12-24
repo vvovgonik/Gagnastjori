@@ -567,11 +567,17 @@ the `access` list (`group_id`, `group`, `credential_id`, `credential`,
 | Method | Path | |
 |---|---|---|
 | `GET`/`POST` | `/api/admin/servers` | list / create (`name`, `host`, `port`, `maintenance_db`, `ssl_mode`, `username`, `password`; the login becomes the credential `default`) |
-| `GET`/`PUT`/`DELETE` | `/api/admin/servers/:id` | read / update (`username`, `password` change the default credential; absent `password` keeps it, `null` removes it) / delete |
-| `POST` | `/api/admin/servers/test` | `SELECT version()` with the given parameters; with `id` the stored profile, with `credential_id` (default: the default credential) its stored login is the base |
+| `GET`/`PUT`/`DELETE` | `/api/admin/servers/:id` | read / update (`username`, `password` change the default credential; absent `password` keeps it, `null` removes it; `credential_passwords`: `{id: password}` changes those of the others) / delete |
+| `POST` | `/api/admin/servers/test` | `SELECT version()` with the given parameters; with `id` the stored profile, with `credential_id` (default: the default credential) its stored login is the base, without the stored password if `host`, `port` or `ssl_mode` differ |
 | `POST` | `/api/admin/servers/:id/credentials` | add a login (`name`, `username`, `password`, `is_default`) |
 | `PUT`/`DELETE` | `/api/admin/servers/:id/credentials/:cred_id` | change (`is_default: true` makes it the default) / delete with its assignments |
 | `PUT` | `/api/admin/servers/:id/access` | replace the assignments: `[{"group_id", "credential_id", "priority"}]` |
+
+A stored password is only sent to the server it was entered for: an update
+that changes `host`, `port` or `ssl_mode` needs every stored password of the
+profile again (`password`, `credential_passwords`; `null` removes one), else
+it answers `422` and changes nothing. `gagnastjori server edit` keeps the
+passwords, as whoever runs it can read the master key anyway.
 
 Validation errors answer `422` with per-field messages in `fields`. Every
 change closes the profile's connections and terminals of all users and is

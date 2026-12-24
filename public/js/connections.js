@@ -180,8 +180,21 @@ export function openServerDialog(conn = null) {
       SSL_MODES.map(([value, label]) => h('option', { value, text: label, selected: (conn?.ssl_mode ?? 'prefer') === value })),
     ),
   };
+  // Stored passwords are only valid for the stored host, port and SSL mode:
+  // after a change they are entered again, also those of the other logins
+  const others = (conn?.credentials ?? []).filter((credential) => credential.has_password && !credential.is_default)
+    .map(({ id, name, username }) => ({ id, name, username, input: h('input', { type: 'password', autocomplete: 'new-password' }) }));
+  const targetChanged = () =>
+    editing && (inputs.host.value.trim() !== conn.host || inputs.port.value !== String(conn.port) || inputs.ssl_mode.value !== conn.ssl_mode);
   const clearPassword = h('input', { type: 'checkbox', name: 'clear_password' });
   const status = h('div', { class: 'dialog-status', role: 'status', hidden: true });
+
+  const otherPasswords = others.length ?
+    [
+      h('p', { class: 'field-hint', text: t('The server has further logins. Enter their passwords again, too, or remove them before in Administration → Servers.') }),
+      ...others.map(({ id, name, username, input }) => field(`credential_passwords.${id}`, t('Password of {name} ({username})', { name, username }), input)),
+    ] :
+    [];
 
   const body = h(
     'div',
@@ -196,8 +209,17 @@ export function openServerDialog(conn = null) {
       h('label', { class: 'checkbox' }, clearPassword, h('span', { text: t('Remove stored password') })) :
       null,
     field('ssl_mode', t('SSL mode'), inputs.ssl_mode),
+    otherPasswords,
     status,
   );
+
+  const showTarget = () => {
+    const changed = targetChanged();
+    inputs.password.placeholder = editing && conn.has_password && !changed ? t('unchanged') : '';
+    for (const el of otherPasswords) el.hidden = !changed;
+  };
+  for (const name of ['host', 'port', 'ssl_mode']) inputs[name].addEventListener('input', showTarget);
+  showTarget();
 
   clearPassword.addEventListener('change', () => {
     inputs.password.disabled = clearPassword.checked;
@@ -215,6 +237,8 @@ export function openServerDialog(conn = null) {
     };
     if (clearPassword.checked) data.password = null;
     else if (inputs.password.value !== '' || !editing) data.password = inputs.password.value || null;
+    const again = targetChanged() ? others.filter(({ input }) => input.value !== '') : [];
+    if (again.length) data.credential_passwords = Object.fromEntries(again.map(({ id, input }) => [id, input.value]));
     return data;
   };
 
