@@ -95,6 +95,13 @@ subtest 'create' => sub {
         ->json_is('/port' => 6432,  'numeric port');
 };
 
+subtest 'encryption is the default of new profiles' => sub {
+    my %plain = %profile;
+    delete $plain{'ssl_mode'};
+    $alice->post_ok($admin => $alice_headers => 'json' => {%plain, 'name' => 'default'})->status_is(201)->json_is('/ssl_mode' => 'require');
+    $app->servers->remove($alice->tx->res->json('/id'));
+};
+
 subtest 'validation' => sub {
     $alice->post_ok($admin => $alice_headers => 'json' => {})
         ->status_is(422)

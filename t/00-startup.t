@@ -66,7 +66,9 @@ subtest 'warning when started as PSGI app' => sub {
 };
 
 subtest 'health endpoint' => sub {
-    $test->get_ok('/api/health' => {'Accept' => 'application/json'})->status_is(200)->json_is('/status' => 'ok')->json_has('/version');
+    $test->get_ok('/api/health' => {'Accept' => 'application/json'})
+        ->status_is(200)
+        ->json_is('' => {'status' => 'ok'}, 'no version without login');
 };
 
 subtest 'unknown API route returns JSON 404' => sub {

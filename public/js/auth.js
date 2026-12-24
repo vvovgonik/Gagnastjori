@@ -135,6 +135,7 @@ function setUser(body) {
     {
         id: body.id,
         username: body.username,
+        version: body.version,
         locale: body.locale ?? null,
         theme: body.theme ?? null,
         isAdmin: Boolean(body.is_admin),

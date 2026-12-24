@@ -7,7 +7,7 @@
 import { initAdminButton } from './admin.js';
 import { initAssistantButton } from './ai.js';
 import { api } from './api.js';
-import { AuthError, fetchMe, login, logout, onAuthChange } from './auth.js';
+import { AuthError, fetchMe, getCurrentUser, login, logout, onAuthChange } from './auth.js';
 import { initConnections, loadServerNodes } from './connections.js';
 import './editor.js';
 import './erd.js';
@@ -80,13 +80,8 @@ function openWelcomeTab() {
       );
       const version = document.createElement('p');
       version.className = 'muted';
+      version.textContent = t('Version {version}', { version: getCurrentUser().version });
       panel.append(heading, text, version);
-      api
-        .get('/api/health', { toast: false })
-        .then((health) => {
-          version.textContent = t('Version {version}', { version: health.version });
-        })
-        .catch(() => {});
     },
   });
 }
@@ -118,6 +113,8 @@ function initLoginForm() {
           t('Wrong username or password.') :
           err instanceof AuthError && err.status === 429 ?
             t('Too many failed attempts. Please try again later.') :
+          err instanceof AuthError && err.status === 503 ?
+            t('Too many logins at the moment. Please try again shortly.') :
           err instanceof AuthError && err.status === 403 ?
             t('This account is disabled. Ask an administrator.') :
             t('Sign-in failed: {message}', { message: err.message });

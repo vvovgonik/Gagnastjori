@@ -60,7 +60,8 @@ sub create_user ($self) {
     $fields{'username'} = 'is required (1 to 64 characters, no control characters)' if !_name($username, $MAX_NAME);
     $fields{'username'} //= 'already exists' if $self->users->find_by_username($username);
     my $policy = $self->passwords->check_policy($json->{'password'});
-    $fields{'password'} = $policy if $policy;
+    $fields{'password'} = $policy                 if $policy;
+    $fields{'is_admin'} = 'must be true or false' if exists $json->{'is_admin'} && !_boolean($json->{'is_admin'});
     my @group_ids = $self->_group_ids($json->{'group_ids'} // [], \%fields);
     return $self->_invalid(\%fields) if %fields;
 
@@ -354,7 +355,7 @@ sub _description ($value) {
 }
 
 sub _boolean ($value) {
-    return !ref $value ? $value =~ m/\A[01]\z/x : ref $value eq 'JSON::PP::Boolean';
+    return !ref $value ? defined $value && $value =~ m/\A[01]\z/x : ref $value eq 'JSON::PP::Boolean';
 }
 
 1;

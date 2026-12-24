@@ -15,6 +15,11 @@ use Gagnastjori::Service::Authz;
 # Warned once per process that the client address is the proxy's
 my $proxy_warned = 0;
 
+# Cookie of a browser that has logged in, with the id of the user, only sent to
+# the login: attacks on the account from elsewhere do not lock it out
+my $KNOWN_COOKIE  = 'gagnastjori_known';
+my $KNOWN_SECONDS = 90 * 24 * 3600;
+
 my %SAFE_METHODS = map { $_ => 1 } qw(GET HEAD OPTIONS);
 
 # POST /api/login  { "username": "...", "password": "..." }
@@ -32,25 +37,39 @@ sub login ($self) {
         unless _is_nonempty_string($username) && _is_nonempty_string($password);
 
     # Brute-force protection (Model::LoginFailures): per user name and
-    # client address, and per client address
+    # client address, per client address, and per user name
     my $address  = $self->_client_address;
     my $failures = $self->login_failures;
-    if (my $retry_after = $failures->retry_after($username, $address)) {
+    my $user     = $self->users->find_by_username($username);
+    my $is_known = $user && ($self->signed_cookie($KNOWN_COOKIE) // q{}) eq $user->{'id'};
+    if (my $retry_after = $failures->retry_after($username, $address, time, $is_known)) {
         $self->res->headers->header('Retry-After' => $retry_after);
         return $self->reply->json_error(429, 'Too many failed login attempts', 'detail' => 'Try again later');
     }
 
-    my $passwords = $self->passwords;
-    my $user      = $self->users->find_by_username($username);
-    my $ok        = $user ? $passwords->verify($user->{'password_hash'}, $password) : $passwords->verify_dummy($password);
+    # Counted before the check, as others can arrive while it runs
+    my $attempt = $failures->add($username, $address);
+    $self->render_later;
+    return $self->passwords->check_p($user ? $user->{'password_hash'} : undef, $password)->then(
+        sub ($is_correct, $new_hash) {
+            if (!$is_correct) {
+                $self->app->log->info('Failed login for "' . _printable($username) . qq{" from $address});
+                return $self->reply->json_error(401, 'Invalid username or password');
+            }
+            $failures->forget($username, $address);
+            return $self->_start_session($user, $new_hash);
+        },
+        sub ($err) {
+            $failures->remove($attempt);
+            $self->app->log->warn("Password not checked: $err");
+            $self->res->headers->header('Retry-After' => 5);
+            return $self->reply->json_error(503, 'Too many logins at the moment', 'detail' => 'Try again later');
+        },
+    );
+}
 
-    unless ($ok) {
-        $failures->add($username, $address);
-        $self->app->log->info('Failed login for "' . _printable($username) . '" from ' . $self->tx->remote_address);
-        return $self->reply->json_error(401, 'Invalid username or password');
-    }
-
-    $failures->forget($username, $address);
+# The password was correct; $new_hash: replaces one with outdated parameters
+sub _start_session ($self, $user, $new_hash) {
     if ($user->{'disabled'}) {
         $self->app->log->info(qq{Login of disabled user "$user->{'username'}" rejected});
         return $self->reply->json_error(403, 'Account disabled', 'detail' => 'Ask an administrator to enable it');
@@ -60,8 +79,16 @@ sub login ($self) {
     my $session_id = encode_b64u(random_bytes(32));
     return $self->reply->json_error(401, 'Invalid username or password') # changed since it was checked
         unless $self->login_sessions->start($session_id, $user);
-    $self->users->set_password_hash($user->{'id'}, $passwords->hash($password))
-        if $passwords->needs_rehash($user->{'password_hash'});
+    $self->users->set_password_hash($user->{'id'}, $new_hash) if defined $new_hash;
+    $self->signed_cookie(
+        $KNOWN_COOKIE => $user->{'id'}, {
+            'path'     => $self->url_for('login')->path->to_string,
+            'max_age'  => $KNOWN_SECONDS,
+            'httponly' => 1,
+            'samesite' => 'Strict',
+            'secure'   => $self->app->sessions->secure_for($self),
+        },
+    );
 
     my $session = $self->session;
     %{$session} = ();
@@ -194,6 +221,7 @@ sub _me_json ($self, $user) {
         'permissions' => [grep { $available{$_} } Gagnastjori::Service::Authz->capabilities],
         'id'          => $user->{'id'},
         'username'    => $user->{'username'},
+        'version'     => $self->app->VERSION,
         'csrf_token'  => $self->session('csrf_token'),
         'locale'      => $user->{'locale'},
         'theme'       => $user->{'theme'},

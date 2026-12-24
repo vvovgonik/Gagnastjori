@@ -548,7 +548,7 @@ sub _routes ($self) {
 
     $api->get(
         '/health' => sub ($c) {
-            return $c->render('json' => {'status' => 'ok', 'version' => $VERSION});
+            return $c->render('json' => {'status' => 'ok'});
         },
     )->name('health');
 

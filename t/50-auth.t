@@ -8,6 +8,7 @@ use feature 'signatures';
 use Test::More;
 use Test::Mojo;
 use Mojo::File;
+use Mojo::Promise;
 use Mojo::Util qw(b64_decode);
 use Gagnastjori::Service::Password;
 
@@ -237,6 +238,24 @@ subtest 'throttle per client address, shared and bounded' => sub {
     is $app->sqlite->db->query('SELECT count(*) FROM login_failures')->array->[0], 1, 'expired failures removed';
     $failures->clear;
 
+    # One account from many addresses
+    $failures->add('Dana', "192.0.2.$_", $now) for 1 .. 49;
+    is $failures->retry_after('dana', '198.51.100.1', $now), 0, 'below the limit per account';
+    $failures->add('dana', '192.0.2.50', $now);
+    ok $failures->retry_after('dana', '198.51.100.1', $now) > 0, 'one account from many addresses: blocked';
+    is $failures->retry_after('dana', '198.51.100.1', $now, 1), 0, 'but not in a browser that has logged in before';
+    is $failures->retry_after('erin', '198.51.100.1', $now),    0, 'other account not affected';
+    $failures->clear;
+
+    # An IPv6 client has a whole /64
+    $failures->add('dana', "2001:db8:1:2::$_", $now) for 1 .. 5;
+    ok $failures->retry_after('dana', '2001:DB8:1:2:ffff:1:2:3', $now) > 0, 'IPv6: same /64';
+    is $failures->retry_after('dana', '2001:db8:1:3::1', $now), 0, 'IPv6: another one';
+    $failures->add('erin', "::ffff:192.0.2.$_", $now) for (1) x 5;
+    ok $failures->retry_after('erin', '192.0.2.1', $now) > 0, 'IPv4-mapped address';
+    is $failures->retry_after('erin', '::ffff:192.0.2.2', $now), 0, 'counted as IPv4';
+    $failures->clear;
+
     # A second application (another worker) on the same database
     my $dir      = Mojo::File::tempdir();
     my %config   = ('app_db' => $dir->child('app.db')->to_string, 'argon2' => {%FAST});
@@ -254,6 +273,56 @@ subtest 'throttle per client address, shared and bounded' => sub {
     my $erin = $worker_a->tx->res->json('/id');
     $worker_b->app->users->change_password($erin, $worker_b->app->passwords->hash('erin-password-34'));
     $worker_a->get_ok('/api/me')->status_is(401, 'session ended by another process');
+};
+
+subtest 'attack on one account' => sub {
+    my $failures = $app->login_failures;
+    $failures->clear;
+    my ($known, $other) = map { Test::Mojo->new($app) } 1 .. 2;
+    login_ok($known, 'bob',   'bob-password-123')->status_is(200);
+    login_ok($other, 'alice', 'alice-password-1')->status_is(200);
+    $failures->add('bob', "192.0.2.$_") for 1 .. 50;
+    login_ok(Test::Mojo->new($app), 'bob', 'bob-password-123')->status_is(429, 'refused from anywhere');
+    login_ok($other,                'bob', 'bob-password-123')->status_is(429, 'also with the cookie of another account');
+    login_ok($known,                'bob', 'bob-password-123')->status_is(200, 'the own browser still gets in');
+    login_ok($known,                'bob', "wrong-$_")->status_is(401) for 1 .. 5;
+    login_ok($known,                'bob', 'bob-password-123')->status_is(429, 'with the limit per address');
+    $failures->clear;
+};
+
+# Statuses of logins sent at the same time: [username, password], ...
+sub parallel ($client, @logins) {
+    my $agent = $client->ua->max_connections(0);
+    my @codes;
+    Mojo::Promise->all(
+        map {
+            $agent->post_p('/api/login' => 'json' => {'username' => $_->[0], 'password' => $_->[1]})
+                ->then(sub ($transaction) { push @codes, $transaction->res->code; })
+        } @logins,
+    )->wait;
+    return [sort @codes];
+}
+
+subtest 'logins at the same time' => sub {
+    my $slow   = Test::Mojo->new('Gagnastjori', {'app_db' => ':temp:', 'argon2' => {'t_cost' => 4, 'm_cost' => '64M'}});
+    my $hasher = $slow->app->passwords;
+    $slow->app->users->add('gina', $hasher->hash('gina-password-12'), 'is_admin' => 1);
+
+    my @order;
+    my $agent = $slow->ua;
+    Mojo::Promise->all(
+        $agent->post_p('/api/login' => 'json' => {'username' => 'gina', 'password' => 'gina-password-12'})
+            ->then(sub ($transaction) { push @order, 'login ' . $transaction->res->code; }),
+        Mojo::Promise->timer(0.02)->then(sub { return $agent->get_p('/api/health'); })->then(sub { push @order, 'health'; }),
+    )->wait;
+    is_deeply \@order, ['health', 'login 200'], 'others are served while a password is checked';
+
+    is_deeply parallel($slow, map { ['gina', "wrong-$_"] } 1 .. 8), [(401) x 5, (429) x 3], 'the throttle counts attempts under way';
+    $slow->app->login_failures->clear;
+
+    $hasher->max_parallel(1)->max_waiting(1);
+    is_deeply parallel($slow, map { ["user$_", 'wrong'] } 1 .. 4), [401, 401, 503, 503], 'overload';
+    is $slow->app->sqlite->db->query('SELECT count(*) FROM login_failures')->array->[0], 2, 'unchecked passwords do not count';
 };
 
 subtest 'X-Forwarded-For without proxy support is logged' => sub {

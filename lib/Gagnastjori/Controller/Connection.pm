@@ -358,7 +358,7 @@ sub _rules ($self) {
         ['port',           0, 5432,       \&_port_error],
         ['maintenance_db', 0, 'postgres', sub ($value) { _text(63)->($value) // _rewrite_error($value); }],
         ['username',       1, undef,      _text(63)],
-        ['ssl_mode',       0, 'prefer',   \&_ssl_mode_error],
+        ['ssl_mode',       0, 'require',  \&_ssl_mode_error],
     );
 }
 

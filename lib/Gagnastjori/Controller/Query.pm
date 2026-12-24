@@ -89,7 +89,7 @@ sub run ($self) {
     # User SQL is passed through verbatim: only $1-style placeholders exist
     # for DBD::Pg, so operators like ? (jsonb) and slices [1:2] work.
     my $dbh = $database->dbh;
-    $self->connmgr->register_run($self->session_id, $run_id, $database->pid) if defined $run_id;
+    $self->connmgr->register_run($self->session_id, $self->param('conn_id'), $run_id, $database->pid) if defined $run_id;
     $dbh->{'pg_placeholder_dollaronly'} = 1;
     $dbh->{'pg_placeholder_nocolons'}   = 1;
 
@@ -121,8 +121,8 @@ sub run ($self) {
         ->catch(sub ($err) {
         $self->_render_error(\%run, $err, $sql, \@statements);
         })->finally(sub {
-        $self->connmgr->unregister_run($self->session_id, $run_id)    if defined $run_id;
-        $database->query_p('RESET statement_timeout')->catch(sub { }) if $timeout;
+        $self->connmgr->unregister_run($self->session_id, $self->param('conn_id'), $run_id) if defined $run_id;
+        $database->query_p('RESET statement_timeout')->catch(sub { })                       if $timeout;
         %{$dbh->{'CachedKids'} // {}} = (); # do not keep ad-hoc statements prepared
         });
 }
@@ -136,7 +136,7 @@ sub cancel ($self) {
     my $run_id = ref $json eq 'HASH' ? $json->{'run_id'} : undef;
     return $self->reply->json_error(400, 'run_id expected') if !defined $run_id || ref $run_id;
 
-    my $pid = $self->connmgr->run_pid($self->session_id, $run_id) or
+    my $pid = $self->connmgr->run_pid($self->session_id, $self->param('conn_id'), $run_id) or
         return $self->reply->json_error(404, 'No running query with this id');
 
     my $database = eval {

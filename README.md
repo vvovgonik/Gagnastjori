@@ -74,10 +74,18 @@ a new password, disabling and deleting a user end all sessions of that user
 (also from the command line; an administrator who changes their own password
 keeps the current one), and `session_expiration` seconds without use end it
 too. After an update from a version without this list everybody has to log in
-again. After 5 failed logins per user and client address,
-or 30 from one client address for any user names, further attempts are
-rejected for 15 minutes (`429` with `Retry-After`). The failures are kept in
-the application database, so all worker processes share them. Behind a
+again.
+
+After 5 failed logins per user and client address, 30 from one client address
+for any user names, or 50 for one user name from any addresses, further
+attempts are rejected for 15 minutes (`429` with `Retry-After`). An IPv6
+client counts by its /64 network. The limit per user name does not apply to
+browsers that have logged in as this user in the last 90 days (signed cookie
+`gagnastjori_known`, only sent to the login), so an attack from elsewhere does
+not lock users out of their own browsers. The failures are kept in
+the application database, so all worker processes share them. Passwords are
+checked in subprocesses, two at a time; with 50 more waiting the answer is
+`503`. Behind a
 reverse proxy enable its support (hypnotoad `proxy: 1`, otherwise
 `MOJO_REVERSE_PROXY=1`): without it every client has the proxy's address and
 failed logins of one user lock that user out for everyone – the application
@@ -221,7 +229,7 @@ assign groups.
 
 A request without the capability is answered with `403`
 (`{"error": "Permission denied", "permission": "maintenance.run", ...}`).
-`GET /api/me` returns `is_admin` and `permissions` (the capabilities the
+`GET /api/me` returns `version`, `is_admin` and `permissions` (the capabilities the
 user has anywhere), which the user interface uses to hide what cannot be
 used; per profile it loads `GET /api/connections/:id/permissions` (see
 below).
@@ -316,7 +324,7 @@ unless `connections.allow_pgpass` / `connections.allow_unix_sockets` are set.
 ```sh
 morbo bin/gagnastjori                         # development server, http://localhost:3000
 bin/gagnastjori prefork -m production         # production
-bin/gagnastjori get /api/health               # quick check
+bin/gagnastjori get /api/health               # quick check: {"status":"ok"}
 ```
 
 Use one of Mojolicious' own servers (`morbo`, `daemon`, `prefork`,
@@ -572,6 +580,11 @@ the `access` list (`group_id`, `group`, `credential_id`, `credential`,
 | `POST` | `/api/admin/servers/:id/credentials` | add a login (`name`, `username`, `password`, `is_default`) |
 | `PUT`/`DELETE` | `/api/admin/servers/:id/credentials/:cred_id` | change (`is_default: true` makes it the default) / delete with its assignments |
 | `PUT` | `/api/admin/servers/:id/access` | replace the assignments: `[{"group_id", "credential_id", "priority"}]` |
+
+New profiles use `ssl_mode` `require` unless another one is given: the
+connection is encrypted or fails. For a server without TLS choose `prefer` or
+`disable`; `verify-full` also checks the certificate. Existing profiles keep
+their mode.
 
 A stored password is only sent to the server it was entered for: an update
 that changes `host`, `port` or `ssl_mode` needs every stored password of the
@@ -907,7 +920,7 @@ enough. A `schema` it is put into must be visible and allowed as well.
   unknown pid `404`, as for a session the monitor does not list to the user
   (hidden database, autovacuum worker on a hidden table)
 - `POST /api/connections/:id/db/:dbname/query/cancel` with `{"run_id": "..."}` cancels a
-  running query tool request of the same session (the request passes `run_id`)
+  running query tool request of the same session on this server (the request passes `run_id`)
 
 ### Running maintenance
 
