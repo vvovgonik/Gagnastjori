@@ -5,7 +5,7 @@
 // properties (update, move, comment) and remove (see Service::DDL::Extension).
 
 import { api } from './api.js';
-import { confirmDropDialog, ddlPath, nodeId, openObjectDialog } from './ddl.js';
+import { confirmDropDialog, ddlPath, nameList, nodeId, openObjectDialog } from './ddl.js';
 import { h } from './dom.js';
 import { fieldRow } from './forms.js';
 import { t } from './i18n.js';
@@ -154,8 +154,8 @@ export async function editExtension({ node }) {
         options: async () => [[props.version, props.version], ...props.update_versions.map((v) => [v, t('Update to {version}', { version: v })])],
         hint: props.update_versions.length ? null : t('No update available.'),
       },
-      // Only relocatable extensions can change their schema
-      ...(props.relocatable ?
+      // Only relocatable extensions can change their schema (null: not visible to the user)
+      ...(props.relocatable && props.schema !== null ?
         [{ name: 'schema', label: t('Schema'), type: 'select', required: true, options: choices(options.schemas) }] :
         []),
       { name: 'comment', label: t('Comment'), type: 'textarea' },
@@ -179,10 +179,8 @@ export function dropExtension({ node }) {
     message: t('Really remove extension “{name}” with all its objects from “{database}”?', { name: m.extension, database: m.dbname }),
     warning: api.get(ddlPath(ctx, 'extension'), { query: target, toast: false }).then((props) => {
       const dependents = [...props.required_by.map((name) => t('extension {name}', { name })), ...props.dependents];
-      if (!dependents.length) return null;
-      const shown = dependents.slice(0, MAX_SHOWN).join(', ');
-      const more = dependents.length > MAX_SHOWN ? ' …' : '';
-      return `${t('Depending on it (dropped with CASCADE):')} ${shown}${more}`;
+      const shown = nameList(dependents, props.hidden.dependents, MAX_SHOWN);
+      return shown ? `${t('Depending on it (dropped with CASCADE):')} ${shown}` : null;
     }),
     submitLabel: t('Remove'),
     successMessage: t('Extension “{name}” removed', { name: m.extension }),

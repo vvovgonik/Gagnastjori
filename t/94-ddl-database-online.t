@@ -45,6 +45,7 @@ my ($bob,   $bob_headers)   = login('bob');
 
 $alice->post_ok(
     '/api/admin/servers' => $alice_headers => 'json' => {
+        'ssl_mode'       => 'prefer', # the test server may have no TLS
         'name'           => 'local',
         'host'           => $url->host || 'localhost',
         'port'           => $url->port || 5432,
@@ -159,6 +160,7 @@ subtest 'missing privilege' => sub {
     $admin->db->query(qq{CREATE ROLE "$nocreate" LOGIN NOCREATEDB});
     $alice->post_ok(
         '/api/admin/servers' => $alice_headers => 'json' => {
+            'ssl_mode'       => 'prefer', # the test server may have no TLS
             'name'           => 'nocreate',   'host'     => $url->host || 'localhost', 'port' => $url->port || 5432,
             'maintenance_db' => $maintenance, 'username' => $nocreate,
         },

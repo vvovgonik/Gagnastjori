@@ -165,15 +165,32 @@ sub _connect ($self, $pool) {
     my $database = eval {
         local @ENV{@LIBPQ_ENV} = ();
         delete @ENV{@LIBPQ_ENV};
-        $pool->db;
+        my $connected = $pool->db;
+        $self->read_sql_as_checked($connected->dbh);
+        $connected;
     };
     return $database if $database;
     my $info = Gagnastjori::Plugin::Errors::pg_error_info($@);
     return Gagnastjori::Exception->throw(400, $info->{'error'}, 'detail' => $info->{'detail'});
 }
 
+# Make the server read SQL the way Gagnastjori::Service::SQLScript does, which
+# the checks of user SQL rely on. Done for every handle, new or from the pool;
+# DDL repeats it before each statement, as one before may change the setting.
+sub read_sql_as_checked ($self, $dbh) {
+
+    # DBD::Pg removes the backslash of \?, \: and \$ where its own, simpler
+    # parser sees no quotes: PostgreSQL would get other SQL than was checked
+    $dbh->{'pg_placeholder_escaped'} = 0;
+
+    # Off (role, database, set_config): a backslash escapes quotes in '...'
+    $dbh->do('SET standard_conforming_strings = on') if ($dbh->{'pg_standard_conforming_strings'} // '') ne 'on';
+    return;
+}
+
 # DBD::Pg DSN with every value quoted libpq-style, so names containing
-# spaces, semicolons or quotes cannot inject further parameters.
+# spaces or semicolons cannot inject further parameters. A DSN that
+# DBD::Pg would rewrite (see dbd_rewrites) is refused.
 sub dsn_for ($self, $server, $dbname = undef) {
     my $host = $server->{'host'} // '';
     Gagnastjori::Exception->throw(400, 'Invalid server profile', 'detail' => 'host is required')
@@ -205,25 +222,38 @@ sub dsn_for ($self, $server, $dbname = undef) {
     while (my ($name, $value) = splice @params, 0, 2) {
         push @pairs, "$name=" . _conninfo_quote($value);
     }
-    return 'dbi:Pg:' . join ';', @pairs;
+    my $dsn = join ';', @pairs;
+    Gagnastjori::Exception->throw(
+        400, 'Invalid server profile', 'detail' => 'name or host contains text that DBD::Pg would rewrite',
+    ) if dbd_rewrites($dsn);
+    return "dbi:Pg:$dsn";
 }
 
-# Running queries of a session (run id chosen by the client -> backend pid),
-# so a session can cancel its own queries and nothing else.
-sub register_run ($self, $session_id, $run_id, $pid) {
-    $self->{'runs'}{$session_id}{$run_id} = $pid;
+# True if DBD::Pg would rewrite this text in a DSN before libpq parses it
+# (DBD/Pg.pm, connect): "db=" and "database=" become "dbname=", and
+# dbname="..." becomes dbname='...'. Matched without \b, so this is a
+# superset of what DBD::Pg matches whatever the string's Unicode flag.
+sub dbd_rewrites ($text) {
+    return $text =~ m/(?:db|database)\s*=|dbname\s*=\s*"/x ? 1 : 0;
+}
+
+# Running queries of a session (server and run id chosen by the client ->
+# backend pid), so a session can cancel its own queries and nothing else. A
+# pid means nothing on another server.
+sub register_run ($self, $session_id, $server_id, $run_id, $pid) {
+    $self->{'runs'}{$session_id}{"$server_id/$run_id"} = $pid;
     return;
 }
 
-sub unregister_run ($self, $session_id, $run_id) {
+sub unregister_run ($self, $session_id, $server_id, $run_id) {
     my $runs = $self->{'runs'}{$session_id} or return;
-    delete $runs->{$run_id};
+    delete $runs->{"$server_id/$run_id"};
     delete $self->{'runs'}{$session_id} unless %{$runs};
     return;
 }
 
-sub run_pid ($self, $session_id, $run_id) {
-    return $self->{'runs'}{$session_id // ''}{$run_id // ''};
+sub run_pid ($self, $session_id, $server_id, $run_id) {
+    return ($self->{'runs'}{$session_id // ''} // {})->{"$server_id/$run_id"};
 }
 
 # Close all pools of a session (logout).
@@ -321,6 +351,7 @@ sub _prune_active ($entry) {
     return $active;
 }
 
+# Quoted libpq value; the DSN is checked as a whole in dsn_for
 sub _conninfo_quote ($value) {
     Gagnastjori::Exception->throw(400, 'Invalid server profile', 'detail' => 'NUL character in connection parameter')
         if $value =~ m/\0/x;
@@ -389,6 +420,10 @@ decrypted with associated data C<user:$user_id>) only when a pool is created.
 
 =item * Connection parameters are quoted libpq-style in the DSN; user name
 and password are passed separately to DBI.
+
+=item * Every handle reads SQL as L<Gagnastjori::Service::SQLScript> does
+(C<read_sql_as_checked>): C<standard_conforming_strings> is on, and DBD::Pg
+does not remove backslashes.
 
 =item * C<application_name> identifies Gagnastjori connections in
 C<pg_stat_activity>.

@@ -10,6 +10,7 @@ use Mojo::Base 'Mojolicious::Controller';
 use Mojo::Util   qw(steady_time);
 use Scalar::Util qw(looks_like_number);
 use Gagnastjori::Model::ServerCredentials;
+use Gagnastjori::Service::ConnMgr ();
 
 my %SSL_MODES = map { $_ => 1 } qw(disable allow prefer require verify-ca verify-full);
 
@@ -23,6 +24,13 @@ my @USER_FIELDS = qw(id name host port maintenance_db ssl_mode);
 
 # Fields of a profile itself (the login belongs to its credentials)
 my @PROFILE_FIELDS = qw(name host port maintenance_db ssl_mode);
+
+# Fields that decide where a password is sent to and how it is protected on
+# the way: a stored password is not used after a change (#12)
+my @TARGET_FIELDS = qw(host port ssl_mode);
+
+my $PASSWORD_AGAIN = 'is required again when host, port or ssl_mode changes';
+my $PASSWORD_RULE  = 'must be a string of at most 1024 characters';
 
 # GET /api/connections - profiles the user may use
 sub list ($self) {
@@ -94,18 +102,20 @@ sub create ($self) {
 
 # PUT /api/admin/servers/:conn_id
 #   Fields not present are kept. "username"/"password" change the default
-#   credential ("password": null removes it, absent keeps it).
+#   credential ("password": null removes it, absent keeps it),
+#   "credential_passwords": { id: password or null } those of the others.
+#   Another host, port or ssl_mode needs every stored password again.
 sub update ($self) {
     my $server = $self->_find or return;
     my ($fields, $login) = $self->_validate($self->req->json, 1) or return;
     return if defined $fields->{'name'} && !$self->_check_unique_name($fields->{'name'}, $server->{'id'});
+    my $default = $self->server_credentials->default_of($server->{'id'});
+    return $self->_invalid('username', 'is required') if %{$login} && !$default && !defined $login->{'username'};
+    my $passwords = $self->_other_passwords($server, $fields, $login) or return;
 
-    $self->servers->update($server->{'id'}, $fields) if %{$fields};
-    if (%{$login}) {
-        my $default = $self->server_credentials->default_of($server->{'id'});
-        return $self->_invalid('username', 'is required') if !$default && !defined $login->{'username'};
-        $self->_save_credential($server->{'id'}, $default, {'name' => 'default', %{$login}});
-    }
+    $self->set_credential_password($_, $passwords->{$_}) for keys %{$passwords};
+    $self->_save_credential($server->{'id'}, $default, {'name' => 'default', %{$login}}) if %{$login};
+    $self->servers->update($server->{'id'}, $fields)                                     if %{$fields};
     $self->_server_changed($server->{'id'}, 'admin.server_update');
     return $self->render('json' => $self->_admin_json($self->servers->find($server->{'id'})));
 }
@@ -121,33 +131,32 @@ sub remove ($self) {
 # POST /api/admin/servers/test
 #   Body: profile fields, "username", "password". With "id" the stored
 #   profile is the base, with "credential_id" (default: the default
-#   credential) its stored login; given fields replace stored ones.
+#   credential) its stored login; given fields replace stored ones. With
+#   another host, port or ssl_mode the stored password is not used.
 sub test ($self) {
     my $json = $self->req->json;
     return $self->reply->json_error(400, 'JSON object expected') unless ref $json eq 'HASH';
 
-    my (%profile, $password);
+    my ($stored, $credential);
     if (defined $json->{'id'}) {
-        my $stored = $self->servers->find($json->{'id'}) or return $self->reply->json_error(404, 'Server not found');
-        %profile = %{$stored};
+        $stored = $self->servers->find($json->{'id'}) or return $self->reply->json_error(404, 'Server not found');
         my $credentials = $self->server_credentials;
-        my $credential  = defined $json->{'credential_id'} ? $credentials->find($stored->{'id'}, $json->{'credential_id'}) :
+        $credential = defined $json->{'credential_id'} ? $credentials->find($stored->{'id'}, $json->{'credential_id'}) :
             $credentials->default_of($stored->{'id'});
         return $self->reply->json_error(404, 'Credential not found') if defined $json->{'credential_id'} && !$credential;
-        if ($credential) {
-            $profile{'username'} = $credential->{'username'};
-            $password            = $self->_stored_password($stored->{'id'}, $credential->{'id'}) // return;
-            $password            = undef if $password eq q{};
-        }
     }
 
     # The name is irrelevant for a test; everything else is validated as usual
     my %input = (%{$json}, 'name' => 'connection test');
     my ($fields, $login) = $self->_validate(\%input, defined $json->{'id'}) or return;
-    %profile             = (%profile, %{$fields});
-    $profile{'username'} = $login->{'username'} if defined $login->{'username'};
-    $password            = $login->{'password'} if exists $login->{'password'};
+    my %profile = (%{$stored // {}}, %{$fields}, 'username' => $login->{'username'} // ($credential // {})->{'username'});
     return $self->_invalid('username', 'is required') if !defined $profile{'username'};
+
+    my $password = $login->{'password'};
+    if (!exists $login->{'password'} && $credential && $credential->{'has_password'}) {
+        return $self->_invalid('password', $PASSWORD_AGAIN) if _target_changed($stored, $fields);
+        $password = $self->_stored_password($stored->{'id'}, $credential->{'id'}) // return;
+    }
 
     $self->render_later;
     my $started = steady_time();
@@ -252,11 +261,38 @@ sub _save_credential ($self, $server_id, $credential, $input) {
     return $id;
 }
 
-# Plain password of a stored credential: '' without one, undef (after
-# rendering 500) if it cannot be decrypted
+sub _target_changed ($server, $fields) {
+    return scalar grep { defined $fields->{$_} && $fields->{$_} ne $server->{$_} } @TARGET_FIELDS;
+}
+
+# "credential_passwords" of an update: { id => password or undef }. Renders 422
+# and returns nothing if it is invalid, or if the target changes and a stored
+# password (also that of the default credential in $login) is not given again.
+sub _other_passwords ($self, $server, $fields, $login) {
+    my $given = $self->req->json->{'credential_passwords'} // {};
+    return $self->_invalid_fields({'credential_passwords' => 'must be an object'}) if ref $given ne 'HASH';
+
+    my $credentials = $self->server_credentials->list($server->{'id'});
+    my %others      = map { $_->{'id'} => 1 } grep { !$_->{'is_default'} } @{$credentials};
+    my %errors;
+    for my $id (keys %{$given}) {
+        my $error = $others{$id} ? _password_error($given->{$id}) : 'is not a further credential of this server';
+        $errors{"credential_passwords.$id"} = $error if defined $error;
+    }
+    if (_target_changed($server, $fields)) {
+        for my $credential (grep { $_->{'has_password'} } @{$credentials}) {
+            my $id = $credential->{'id'};
+            next if $credential->{'is_default'} ? exists $login->{'password'} : exists $given->{$id};
+            $errors{$credential->{'is_default'} ? 'password' : "credential_passwords.$id"} = $PASSWORD_AGAIN;
+        }
+    }
+    return %errors ? $self->_invalid_fields(\%errors) : $given;
+}
+
+# Plain password of a stored credential, undef (after rendering 500) if it
+# cannot be decrypted
 sub _stored_password ($self, $server_id, $credential_id) {
-    my $stored = $self->server_credentials->find_with_secret($server_id, $credential_id);
-    return q{} if !defined $stored->{'encrypted_password'};
+    my $stored   = $self->server_credentials->find_with_secret($server_id, $credential_id);
     my $context  = Gagnastjori::Model::ServerCredentials->key_context($credential_id);
     my $password = eval { $self->crypto->decrypt($stored->{'encrypted_password'}, $context) };
     return $password if defined $password;
@@ -301,16 +337,28 @@ sub _invalid ($self, $field, $message) {
     return $self->reply->json_error(422, 'Validation failed', 'detail' => "$field $message", 'fields' => {$field => $message});
 }
 
+# Several invalid fields: { name => message }; returns nothing
+sub _invalid_fields ($self, $errors) {
+    my $detail = join '; ', map { "$_ $errors->{$_}" } sort keys %{$errors};
+    $self->reply->json_error(422, 'Validation failed', 'detail' => $detail, 'fields' => $errors);
+    return;
+}
+
+sub _password_error ($value) {
+    return $PASSWORD_RULE if defined $value && (ref $value || length $value > 1024);
+    return;
+}
+
 # Field rules: [name, required, default, validator]. Validators return an
 # error message or nothing.
 sub _rules ($self) {
     return (
         ['name',           1, undef,      _text(100)],
-        ['host',           1, undef,      sub ($value) { _text(255)->($value) // $self->_host_error($value); }],
+        ['host',           1, undef,      sub ($value) { _text(255)->($value) // $self->_host_error($value) // _rewrite_error($value); }],
         ['port',           0, 5432,       \&_port_error],
-        ['maintenance_db', 0, 'postgres', _text(63)],
+        ['maintenance_db', 0, 'postgres', sub ($value) { _text(63)->($value) // _rewrite_error($value); }],
         ['username',       1, undef,      _text(63)],
-        ['ssl_mode',       0, 'prefer',   \&_ssl_mode_error],
+        ['ssl_mode',       0, 'require',  \&_ssl_mode_error],
     );
 }
 
@@ -331,15 +379,11 @@ sub _validate ($self, $input, $partial) {
     }
     $fields{'port'} += 0 if defined $fields{'port'};
 
-    my $password = $input->{'password'};
-    $errors{'password'} = 'must be a string of at most 1024 characters'
-        if defined $password && (ref $password || length $password > 1024);
+    my $password       = $input->{'password'};
+    my $password_error = _password_error($password);
+    $errors{'password'} = $password_error if defined $password_error;
 
-    if (%errors) {
-        my $detail = join '; ', map { "$_ $errors{$_}" } sort keys %errors;
-        $self->reply->json_error(422, 'Validation failed', 'detail' => $detail, 'fields' => \%errors);
-        return;
-    }
+    return $self->_invalid_fields(\%errors) if %errors;
     my %login;
     $login{'username'} = delete $fields{'username'} if exists $fields{'username'};
     $login{'password'} = $password                  if exists $input->{'password'};
@@ -360,8 +404,8 @@ sub _credential_input ($self, $input, $partial) {
     }
     if (exists $input->{'password'}) {
         my $password = $input->{'password'};
-        $errors{'password'} = 'must be a string of at most 1024 characters'
-            if defined $password && (ref $password || length $password > 1024);
+        my $error    = _password_error($password);
+        $errors{'password'} = $error if defined $error;
         $values{'password'} = $password;
     }
     if (exists $input->{'is_default'}) {
@@ -370,11 +414,7 @@ sub _credential_input ($self, $input, $partial) {
             if !(ref $flag eq 'JSON::PP::Boolean' || (defined $flag && !ref $flag && $flag =~ m/\A[01]\z/x));
         $values{'is_default'} = $flag ? 1 : 0;
     }
-    if (%errors) {
-        my $detail = join '; ', map { "$_ $errors{$_}" } sort keys %errors;
-        $self->reply->json_error(422, 'Validation failed', 'detail' => $detail, 'fields' => \%errors);
-        return;
-    }
+    return $self->_invalid_fields(\%errors) if %errors;
     return \%values;
 }
 
@@ -407,6 +447,12 @@ sub _host_error ($self, $value) {
     return 'must not contain whitespace' if $value =~ m/\s/x;
     return 'Unix socket connections are disabled on this server'
         if $value =~ m{\A/}x && !$self->connmgr->allow_unix_sockets;
+    return;
+}
+
+# Text the connection layer would rewrite (see Gagnastjori::Service::ConnMgr::dbd_rewrites)
+sub _rewrite_error ($value) {
+    return 'must not contain "db=", "database=" or dbname="' if Gagnastjori::Service::ConnMgr::dbd_rewrites($value);
     return;
 }
 

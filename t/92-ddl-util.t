@@ -9,7 +9,7 @@ use Test::More;
 use Mojo::JSON;
 use Gagnastjori::Service::DDL::Util qw(
     check_name check_optional_name check_comment check_int check_bigint check_bool
-    check_choice check_locale check_expression check_query literal
+    check_choice check_locale check_expression calls_in_expressions check_query literal
 );
 
 # Field error message of a failing check, undef when it passes
@@ -97,14 +97,75 @@ subtest 'check_expression' => sub {
     is error_of(sub { check_expression('e', '   '); }),       'is required',                                      'blank';
 };
 
+# Text that PostgreSQL reads differently than it looks: each has a semicolon,
+# comment or comma outside of quotes
+subtest 'check_expression follows the lexer of PostgreSQL' => sub {
+    my $single = 'must be a single expression (no ";" or comments)';
+    my %hidden = (
+        'E-string'                  => q{E'\''; DROP TABLE t; --'},
+        'E-string, lower case'      => q{e'\''; DROP TABLE t; --'},
+        'continued E-string'        => qq{E'a'\n'\\''; DROP TABLE t; --'},
+        'quote in dollar quotes'    => q{$$'$$; DROP TABLE t; --'},
+        'quote in tagged quotes'    => q{$ä$'$ä$; DROP TABLE t; --'},
+        'name with dollar signs'    => q{ä$$; DROP TABLE t; --$$},
+        'line comment'              => q{1 -- c},
+        'comment after an operator' => q{1 */* c */ 2},
+        'second action'             => q{1, DROP COLUMN name},
+        'end of the parentheses'    => q{true), DROP COLUMN name, ADD CHECK (true},
+        'open parenthesis'          => q{(1},
+        'mixed brackets'            => q{(1]},
+    );
+    is error_of(sub { check_expression('e', $hidden{$_}); }), $single,                 $_ for sort keys %hidden;
+    is error_of(sub { check_expression('e', $_); }),      'has an unterminated quote', $_ for q{E'a\'}, q{$a$ x $b$}, q{"a""}, q{'a' || $$};
+    is error_of(sub { check_expression('e', "1\x00"); }), 'contains a NUL character',  'NUL';
+
+    for my $valid (
+        q{'\' || E'\'' || 'a;b'},
+        q{$$a;b -- c$$ || $x$ $$ ; $x$},
+        q{name ~ '^\d+;$' AND U&"\0061;" <> 'it''s, --'},
+        q{coalesce(a, (ARRAY[1, 2])[1], 0)},
+        q{CASE WHEN a > 1 THEN 'x' ELSE 'y' END},
+        q{doc ? 'key' AND a::int >= -1},
+        )
+    {
+        is check_expression('e', $valid), $valid, $valid;
+    }
+};
+
+subtest 'functions called in expressions' => sub {
+    my $called = sub (@expressions) {
+        my $calls = calls_in_expressions(sub { check_expression('e', $_) for @expressions; });
+        return [map { defined $_->[0] ? "$_->[0]|$_->[1]" : $_->[1] } @{$calls}];
+    };
+    is_deeply $called->('1 + a'), [], 'none';
+    is_deeply $called->("Lower (a) || s.b(\n1)", 'lower(c)'), [qw(lower s|b)], 'folded, each once, from every expression';
+    is_deeply $called->('b(1) + s.b(1) + "S" . b(1)'),        [qw(b s|b S|b)], 'with and without schema';
+    is_deeply $called->('db.s.b(1)'),                         ['s|b'],         'with the database';
+    is_deeply $called->(q{"Odd ""x"(1) || "a.b"."a b" ( 2 )}), ['Odd "x', 'a.b|a b'], 'quoted';
+    is_deeply $called->('ÄB(1)'), ['Äb', 'äb'], 'both foldings of other letters';
+    is_deeply $called->('Ä.Ö(1)'), ['Ä|Ö', 'Ä|ö', 'ä|Ö', 'ä|ö'], 'also in the schema';
+    is_deeply $called->('€x(1)'), ['€x'], 'any other character starts a name';
+    is_deeply $called->(q{'f(1)' || $$g(1)$$ || h || "i(1)"}), [],      'text and names are no calls';
+    is_deeply $called->(q{U&"\0061" = 1 AND (b) > 0}),         ['and'], 'escaped name of a column';
+    is_deeply $called->(q{U&"\0061".b = 1 AND f(1)}),          ['f'],   'escaped name of a table';
+    is error_of(sub { check_expression('e', $_); }), 'must not call a function by a name written as U&"..."', $_
+        for q{U&"\0061"(1)}, q{u&"\0061" (1)}, q{U&"!0061" UESCAPE '!' (1)}, q{U&"\0061".b(1)}, q{U&"!0061" UESCAPE '!' .b(1)};
+    is error_of(sub { check_expression('e', q{(s).b(1)}); }), 'must call functions as name(...) or schema.name(...)', 'no name before';
+    is error_of(sub { $called->('f(1)', ';'); }), 'must be a single expression (no ";" or comments)', 'error of the builder passed on';
+    is_deeply $called->('g(1)'), ['g'], 'nothing left from the failed one';
+};
+
 subtest 'check_query' => sub {
     is check_query('q', "  SELECT 1;\n"), 'SELECT 1', 'trimmed, semicolon removed';
     is error_of(sub { check_query('q', undef); }),                            'is required',                                'undef';
     is error_of(sub { check_query('q', ['SELECT 1']); }),                     'is required',                                'reference';
     is error_of(sub { check_query('q', ' '); }),                              'is required',                                'blank';
     is error_of(sub { check_query('q', 'SELECT 1 -- ' . 'x' x 1_000_000); }), 'must not be longer than 1000000 characters', 'too long';
-    is error_of(sub { check_query('q', 'SELECT 1; SELECT 2'); }), 'must be a single statement',                      'two statements';
-    is error_of(sub { check_query('q', 'DELETE FROM t'); }),      'must be a query (SELECT, WITH, VALUES or TABLE)', 'not a query';
+    is error_of(sub { check_query('q', 'SELECT 1; SELECT 2'); }),             'must be a single statement', 'two statements';
+    is error_of(sub { check_query('q', $_); }), 'must be a single statement', $_ =~ s/\r/\\r/gxr
+        for q{SELECT begin atomic FROM t; DROP TABLE t}, "SELECT 1 --\r; DROP TABLE t", q{SELECT 1 AS ä$$; DROP TABLE t; --$$};
+    is error_of(sub { check_query('q', "SELECT 1\x00"); }),  'contains a NUL character',                        'NUL';
+    is error_of(sub { check_query('q', 'DELETE FROM t'); }), 'must be a query (SELECT, WITH, VALUES or TABLE)', 'not a query';
 };
 
 subtest 'check_name' => sub {

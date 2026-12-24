@@ -8,7 +8,7 @@ use feature 'signatures';
 
 use Exporter qw(import);
 
-our @EXPORT_OK = qw(progress_sql progress_entry);
+our @EXPORT_OK = qw(autovacuum_places progress_sql progress_entry);
 
 # Running maintenance of the whole server (PostgreSQL chapter "Progress
 # Reporting"): VACUUM, ANALYZE, CREATE INDEX / REINDEX, CLUSTER / VACUUM FULL
@@ -18,6 +18,7 @@ our @EXPORT_OK = qw(progress_sql progress_entry);
 #     row: kind, progress (to_jsonb of the view row - its columns differ
 #     between versions), the session (pg_stat_activity) and the names of
 #     relation and index where they live in the monitor's own database
+#   autovacuum_places($query) → tables an autovacuum worker names
 #   progress_entry($row) → {pid, kind, command, phase, percent, done, total,
 #     unit, details, started_by, wraparound, mode?, delay_ms?, ...}
 #
@@ -47,6 +48,7 @@ sub progress_sql ($server_version) {
       )
       SELECT p.kind, p.progress,
              CASE WHEN p.datid = here.oid THEN (p.progress ->> 'relid')::oid::pg_catalog.regclass::text END AS relation,
+             n.nspname AS relation_schema, c.relname AS relation_name,
              CASE WHEN p.datid = here.oid AND p.index_oid IS NOT NULL AND p.index_oid <> 0
                   THEN p.index_oid::pg_catalog.regclass::text END AS index,
              a.usename AS username, a.application_name, a.backend_type, a.query,
@@ -54,6 +56,8 @@ sub progress_sql ($server_version) {
         FROM progress p
         CROSS JOIN (SELECT oid FROM pg_catalog.pg_database WHERE datname = current_database()) here
         LEFT JOIN pg_catalog.pg_stat_activity a ON a.pid = p.pid
+        LEFT JOIN pg_catalog.pg_class c ON p.datid = here.oid AND c.oid = (p.progress ->> 'relid')::oid
+        LEFT JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
        ORDER BY a.query_start NULLS LAST, p.pid
       SQL
 }
@@ -62,6 +66,20 @@ sub _part ($kind) {
     my ($view, undef, $index) = @{$VIEWS{$kind}};
     my $index_oid = defined $index ? "(to_jsonb(v) ->> '$index')::oid" : 'NULL::oid';
     return "  SELECT '$kind'::text AS kind, v.pid, v.datid, to_jsonb(v) AS progress, $index_oid AS index_oid FROM pg_catalog.$view v";
+}
+
+# Places ({schema, object}) of the table or index an autovacuum worker names
+# in its query ("autovacuum: VACUUM s.t (to prevent wraparound)"). The names
+# are not quoted: with several dots every way to read them, without a known
+# form one without schema and object. Nothing for other queries.
+sub autovacuum_places ($query) {
+    my ($work) = ($query // q{}) =~ m/\Aautovacuum:\s(.*)\z/xs or return;
+    $work =~ s/\s\(to\sprevent\swraparound\)\z//x;
+    $work =~ s/\A(BRIN\ssummarize\s.+)\s\d+\z/$1/xs; # the block number
+    my ($name) = $work =~ m/\A(?:VACUUM\sANALYZE|VACUUM|ANALYZE|BRIN\ssummarize)\s(.+)\z/xs;
+    my @parts  = split m/[.]/x, $name // q{}, -1;
+    my @places = map { +{'schema' => join(q{.}, @parts[0 .. $_ - 1]), 'object' => join(q{.}, @parts[$_ .. $#parts])} } 1 .. $#parts;
+    return @places ? @places : {'schema' => undef, 'object' => undef};
 }
 
 sub progress_entry ($row) {

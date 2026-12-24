@@ -6,7 +6,7 @@
 // (see Service::DDL::View and ::MaterializedView).
 
 import { api } from './api.js';
-import { closeTabs, confirmDropDialog, ddlPath, nodeId, openObjectDialog, roleOptions, sqlEditorField } from './ddl.js';
+import { closeTabs, confirmDropDialog, ddlPath, nameList, nodeId, openObjectDialog, roleOptions, sqlEditorField } from './ddl.js';
 import { formatBytes } from './format.js';
 import { t } from './i18n.js';
 import { getTabs, getTree, registerAction } from './workspace.js';
@@ -137,7 +137,7 @@ export async function editView({ node, renameOnly = false }) {
               [t('Filled'), props.populated ? t('yes') : t('no (WITH NO DATA, needs a refresh)')],
             ] :
           []),
-        [t('Depending views'), props.dependent_views.join(', ') || '–'],
+        [t('Depending views'), nameList(props.dependent_views, props.hidden.dependent_views) || '–'],
         [
           t('Note'),
           kind === 'matview' ?
@@ -210,7 +210,8 @@ export function dropView({ node }) {
     message: t('Really delete “{name}”?', { name: `${m.schema}.${m.table}` }),
     warning: api
       .get(ddlPath(ctx, kind), { query: target, toast: false })
-      .then((props) => (props.dependent_views.length ? `${t('Depending on it (dropped with CASCADE):')} ${props.dependent_views.join(', ')}` : null)),
+      .then((props) => nameList(props.dependent_views, props.hidden.dependent_views))
+      .then((views) => (views ? `${t('Depending on it (dropped with CASCADE):')} ${views}` : null)),
     successMessage: t('“{name}” deleted', { name: m.table }),
     onDone: () => {
       closeTabs(tableDataTab(m, m.schema, m.table));

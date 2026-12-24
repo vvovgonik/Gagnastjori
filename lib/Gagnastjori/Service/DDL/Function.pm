@@ -9,9 +9,10 @@ use feature 'signatures';
 use Mojo::Promise;
 
 use Gagnastjori::Exception;
-use Gagnastjori::Service::DDL::Util qw(check_name check_comment check_bool check_choice qualified literal invalid);
-use Gagnastjori::Service::PgResults qw(query_checked_p);
-use Gagnastjori::Service::SQLScript qw(split_statements);
+use Gagnastjori::Service::DDL::Util    qw(check_name check_comment check_bool check_choice qualified literal invalid);
+use Gagnastjori::Service::DDL::Visible qw(visible_schemas keep_visible dependents_p);
+use Gagnastjori::Service::PgResults    qw(query_checked_p);
+use Gagnastjori::Service::SQLScript    qw(split_statements);
 
 # Functions, procedures and aggregates (pg_proc): created and replaced from
 # a CREATE [OR REPLACE] FUNCTION|PROCEDURE statement written by the user;
@@ -65,18 +66,11 @@ my $SQL_PROPERTIES = <<~'SQL';
    WHERE p.oid = $1
   SQL
 
-# Objects using the routine (views named by their relation, triggers,
-# column defaults, ...); descriptions in the server's language
-my $SQL_DEPENDENTS = <<~"SQL";
-  SELECT DISTINCT
-         CASE WHEN d.classid = 'pg_catalog.pg_rewrite'::pg_catalog.regclass
-              THEN pg_catalog.pg_describe_object('pg_catalog.pg_class'::pg_catalog.regclass, r.ev_class, 0)
-              ELSE pg_catalog.pg_describe_object(d.classid, d.objid, d.objsubid) END AS object
+# Objects using the routine (views, triggers, column defaults, ...)
+my $SQL_DEPENDENTS = <<~'SQL';
+  SELECT d.classid, d.objid, d.objsubid
     FROM pg_catalog.pg_depend d
-    LEFT JOIN pg_catalog.pg_rewrite r ON d.classid = 'pg_catalog.pg_rewrite'::pg_catalog.regclass AND r.oid = d.objid
-   WHERE d.refclassid = 'pg_catalog.pg_proc'::pg_catalog.regclass AND d.refobjid = \$1 AND d.deptype = 'n'
-   ORDER BY 1
-   LIMIT $MAX_LIST
+   WHERE d.refclassid = 'pg_catalog.pg_proc'::pg_catalog.regclass AND d.refobjid = $1 AND d.deptype = 'n'
   SQL
 
 my $SQL_OPTIONS = <<~'SQL';
@@ -157,26 +151,27 @@ sub drop ($class, $dbh, $target, $options) {
             ($options->{'cascade'} ? ' CASCADE' : ''));
 }
 
-sub properties_p ($class, $database, $target) {
+sub properties_p ($class, $database, $target, $visible) {
     my $properties;
     my %routine = %{$target};
     return $class->validate_p($database, 'properties', {}, \%routine)->then(sub {
         return query_checked_p($database, $SQL_PROPERTIES, $routine{'_routine'}{'oid'});
     })->then(sub ($results) {
         $properties = $results->hash;
-        return query_checked_p($database, $SQL_DEPENDENTS, $routine{'_routine'}{'oid'});
-    })->then(sub ($results) {
-        $properties->{'kind'}       = $KIND{$properties->{'kind'}};
-        $properties->{'dependents'} = [map { $_->[0] } @{$results->arrays->to_array}];
+        return dependents_p($database, $SQL_DEPENDENTS, $routine{'_routine'}{'oid'});
+    })->then(sub ($dependents) {
+        keep_visible($properties, 'dependents', $dependents, $visible, $MAX_LIST);
+        $properties->{'kind'} = $KIND{$properties->{'kind'}};
         $properties->{'overloads'} += 0;
         $properties->{$_} = $properties->{$_} ? \1 : \0 for qw(strict security_definer leakproof returns_set);
         return $properties;
     });
 }
 
-sub options_p ($class, $database, $query = {}) {
+sub options_p ($class, $database, $query, $visible) {
     return query_checked_p($database, $SQL_OPTIONS)->then(sub ($results) {
-        return {%{$results->hash}, 'volatility' => [@VOLATILITY], 'parallel' => [@PARALLEL]};
+        my $schemas = visible_schemas($results->hash->{'schemas'}, $visible);
+        return {'schemas' => $schemas, 'volatility' => [@VOLATILITY], 'parallel' => [@PARALLEL]};
     });
 }
 

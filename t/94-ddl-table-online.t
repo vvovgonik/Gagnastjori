@@ -45,6 +45,7 @@ my ($bob,   $bob_headers)   = login('bob');
 
 $alice->post_ok(
     '/api/admin/servers' => $alice_headers => 'json' => {
+        'ssl_mode'       => 'prefer', # the test server may have no TLS
         'name'           => 'local',
         'host'           => $url->host || 'localhost',
         'port'           => $url->port || 5432,
@@ -100,9 +101,9 @@ subtest 'create' => sub {
     $alice->post_ok($table => $alice_headers => 'json' => {'values' => \%create, 'preview' => 1})
         ->status_is(200)
         ->json_is('/executed' => 0)
-        ->json_like('/sql/0' => qr/"at"\ timestamp\(3\)\ with\ time\ zone\ DEFAULT\ now\(\)/x)
+        ->json_like('/sql/0' => qr/"at"\ timestamp\(3\)\ with\ time\ zone\ DEFAULT\ \(now\(\)\)/x)
         ->json_like('/sql/0' => qr/"tags"\ integer\[\]/x)
-        ->json_like('/sql/0' => qr/"mood"\ mood\ DEFAULT\ 'ok'/x);
+        ->json_like('/sql/0' => qr/"mood"\ mood\ DEFAULT\ \('ok'\)/x);
     $alice->post_ok($table => $alice_headers => 'json' => {'values' => \%create})->status_is(200)->json_is('/executed' => 1);
     is_deeply columns_of('public', 'Orders "1"'),
         {
@@ -287,6 +288,36 @@ subtest 'copy' => sub {
     $alice->post_ok(
         "$table/action/copy" => $alice_headers => 'json' => {'target' => $source, 'options' => {'name' => 'child_x', '_source' => {}}},)
         ->status_is(200, 'a client _source is ignored');
+};
+
+subtest 'copy with restricted rights' => sub {
+    my ($server) = $db_url =~ m{/connections/(\d+)/}x;
+    my $group = $app->groups->add('Copies');
+    $app->servers->assign($server, $group, $app->server_credentials->default_of($server)->{'id'});
+    $app->groups->add_member($group, $app->users->add('carol', $app->passwords->hash('carol-password-123')));
+    my $allow = sub ($capability, %scope) {
+        $app->groups->set_rule($group, $capability, 'allow', {'server_id' => $server, 'dbname' => $testdb, %scope});
+    };
+    $allow->('tree.browse');
+    $allow->('ddl.action', 'schema' => 'public');
+    my ($carol, $carol_headers) = login('carol');
+    my $copy = sub (%options) {
+        return $carol->post_ok("$table/action/copy" => $carol_headers => 'json' =>
+                {'target' => {'schema' => 'public', 'name' => 'child'}, 'options' => {'name' => 'carols', %options}},);
+    };
+    my $exists = sub ($name) { sql_rows("SELECT to_regclass('$name') IS NOT NULL")->[0][0] };
+
+    $copy->()->status_is(403)->json_is('/permission' => 'ddl.create');
+    $allow->('ddl.create', 'schema' => 'other');
+    $copy->()->status_is(403, 'ddl.create on another schema does not count')->json_is('/permission' => 'ddl.create');
+    $copy->('schema' => 'other', 'data' => \1)->status_is(403)->json_is('/permission' => 'data.read');
+    ok !$exists->('public.carols') && !$exists->('other.carols'), 'nothing created';
+
+    $copy->('schema' => 'other')->status_is(200);
+    is sql_rows('SELECT count(*) FROM other.carols')->[0][0], 0, 'structure only';
+    $allow->('data.read', 'schema' => 'public', 'object' => 'child');
+    $copy->('schema' => 'other', 'name' => 'carols_rows', 'data' => \1)->status_is(200);
+    is sql_rows('SELECT count(*) FROM other.carols_rows')->[0][0], 2, 'with data.read on the source also the rows';
 };
 
 subtest 'drop several tables' => sub {

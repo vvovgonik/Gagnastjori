@@ -6,9 +6,12 @@ use v5.40;
 use utf8;
 use feature 'signatures';
 
+use Mojo::Promise;
+
 use Gagnastjori::Exception;
-use Gagnastjori::Service::DDL::Util qw(check_name check_optional_name check_comment check_bool literal invalid);
-use Gagnastjori::Service::PgResults qw(query_checked_p);
+use Gagnastjori::Service::DDL::Util    qw(check_name check_optional_name check_comment check_bool literal invalid);
+use Gagnastjori::Service::DDL::Visible qw(visible_schemas keep_visible dependents_p);
+use Gagnastjori::Service::PgResults    qw(query_checked_p);
 
 # Extensions: CREATE EXTENSION, ALTER EXTENSION ... UPDATE / SET SCHEMA,
 # COMMENT ON EXTENSION, DROP EXTENSION. Target: { "name": "..." }
@@ -19,6 +22,13 @@ use Gagnastjori::Service::PgResults qw(query_checked_p);
 # tells the dialog, PostgreSQL decides).
 
 my $MAX_LIST = 50;
+
+my $SQL_SCHEMA = <<~'SQL';
+  SELECT n.nspname AS schema
+    FROM pg_catalog.pg_extension e
+    JOIN pg_catalog.pg_namespace n ON n.oid = e.extnamespace
+   WHERE e.extname = $1
+  SQL
 
 my $SQL_PROPERTIES = <<~'SQL';
   SELECT e.oid,
@@ -57,13 +67,12 @@ my $SQL_PROPERTIES = <<~'SQL';
 # internal dependency, such as the support functions of an operator class
 # or the constraints of an extension's domain) - dependent extensions are
 # listed in required_by.
-# Descriptions come in the server's language (lc_messages).
-my $SQL_DEPENDENTS = <<~"SQL";
+my $SQL_DEPENDENTS = <<~'SQL';
   WITH member AS (
     SELECT classid, objid FROM pg_catalog.pg_depend
-     WHERE refclassid = 'pg_catalog.pg_extension'::pg_catalog.regclass AND refobjid = \$1 AND deptype = 'e'
+     WHERE refclassid = 'pg_catalog.pg_extension'::pg_catalog.regclass AND refobjid = $1 AND deptype = 'e'
   )
-  SELECT DISTINCT pg_catalog.pg_describe_object(d.classid, d.objid, d.objsubid) AS object
+  SELECT d.classid, d.objid, d.objsubid
     FROM member m
     JOIN pg_catalog.pg_depend d ON d.refclassid = m.classid AND d.refobjid = m.objid AND d.deptype = 'n'
    WHERE NOT EXISTS (SELECT 1 FROM pg_catalog.pg_depend x
@@ -71,8 +80,6 @@ my $SQL_DEPENDENTS = <<~"SQL";
      AND NOT EXISTS (SELECT 1 FROM pg_catalog.pg_depend y
                        JOIN pg_catalog.pg_depend o ON o.classid = y.refclassid AND o.objid = y.refobjid AND o.deptype = 'e'
                       WHERE y.classid = d.classid AND y.objid = d.objid AND y.deptype IN ('a', 'i'))
-   ORDER BY 1
-   LIMIT $MAX_LIST
   SQL
 
 my $SQL_OPTIONS = <<~'SQL';
@@ -139,15 +146,26 @@ sub drop ($class, $dbh, $target, $options) {
     return ('DROP EXTENSION ' . $dbh->quote_identifier(_target($target)) . ($options->{'cascade'} ? ' CASCADE' : ''));
 }
 
-sub properties_p ($class, $database, $target) {
+# Promise of the present schema of an extension that the request moves to
+# another one, otherwise undef (also if it is missing: PostgreSQL reports that)
+sub moved_from_p ($class, $database, $action, $target, $input) {
+    return Mojo::Promise->resolve(undef) if $action ne 'alter' || !defined $input->{'schema'};
+    return query_checked_p($database, $SQL_SCHEMA, _target($target))->then(sub ($results) {
+        my $row = $results->hash;
+        return $row ? $row->{'schema'} : undef;
+    });
+}
+
+sub properties_p ($class, $database, $target, $visible) {
     my $name = _target($target);
     my $properties;
     return query_checked_p($database, $SQL_PROPERTIES, $name)->then(sub ($results) {
         $properties = $results->hash or
             Gagnastjori::Exception->throw(404, 'Extension not found', 'detail' => qq{"$name" is not installed});
-        return query_checked_p($database, $SQL_DEPENDENTS, delete $properties->{'oid'});
-    })->then(sub ($results) {
-        $properties->{'dependents'}  = [map { $_->[0] } @{$results->arrays->to_array}];
+        return dependents_p($database, $SQL_DEPENDENTS, delete $properties->{'oid'});
+    })->then(sub ($dependents) {
+        keep_visible($properties, 'dependents', $dependents, $visible, $MAX_LIST);
+        $properties->{'schema'}      = undef if !$visible->({'schema' => $properties->{'schema'}});
         $properties->{'relocatable'} = $properties->{'relocatable'} ? \1 : \0;
         $properties->{'members'} += 0;
         return $properties;
@@ -156,12 +174,12 @@ sub properties_p ($class, $database, $target) {
 
 # Available extensions with what installing them needs, the schemas and
 # the rights of the current user
-sub options_p ($class, $database, $query = {}) {
+sub options_p ($class, $database, $query, $visible) {
     my %options;
     return query_checked_p($database, $SQL_OPTIONS)->then(sub ($results) {
         my $row = $results->hash;
         %options = (
-            'schemas'      => $row->{'schemas'},
+            'schemas'      => visible_schemas($row->{'schemas'}, $visible),
             'is_superuser' => $row->{'is_superuser'} ? \1 : \0,
             'can_create'   => $row->{'can_create'}   ? \1 : \0,
         );

@@ -10,7 +10,8 @@ use Mojo::Base 'Mojolicious::Controller';
 use Mojo::JSON qw(decode_json);
 use Mojo::Util qw(url_escape);
 
-use Gagnastjori::Service::Wraparound qw(wraparound_state worst_level);
+use Gagnastjori::Service::DDL::Visible qw(hide_definition);
+use Gagnastjori::Service::Wraparound   qw(wraparound_state worst_level);
 
 # Lazy-loading object tree. Every action answers with an array of nodes:
 #   { id, label, type, has_children, metadata }
@@ -116,6 +117,7 @@ sub schemas ($self) {
 # GET /api/connections/:conn_id/db/:dbname/extensions
 sub extensions ($self) {
     my ($conn, $dbname) = ($self->param('conn_id'), $self->param('dbname'));
+    my $visible = $self->visible_places;
     return $self->_run(
         $dbname,
         sub ($database) { $self->inspector->extensions_p($database); },
@@ -131,7 +133,7 @@ sub extensions ($self) {
                     'extension'       => $row->{'name'},
                     'version'         => $row->{'version'},
                     'default_version' => $row->{'default_version'},
-                    'schema'          => $row->{'schema'},
+                    'schema'          => $visible->({'schema' => $row->{'schema'}}) ? $row->{'schema'} : undef,
                     'relocatable'     => _bool($row->{'relocatable'}),
                     'comment'         => $row->{'comment'},
                 },
@@ -287,11 +289,13 @@ sub indexes ($self) {
 # GET /api/connections/:conn_id/db/:dbname/tables/:schema/:table/constraints
 sub constraints ($self) {
     my ($conn, $dbname, $schema, $table) = map { $self->param($_) } qw(conn_id dbname schema table);
-    my $base = _id('conn', $conn, 'db', $dbname, 'rel', $schema, $table);
+    my $base    = _id('conn', $conn, 'db', $dbname, 'rel', $schema, $table);
+    my $visible = $self->visible_places;
     return $self->_run(
         $dbname,
         sub ($database) { $self->inspector->constraints_p($database, $schema, $table); },
         sub ($row) {
+            my $hidden = hide_definition($row, $visible, {'schema' => $row->{'ref_schema'}, 'object' => $row->{'ref_name'}});
             return {
                 'id'           => "$base/constraint/" . url_escape($row->{'name'}),
                 'label'        => $row->{'name'},
@@ -300,7 +304,8 @@ sub constraints ($self) {
                 'metadata'     => {
                     'kind'             => $row->{'kind'},
                     'definition'       => $row->{'definition'},
-                    'references_table' => $row->{'references_table'},
+                    'references_table' => $hidden ? undef : $row->{'references_table'},
+                    'hidden'           => $row->{'hidden'},
                     'deferrable'       => _bool($row->{'deferrable'}),
                     'deferred'         => _bool($row->{'deferred'}),
                     'validated'        => _bool($row->{'validated'}),
@@ -316,10 +321,15 @@ sub triggers ($self) {
     my ($conn, $dbname, $schema, $table) = map { $self->param($_) } qw(conn_id dbname schema table);
     my $base    = _id('conn', $conn, 'db', $dbname, 'rel', $schema, $table);
     my %enabled = ('O' => 'origin', 'D' => 'disabled', 'R' => 'replica', 'A' => 'always');
+    my $visible = $self->visible_places;
     return $self->_run(
         $dbname,
         sub ($database) { $self->inspector->triggers_p($database, $schema, $table); },
         sub ($row) {
+            hide_definition(
+                $row, $visible,
+                map { +{'schema' => $row->{"${_}_schema"}, 'object' => $row->{"${_}_name"}} } qw(function from),
+            );
             return {
                 'id'           => "$base/trigger/" . url_escape($row->{'name'}),
                 'label'        => $row->{'name'},
@@ -328,6 +338,7 @@ sub triggers ($self) {
                 'metadata'     => {
                     'enabled'       => $enabled{$row->{'enabled'}} // $row->{'enabled'},
                     'definition'    => $row->{'definition'},
+                    'hidden'        => $row->{'hidden'},
                     'is_constraint' => _bool($row->{'is_constraint'}),
                     'inherited'     => _bool($row->{'inherited'}),
                     'comment'       => $row->{'comment'},

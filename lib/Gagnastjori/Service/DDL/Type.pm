@@ -10,8 +10,9 @@ use Mojo::Promise;
 
 use Gagnastjori::Exception;
 use Gagnastjori::Service::DDL::Table;
-use Gagnastjori::Service::DDL::Util qw(check_name check_optional_name check_comment check_bool check_choice qualified literal invalid);
-use Gagnastjori::Service::PgResults qw(query_checked_p);
+use Gagnastjori::Service::DDL::Util    qw(check_name check_optional_name check_comment check_bool check_choice qualified literal invalid);
+use Gagnastjori::Service::DDL::Visible qw(keep_visible dependents_p);
+use Gagnastjori::Service::PgResults    qw(query_checked_p);
 
 # User defined types: enum, composite and range types (CREATE TYPE ... AS
 # ENUM / AS (...) / AS RANGE), ALTER TYPE (rename, schema, owner), COMMENT
@@ -83,30 +84,23 @@ my $SQL_RANGE = <<~'SQL';
 
 # Columns of tables, views and other composite types using the type or its
 # array type (dropped with CASCADE); partitions repeat their parent's columns
-my $SQL_COLUMNS = <<~"SQL";
-  SELECT pg_catalog.format('%I.%I.%I', n.nspname, c.relname, a.attname) AS column
+my $SQL_COLUMNS = <<~'SQL';
+  SELECT pg_catalog.format('%I.%I.%I', n.nspname, c.relname, a.attname) AS label, n.nspname AS schema, c.relname AS object
     FROM pg_catalog.pg_attribute a
     JOIN pg_catalog.pg_class c ON c.oid = a.attrelid
     JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
-   WHERE a.atttypid IN (\$1, \$2) AND a.attnum > 0 AND NOT a.attisdropped
+   WHERE a.atttypid IN ($1, $2) AND a.attnum > 0 AND NOT a.attisdropped
      AND c.relkind IN ('r', 'p', 'v', 'm', 'f', 'c') AND NOT c.relispartition
    ORDER BY 1
-   LIMIT $MAX_LIST
   SQL
 
 # Other objects using the type (domains, functions, views, ...; columns are
-# listed above); descriptions in the server's language
-my $SQL_DEPENDENTS = <<~"SQL";
-  SELECT DISTINCT
-         CASE WHEN d.classid = 'pg_catalog.pg_rewrite'::pg_catalog.regclass
-              THEN pg_catalog.pg_describe_object('pg_catalog.pg_class'::pg_catalog.regclass, r.ev_class, 0)
-              ELSE pg_catalog.pg_describe_object(d.classid, d.objid, d.objsubid) END AS object
+# listed above)
+my $SQL_DEPENDENTS = <<~'SQL';
+  SELECT d.classid, d.objid, d.objsubid
     FROM pg_catalog.pg_depend d
-    LEFT JOIN pg_catalog.pg_rewrite r ON d.classid = 'pg_catalog.pg_rewrite'::pg_catalog.regclass AND r.oid = d.objid
-   WHERE d.refclassid = 'pg_catalog.pg_type'::pg_catalog.regclass AND d.refobjid IN (\$1, \$2) AND d.deptype = 'n'
+   WHERE d.refclassid = 'pg_catalog.pg_type'::pg_catalog.regclass AND d.refobjid IN ($1, $2) AND d.deptype = 'n'
      AND NOT (d.classid = 'pg_catalog.pg_class'::pg_catalog.regclass AND d.objsubid <> 0)
-   ORDER BY 1
-   LIMIT $MAX_LIST
   SQL
 
 # Overridden by Gagnastjori::Service::DDL::Domain
@@ -278,7 +272,7 @@ sub action ($class, $dbh, $action, $target, $options) {
     return ("$sql RENAME ATTRIBUTE $attribute TO " . $dbh->quote_identifier(check_name('new_name', $options->{'new_name'})) . $cascade);
 }
 
-sub properties_p ($class, $database, $target) {
+sub properties_p ($class, $database, $target, $visible) {
     my %target = %{$target};
     my ($type, $properties);
     return $class->resolve_target_p($database, \%target)->then(sub {
@@ -291,10 +285,10 @@ sub properties_p ($class, $database, $target) {
     })->then(sub {
         return query_checked_p($database, $SQL_COLUMNS, $type->{'oid'}, $type->{'typarray'});
     })->then(sub ($results) {
-        $properties->{'columns'} = [map { $_->[0] } @{$results->arrays->to_array}];
-        return query_checked_p($database, $SQL_DEPENDENTS, $type->{'oid'}, $type->{'typarray'});
-    })->then(sub ($results) {
-        $properties->{'dependents'} = [map { $_->[0] } @{$results->arrays->to_array}];
+        keep_visible($properties, 'columns', $results->hashes->to_array, $visible, $MAX_LIST);
+        return dependents_p($database, $SQL_DEPENDENTS, $type->{'oid'}, $type->{'typarray'});
+    })->then(sub ($dependents) {
+        keep_visible($properties, 'dependents', $dependents, $visible, $MAX_LIST);
         return $properties;
     });
 }
@@ -316,8 +310,8 @@ sub details_p ($class, $database, $type, $properties) {
 }
 
 # Schemas (CREATE privilege) and type names for the type fields
-sub options_p ($class, $database, $query = {}) {
-    return Gagnastjori::Service::DDL::Table->options_p($database)->then(sub ($options) {
+sub options_p ($class, $database, $query, $visible) {
+    return Gagnastjori::Service::DDL::Table->options_p($database, $query, $visible)->then(sub ($options) {
         return {'schemas' => $options->{'schemas'}, 'types' => $options->{'types'}, 'kinds' => [@KINDS]};
     });
 }

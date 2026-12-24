@@ -37,6 +37,7 @@ sub setup ($extra = {}) {
     my $headers = {'X-CSRF-Token' => $test->tx->res->json('/csrf_token')};
     $test->post_ok(
         '/api/admin/servers' => $headers => 'json' => {
+            'ssl_mode'       => 'prefer', # the test server may have no TLS
             'name'           => 'local',
             'host'           => $url->host || 'localhost',
             'port'           => $url->port || 5432,

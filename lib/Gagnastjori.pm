@@ -18,6 +18,7 @@ use Gagnastjori::Model::AuditLog;
 use Gagnastjori::Model::ErdLayouts;
 use Gagnastjori::Model::Groups;
 use Gagnastjori::Model::LoginFailures;
+use Gagnastjori::Model::LoginSessions;
 use Gagnastjori::Model::QueryHistory;
 use Gagnastjori::Model::ServerCredentials;
 use Gagnastjori::Model::Servers;
@@ -32,7 +33,7 @@ use Gagnastjori::Service::Password;
 use Gagnastjori::Service::Terminal;
 use Gagnastjori::Sessions;
 
-our $VERSION = '1.0.0';
+our $VERSION = '1.1.0';
 
 my $MIN_MASTER_KEY_LENGTH = 32;
 
@@ -201,6 +202,7 @@ sub _setup_app_db ($self, $app_db) {
     my $groups      = Gagnastjori::Model::Groups->new('sqlite' => $sqlite);
     my $audit_log   = Gagnastjori::Model::AuditLog->new('sqlite' => $sqlite);
     my $failures    = Gagnastjori::Model::LoginFailures->new('sqlite' => $sqlite);
+    my $sessions    = Gagnastjori::Model::LoginSessions->new('sqlite' => $sqlite, 'expiration' => $self->config->{'session_expiration'});
     my $authz       = Gagnastjori::Service::Authz->new('groups' => $groups);
 
     $self->helper('sqlite'             => sub ($c) { return $sqlite; });
@@ -213,6 +215,7 @@ sub _setup_app_db ($self, $app_db) {
     $self->helper('groups'             => sub ($c) { return $groups; });
     $self->helper('audit_log'          => sub ($c) { return $audit_log; });
     $self->helper('login_failures'     => sub ($c) { return $failures; });
+    $self->helper('login_sessions'     => sub ($c) { return $sessions; });
     $self->helper('authz'              => sub ($c) { return $authz; });
     $self->_setup_permission_helpers;
     $self->_setup_server_helpers;
@@ -296,6 +299,7 @@ sub _setup_permission_helpers ($self) {
 
     #   within => 1: also allowed if allowed for something inside the target
     #   (routes whose objects the controller checks itself)
+    #   throughout => 1: only if nothing inside the target is denied
     $self->helper(
         'permitted' => sub ($c, $capability, $extra = {}, %options) {
             my $target = $c->permission_target($extra);
@@ -304,7 +308,7 @@ sub _setup_permission_helpers ($self) {
             # usable if the capability is allowed anywhere
             return scalar grep { $_ eq $capability } @{$c->authz->available($c->current_user, $c->permission_rules)}
                 if !defined $target->{'server_id'} && $c->authz->narrowest_scope($capability) ne 'global';
-            my $check = $options{'within'} ? 'allowed_within' : 'allowed';
+            my $check = $options{'within'} ? 'allowed_within' : $options{'throughout'} ? 'allowed_throughout' : 'allowed';
             return $c->authz->$check($c->current_user, $c->permission_rules, $capability, $target);
         },
     );
@@ -314,6 +318,20 @@ sub _setup_permission_helpers ($self) {
     $self->helper(
         'visible' => sub ($c, $extra = {}) {
             return !$c->authz->hidden($c->current_user, $c->permission_rules, $c->permission_target($extra));
+        },
+    );
+
+    # The same as a function for names from the catalog (lists, dependencies):
+    # {schema}, {schema, object} or {dbname} => whether it is visible. What has
+    # no known place (a part is undef, e.g. a cast) only administrators see.
+    $self->helper(
+        'visible_places' => sub ($c) {
+            my %visible;
+            return sub ($place) {
+                return $c->current_user->{'is_admin'} if grep { !defined } values %{$place};
+                my $key = join "\0", map { ($_, $place->{$_}) } sort keys %{$place};
+                return $visible{$key} //= $c->visible($place) ? 1 : 0;
+            };
         },
     );
 
@@ -336,13 +354,15 @@ sub _setup_permission_helpers ($self) {
             return $c->require_visible($c->permission_target($visible)) && $c->require_permission($capability, $extra);
         },
     );
+
+    # reason => '...': added to the message, e.g. what the permission is needed on
     $self->helper(
         'require_permission' => sub ($c, $capability, $extra = {}, %options) {
             return 1 if $c->permitted($capability, $extra, %options);
             $c->log_denied($capability, $extra);
             $c->reply->json_error(
                 403, 'Permission denied',
-                'detail'     => "Your account lacks the permission $capability",
+                'detail'     => join(q{ }, "Your account lacks the permission $capability", $options{'reason'} // ()),
                 'permission' => $capability,
             );
             return 0;
@@ -482,11 +502,17 @@ sub _setup_terminals ($self, $options) {
         my $file = path($options{$name});
         $options{$name} = ($file->is_abs ? $file : $self->home->child($options{$name}))->to_string;
     }
+    my ($sessions, $users, $authz) = ($self->login_sessions, $self->users, $self->authz);
     my $terminals = Gagnastjori::Service::Terminal->new(
         %options,
-        'enabled' => $enabled,
-        'connmgr' => $self->connmgr,
-        'log'     => $self->log,
+        'enabled'      => $enabled,
+        'connmgr'      => $self->connmgr,
+        'log'          => $self->log,
+        'session_open' => sub ($session_id, $user_id) { $sessions->is_open($session_id, $user_id); },
+        'permitted'    => sub ($user_id, $server_id) {
+            my $user = $users->find($user_id);
+            return $authz->allowed($user, $authz->rules($user), 'terminal.use', {'server_id' => $server_id});
+        },
     )->validate;
     $self->helper('terminals'        => sub ($c) { return $terminals; });
     $self->helper('terminal_enabled' => sub ($c) { return $enabled; });
@@ -522,7 +548,7 @@ sub _routes ($self) {
 
     $api->get(
         '/health' => sub ($c) {
-            return $c->render('json' => {'status' => 'ok', 'version' => $VERSION});
+            return $c->render('json' => {'status' => 'ok'});
         },
     )->name('health');
 

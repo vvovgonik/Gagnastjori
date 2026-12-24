@@ -83,7 +83,7 @@ sub drop ($class, $dbh, $target, $options) {
     return ('DROP SCHEMA ' . $dbh->quote_identifier($name) . ($options->{'cascade'} ? ' CASCADE' : ''));
 }
 
-sub properties_p ($class, $database, $target) {
+sub properties_p ($class, $database, $target, $visible) {
     my $name = check_name('name', $target->{'name'});
     return query_checked_p($database, $SQL_PROPERTIES, $name)->then(sub ($results) {
         my $row = $results->hash or

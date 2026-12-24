@@ -181,10 +181,14 @@ export async function editRole({ node, tree, serverNodeId, maintenanceDb, rename
 function dependencyWarning(props, maintenanceDb) {
   const lines = props.dependencies.flatMap((d) => {
     const vars = { database: d.database };
-    const owned = d.database ?
+    const owned = d.database === null ?
+      tn('Owns {n} object in a database not visible to you.', 'Owns {n} objects in a database not visible to you.', d.owned) :
+      d.database ?
       tn('Owns {n} object in the database “{database}”.', 'Owns {n} objects in the database “{database}”.', d.owned, vars) :
       tn('Owns {n} shared object (database or tablespace).', 'Owns {n} shared objects (databases, tablespaces).', d.owned);
-    const privileges = d.database ?
+    const privileges = d.database === null ?
+      tn('Has {n} privilege in a database not visible to you.', 'Has {n} privileges in a database not visible to you.', d.privileges) :
+      d.database ?
       tn('Has {n} privilege in the database “{database}”.', 'Has {n} privileges in the database “{database}”.', d.privileges, vars) :
       tn('Has {n} privilege on shared objects.', 'Has {n} privileges on shared objects.', d.privileges);
     return [d.owned ? owned : null, d.privileges ? privileges : null].filter(Boolean);

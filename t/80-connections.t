@@ -58,6 +58,12 @@ subtest 'authentication, CSRF and administrators only' => sub {
 my $id;
 
 subtest 'create' => sub {
+    $alice->post_ok($admin => $alice_headers => 'json' => {%profile, 'name' => 'Rewrite', 'maintenance_db' => 'x db=y'})
+        ->status_is(422)
+        ->json_like('/fields/maintenance_db' => qr/db=/x, 'DBD::Pg rewrite text refused');
+    $alice->post_ok($admin => $alice_headers => 'json' => {%profile, 'name' => 'Rewrite', 'host' => 'database=z'})
+        ->status_is(422)
+        ->json_like('/fields/host' => qr/database=/x, 'host refused');
     $alice->post_ok($admin => $alice_headers => 'json' => \%profile)
         ->status_is(201)
         ->header_like('Location' => qr{/api/admin/servers/\d+\z}x)
@@ -87,6 +93,13 @@ subtest 'create' => sub {
         ->status_is(201)
         ->json_is('/name' => 'Dev', 'trimmed')
         ->json_is('/port' => 6432,  'numeric port');
+};
+
+subtest 'encryption is the default of new profiles' => sub {
+    my %plain = %profile;
+    delete $plain{'ssl_mode'};
+    $alice->post_ok($admin => $alice_headers => 'json' => {%plain, 'name' => 'default'})->status_is(201)->json_is('/ssl_mode' => 'require');
+    $app->servers->remove($alice->tx->res->json('/id'));
 };
 
 subtest 'validation' => sub {
@@ -213,11 +226,11 @@ subtest 'update' => sub {
     $app->connmgr->pool('bob-session',  $bob_id,   $id);
     is scalar @{$app->connmgr->stats}, 2, 'pools exist';
 
-    $alice->put_ok("$admin/$id" => $alice_headers => 'json' => {'port' => 5434})
+    $alice->put_ok("$admin/$id" => $alice_headers => 'json' => {'maintenance_db' => 'app', 'port' => 5433})
         ->status_is(200)
-        ->json_is('/port'         => 5434)
-        ->json_is('/host'         => 'db.example.org', 'other fields kept')
-        ->json_is('/has_password' => 1);
+        ->json_is('/maintenance_db' => 'app')
+        ->json_is('/host'           => 'db.example.org', 'other fields kept')
+        ->json_is('/has_password'   => 1);
     is credential($id, 'default')->{'encrypted_password'}, $cipher, 'password kept when absent';
     is_deeply $app->connmgr->stats, [], 'pools of every user invalidated on update';
 
@@ -242,6 +255,59 @@ subtest 'update' => sub {
 
     my ($entry) = @{$app->audit_log->list('action' => 'admin.server_update', 'limit' => 1)};
     is $entry->{'user_id'}, $alice_id, 'changes are audited';
+};
+
+# A stored password is only sent to the server it was entered for (#12)
+subtest 'changed target needs the passwords again' => sub {
+    my $again = 'is required again when host, port or ssl_mode changes';
+    $app->set_credential_password($default_id, 'Sup3r-Secret!');
+    my $stored = sub { return {%{$app->servers->find($id)}{qw(host port ssl_mode)}}; };
+    my $secret = sub ($name) {
+        my $row = credential($id, $name);
+        return
+            defined $row->{'encrypted_password'} ? $app->crypto->decrypt($row->{'encrypted_password'}, "credential:$row->{'id'}") : undef;
+    };
+    my $before = $stored->();
+    my $other  = "credential_passwords.$readonly_id";
+
+    for my $change ({'host' => 'evil.example.org'}, {'port' => 5999}, {'ssl_mode' => 'disable'}) {
+        my ($field) = keys %{$change};
+        $alice->put_ok("$admin/$id" => $alice_headers => 'json' => $change)
+            ->status_is(422, "update: $field")
+            ->json_is('/fields' => {'password' => $again, $other => $again});
+        $alice->post_ok("$admin/test" => $alice_headers => 'json' => {'id' => $id, %{$change}})
+            ->status_is(422, "test: $field")
+            ->json_is('/fields' => {'password' => $again});
+        $alice->post_ok("$admin/test" => $alice_headers => 'json' => {'id' => $id, 'credential_id' => $readonly_id, %{$change}})
+            ->status_is(422, "test with another login: $field");
+    }
+    $alice->put_ok("$admin/$id" => $alice_headers => 'json' => {'host' => 'new.example.org', 'password' => 'new-pw'})
+        ->status_is(422)
+        ->json_is('/fields' => {$other => $again}, 'the other logins need theirs, too');
+    is_deeply $stored->(), $before, 'nothing is changed';
+    is $secret->('default'), 'Sup3r-Secret!', 'nor the password';
+
+    for my $bad ([], {$readonly_id => []}, {$default_id => 'x'}, {'999' => 'x'}) {
+        $alice->put_ok("$admin/$id" => $alice_headers => 'json' => {'credential_passwords' => $bad})->status_is(422);
+    }
+
+    $alice->put_ok(
+        "$admin/$id" => $alice_headers => 'json' =>
+            {'host' => 'new.example.org', 'password' => 'new-pw', 'credential_passwords' => {$readonly_id => 'new-ro'}},
+    )->status_is(200)->json_is('/host' => 'new.example.org');
+    is $secret->('default'),  'new-pw', 'new password';
+    is $secret->('readonly'), 'new-ro', 'new password of the other login';
+
+    $alice->put_ok("$admin/$id" => $alice_headers => 'json' => {%{$stored->()}, 'name' => 'Produktion', 'port' => '5433'})
+        ->status_is(200, 'same target: no password needed');
+    is $secret->('default'), 'new-pw', 'kept';
+
+    $alice->put_ok(
+        "$admin/$id" => $alice_headers => 'json' =>
+            {'port' => 5434, 'password' => undef, 'credential_passwords' => {$readonly_id => undef}},
+    )->status_is(200, 'or they are removed');
+    is_deeply [map { $secret->($_) } qw(default readonly)], [undef, undef], 'no password left';
+    $alice->put_ok("$admin/$id" => $alice_headers => 'json' => {'port' => 5435})->status_is(200, 'nothing stored, nothing needed');
 };
 
 subtest 'remove a credential' => sub {

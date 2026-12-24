@@ -34,8 +34,14 @@ sub find_by_username ($self, $username) {
     return $self->sqlite->db->select('users', undef, {'username' => $username})->hash;
 }
 
+# A new hash of the same password (stronger parameters); see change_password
 sub set_password_hash ($self, $id, $password_hash) {
     return $self->sqlite->db->update('users', {'password_hash' => $password_hash}, {'id' => $id})->rows;
+}
+
+# A new password ends the login sessions of the user, except $keep_session
+sub change_password ($self, $id, $password_hash, $keep_session = undef) {
+    return $self->_update_and_end_sessions($id, {'password_hash' => $password_hash}, $keep_session);
 }
 
 # Preferred UI language; undef resets to the browser's choice
@@ -53,9 +59,19 @@ sub set_admin ($self, $id, $is_admin) {
     return $self->sqlite->db->update('users', {'is_admin' => $is_admin ? 1 : 0}, {'id' => $id})->rows;
 }
 
-# Disabled users can neither log in nor use a running session
+# Disabled users cannot log in; their login sessions end for good
 sub set_disabled ($self, $id, $disabled) {
-    return $self->sqlite->db->update('users', {'disabled' => $disabled ? 1 : 0}, {'id' => $id})->rows;
+    return $self->_update_and_end_sessions($id, {'disabled' => 1}) if $disabled;
+    return $self->sqlite->db->update('users', {'disabled' => 0}, {'id' => $id})->rows;
+}
+
+sub _update_and_end_sessions ($self, $id, $fields, $keep_session = undef) {
+    my $database    = $self->sqlite->db;
+    my $transaction = $database->begin('immediate');
+    my $rows        = $database->update('users', $fields, {'id' => $id})->rows;
+    $database->query('DELETE FROM login_sessions WHERE user_id = ? AND session_id IS NOT ?', $id, $keep_session);
+    $transaction->commit;
+    return $rows;
 }
 
 # Administrators that may log in, optionally without the user $except_id
@@ -65,6 +81,7 @@ sub count_active_admins ($self, $except_id = undef) {
     )->array->[0];
 }
 
+# Everything of the user goes with it (login sessions, history, ...)
 sub remove ($self, $id) {
     return $self->sqlite->db->delete('users', {'id' => $id})->rows;
 }

@@ -7,9 +7,11 @@ use utf8;
 use feature 'signatures';
 
 use Mojo::Base 'Mojolicious::Plugin';
+use Mojo::Promise;
 use Scalar::Util qw(blessed);
 
 use Gagnastjori::Exception;
+use Gagnastjori::Service::DDL::Visible qw(hidden_notices_p hide_message hide_names_p);
 
 # HTTP status by SQLSTATE class (first two characters).
 # 400: the connection itself could not be established with the given
@@ -44,8 +46,11 @@ my %STATUS_BY_CODE = (
 );
 
 sub register ($self, $app, $conf = {}) {
-    $app->helper('reply.json_error' => \&_json_error);
-    $app->helper('reply.pg_error'   => \&_pg_error);
+    $app->helper('reply.json_error'      => \&_json_error);
+    $app->helper('reply.pg_error'        => \&_pg_error);
+    $app->helper('visible_error_p'       => \&_visible_error_p);
+    $app->helper('visible_notices_p'     => \&_visible_notices_p);
+    $app->helper('reply.visible_error_p' => \&_reply_visible_error_p);
     $app->hook('before_render' => \&_api_error_pages);
     return;
 }
@@ -58,7 +63,9 @@ sub _json_error ($c, $status, $error, %extra) {
         'position' => $extra{'position'},
     );
     for my $key (
-        qw(sqlstate hint fields statement duration_ms sql notices notices_collected provider_status retry_after category permission))
+        qw(sqlstate hint fields statement duration_ms sql notices notices_collected provider_status retry_after category permission
+        gained_permission hidden)
+        )
     {
         $body{$key} = $extra{$key} if defined $extra{$key};
     }
@@ -67,8 +74,69 @@ sub _json_error ($c, $status, $error, %extra) {
 
 # $c->reply->pg_error($err, $database) - $database (Mojo::Pg::Database) or a DBI handle
 # is optional but needed for SQLSTATE and statement position.
-sub _pg_error ($c, $err, $handle = undef) {
-    my $info = pg_error_info($err, $handle);
+sub _pg_error ($c, $err, $handle = undef) { return _answer($c, $err, pg_error_info($err, $handle)); }
+
+# The same for statements on objects of the user: see visible_error_p
+sub _reply_visible_error_p ($c, $err, $database, %options) {
+    return $c->visible_error_p($err, $database, %options)->then(sub ($info) {
+        return _answer($c, $err, $info);
+    });
+}
+
+# $c->visible_error_p($err, $database, known => [...], rollback => 1) - promise of
+# the fields of pg_error_info. Messages of PostgreSQL name other objects, e.g.
+# those that prevent a DROP or refer to a row: none the user may not see (#33,
+# #39). known: statement and values of the request, whose names are no news;
+# rollback: ends the transaction first (a failed one takes no queries). Texts
+# without a SQLSTATE or about the connection or a cancelled statement (classes 08
+# and 57) are not about objects. If the names cannot be checked, nothing of the
+# text is shown.
+sub _visible_error_p ($c, $err, $database, %options) {
+
+    # Read before ROLLBACK resets it
+    my $info = pg_error_info($err, $database);
+    my $done = $options{'rollback'} ? $database->query_p('ROLLBACK')->catch(sub { }) : Mojo::Promise->resolve;
+    return $done->then(sub {
+        return $info if blessed $err && $err->isa('Gagnastjori::Exception');
+        return $info if ($info->{'sqlstate'} // '08') =~ m/\A(?:08|57)/x;
+        my $visible = _visibility($c, $database) // return $info;
+        my $known   = join "\n", grep { defined } @{$options{'known'} // []};
+        return hide_names_p($database, $info, $known, $visible)->catch(sub ($failure) {
+            $c->app->log->warn("Could not check the names in an error: $failure");
+            hide_message($info);
+            return $info;
+        });
+    });
+}
+
+# $c->visible_notices_p(\@notices, $database, known => [...]) - promise of the
+# notices without those that name an object the user may not see, and their
+# number (#41). If the names cannot be checked, none is shown.
+sub _visible_notices_p ($c, $notices, $database, %options) {
+    my $visible = @{$notices} ? _visibility($c, $database) : undef;
+    return Mojo::Promise->resolve($notices, 0) if !$visible;
+    my $known = join "\n", @{$options{'known'} // []};
+    return hidden_notices_p($database, $notices, $known, $visible)->then(sub ($hidden) {
+        my @shown = map { $notices->[$_] } grep { !$hidden->[$_] } 0 .. $#{$notices};
+        return (\@shown, @{$notices} - @shown);
+    })->catch(sub ($failure) {
+        $c->app->log->warn("Could not check the names in notices: $failure");
+        return ([], scalar @{$notices});
+    });
+}
+
+# Function that tells whether the user may see a place in the database of the
+# connection (routes of the server work in the maintenance database), undef
+# if they may see everything on the server
+sub _visibility ($c, $database) {
+    my %server = map { $_ => undef } qw(dbname schema object kind);
+    return if $c->permitted('tree.browse', \%server, 'throughout' => 1);
+    my $places = $c->visible_places;
+    my $dbname = $database->dbh->{'pg_db'};
+    return sub ($place) { return $places->({'dbname' => $dbname, %{$place}}); };
+}
+
+sub _answer ($c, $err, $info) {
     $c->app->log->debug("PostgreSQL error ($info->{'sqlstate'}): $info->{'error'}")
         if defined $info->{'sqlstate'};
     if ($info->{'status'} >= 500) {

@@ -14,11 +14,16 @@ use Mojo::Base 'Mojolicious::Sessions';
 has 'secure_mode' => 'auto';
 
 sub store ($self, $c) {
-    return $self->SUPER::store($c) if $self->secure_mode ne 'auto';
 
     # store runs synchronously: the flag cannot leak into another request
-    local $self->{'secure'} = $c->req->is_secure ? 1 : 0;
+    local $self->{'secure'} = $self->secure_for($c);
     return $self->SUPER::store($c);
+}
+
+# Whether cookies of the response get the Secure flag
+sub secure_for ($self, $c) {
+    return $self->secure_mode if $self->secure_mode ne 'auto';
+    return $c->req->is_secure ? 1 : 0;
 }
 
 1;

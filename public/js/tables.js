@@ -6,7 +6,7 @@
 // Service::DDL::Table).
 
 import { api } from './api.js';
-import { closeTabs, confirmDropDialog, ddlPath, nodeId, openObjectDialog, roleOptions } from './ddl.js';
+import { closeTabs, confirmDropDialog, ddlPath, nameList, nodeId, openObjectDialog, roleOptions } from './ddl.js';
 import { h } from './dom.js';
 import { formatBytes, formatCount } from './format.js';
 import { t, tc, tn } from './i18n.js';
@@ -324,7 +324,8 @@ export async function editTable({ node, tree, renameOnly = false, onDone = null 
 /** What depends on a table: views and foreign keys of other tables. */
 function dependencyWarning(props, intro) {
   const items = [...props.dependent_views.map((v) => t('View {name}', { name: v })), ...props.referencing_foreign_keys.map((f) => t('Foreign key {name}', { name: f }))];
-  return items.length ? `${intro} ${items.join(', ')}` : null;
+  const shown = nameList(items, props.hidden.dependent_views + props.hidden.referencing_foreign_keys);
+  return shown ? `${intro} ${shown}` : null;
 }
 
 export function truncateTable({ node }) {
@@ -341,10 +342,11 @@ export function truncateTable({ node }) {
     message: t('Really delete all rows of table “{name}”? This cannot be undone.', { name: `${m.schema}.${m.table}` }),
     warning: api
       .get(ddlPath(ctx, 'table'), { query: target, toast: false })
-      .then((props) =>
-        props.referencing_foreign_keys.length ?
+      .then((props) => nameList(props.referencing_foreign_keys, props.hidden.referencing_foreign_keys))
+      .then((keys) =>
+        keys ?
           t('Referenced by {keys}. Without CASCADE the table cannot be emptied; with CASCADE those tables are emptied too.', {
-              keys: props.referencing_foreign_keys.join(', '),
+              keys,
             }) :
           null,
       ),

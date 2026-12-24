@@ -14,6 +14,7 @@ use Mojo::IOLoop;
 use Mojo::JSON qw(decode_json encode_json);
 use Mojo::Util qw(steady_time);
 
+use Gagnastjori::Command::group;
 use Gagnastjori::Service::Terminal;
 use Gagnastjori::Service::Terminal::Process;
 
@@ -26,10 +27,10 @@ alarm 120;
 
 my $FAKE_PSQL = "$RealBin/bin/fake-psql";
 
-sub app ($terminal = {}) {
+sub app ($terminal = {}, $app_db = ':temp:') {
     my $test = Test::Mojo->new(
         'Gagnastjori', {
-            'app_db'   => ':temp:',
+            'app_db'   => $app_db,
             'argon2'   => {'t_cost' => 1, 'm_cost' => '1M'},
             'terminal' => $terminal,
         },
@@ -275,6 +276,9 @@ subtest 'closing the WebSocket ends psql' => sub {
     is $app->terminals->count, 0,        'unregistered';
 };
 
+$app->sqlite->db->insert('login_sessions', {'session_id' => $_, 'user_id' => $alice, 'created_at' => time, 'seen_at' => time})
+    for qw(session-a session-b);
+
 sub open_direct (%args) {
     return $app->terminals->open_terminal(
         'session_id' => 'session-a', 'user_id' => $alice, 'server_id' => $server, 'dbname' => 'sales', %args,
@@ -303,6 +307,20 @@ subtest 'limits and endings' => sub {
     $app->plugins->emit_hook('after_logout' => undef, 'session-a');
     is wait_exit($process)->{'reason'}, 'logout', 'logout ends terminals of the session';
 
+    # Session ended by another process (command line): found by the sweeper
+    my $kept = open_direct('session_id' => 'session-b');
+    $process = open_direct();
+    is $app->terminals->sweep_access, 0, 'both sessions open';
+    $app->sqlite->db->delete('login_sessions', {'session_id' => 'session-a'});
+    is $app->terminals->sweep_access, 1,        'one ended';
+    is wait_exit($process)->{'reason'}, 'logout', 'its terminal ends';
+    ok $kept->is_running, 'the other goes on';
+    $app->terminals->close_user($alice);
+    wait_exit($kept);
+    ok !(eval { open_direct(); 1 } // 0), 'no new terminal in the ended session';
+    is $@->status, 401, 'session ended: 401';
+    $app->sqlite->db->insert('login_sessions', {'session_id' => 'session-a', 'user_id' => $alice, 'created_at' => time, 'seen_at' => time});
+
     $process = open_direct();
     $app->users->set_admin($alice, 1);
     $test->put_ok("/api/admin/servers/$server" => {'X-CSRF-Token' => $csrf} => 'json' => {'name' => 'renamed'})->status_is(200);
@@ -311,6 +329,98 @@ subtest 'limits and endings' => sub {
 
     ok !(eval { open_direct('server_id' => $other); 1 } // 0), 'server not assigned: refused';
     is $@->status, 404, 'server not assigned: 404';
+};
+
+# Rights taken away by another process (command line) reach a running terminal
+# with the sweeper (#11)
+subtest 'rights taken away' => sub {
+    $app->sqlite->db->insert('login_sessions', {'session_id' => 'session-c', 'user_id' => $bob,   'created_at' => time, 'seen_at' => time});
+    my $default  = $app->server_credentials->default_of($server)->{'id'};
+    my $readonly = $app->server_credentials->add($server, {'name' => 'readonly', 'username' => 'reader'});
+    my $assign   = sub ($credential) { $app->servers->assign($server, $terminal_group, $credential); };
+    my %changes  = (
+        'permission removed' => [
+            sub { $app->groups->remove_rule($terminal_group, 'terminal.use'); },
+            sub { $app->groups->set_rule($terminal_group, 'terminal.use', 'allow'); },
+        ],
+        'permission denied on the server' => [
+            sub { $app->groups->set_rule($terminal_group, 'terminal.use', 'deny', {'server_id' => $server}); },
+            sub { $app->groups->remove_rule($terminal_group, 'terminal.use', {'server_id' => $server}); },
+        ],
+        'left the group' => [
+            sub { $app->groups->remove_member($terminal_group, $alice); }, sub { $app->groups->add_member($terminal_group, $alice); },
+        ],
+        'server not assigned any more' =>
+            [sub { $app->servers->unassign($server, $terminal_group); }, sub { $assign->($default); }],
+        'other login assigned' => [sub { $assign->($readonly); }, sub { $assign->($default); }],
+        'other host'           => [
+            sub { $app->servers->update($server, {'host' => 'other.example.org'}); },
+            sub { $app->servers->update($server, {'host' => 'db.example.org'}); },
+        ],
+    );
+    my $admin = open_direct('session_id' => 'session-c', 'user_id' => $bob, 'server_id' => $other);
+    for my $what (sort keys %changes) {
+        my ($change, $undo) = @{$changes{$what}};
+        my $process = open_direct();
+        is $app->terminals->sweep_access, 0, "before: $what";
+        $change->();
+        is $app->terminals->sweep_access,   1,                "ended: $what";
+        is wait_exit($process)->{'reason'}, 'server_changed', 'reason';
+        $undo->();
+    }
+
+    # Taken away between the handshake and the start message
+    $test->websocket_ok($path => {'Origin' => origin($test)});
+    $changes{'permission removed'}[0]->();
+    $test->send_ok({'text' => encode_json({'type' => 'start', 'cols' => 80, 'rows' => 24, 'csrf_token' => $csrf})});
+    is next_control($test)->{'status'}, 403, 'not started without the permission';
+    $test->finished_ok(1008);
+    $changes{'permission removed'}[1]->();
+
+    my $process = open_direct();
+    $app->servers->update($server, {'name' => 'other name'});
+    $app->groups->set_rule($terminal_group, 'data.read', 'allow');
+    is $app->terminals->sweep_access, 0, 'other changes do not matter';
+    $app->terminals->close_terminal($process);
+    wait_exit($process);
+
+    ok $admin->is_running, 'terminals of others go on';
+    $app->users->set_admin($bob, 0);
+    is $app->terminals->sweep_access, 1, 'no administrator any more';
+    is wait_exit($admin)->{'reason'}, 'server_changed', 'reason';
+    $app->users->set_admin($bob, 1);
+};
+
+# The whole way: the command changes the database, the timer finds it
+subtest 'group command ends a running terminal' => sub {
+    my $dir     = tempdir;
+    my $app_db  = $dir->child('app.db')->to_string;
+    my $web     = app({'enabled' => 1, 'psql' => $FAKE_PSQL, 'sandbox' => 'none', 'idle_timeout' => 30}, $app_db);
+    my $token   = login($web, 'carol');
+    my $carol   = $web->app->users->find_by_username('carol')->{'id'};
+    my $profile = add_server($web->app, 'local');
+    my $group   = $web->app->groups->add('Terminal');
+    $web->app->users->set_admin($carol, 0);
+    $web->app->groups->set_rule($group, 'terminal.use', 'allow');
+    $web->app->groups->add_member($group, $carol);
+    $web->app->servers->assign($profile, $group, $web->app->server_credentials->default_of($profile)->{'id'});
+
+    $web->websocket_ok("/api/connections/$profile/db/sales/terminal" => {'Origin' => origin($web)})
+        ->send_ok({'text' => encode_json({'type' => 'start', 'cols' => 80, 'rows' => 24, 'csrf_token' => $token})});
+    is next_control($web)->{'type'}, 'started', 'started';
+
+    my $cli     = app({}, $app_db);                                        # another process
+    my $command = Gagnastjori::Command::group->new('app' => $cli->app);
+    open(my $output, '>', \my $text) or die "Cannot capture output: $!\n";
+    my $stdout = select $output;    ## no critic (ProhibitOneArgSelect) - the command prints to the selected handle
+    $command->run('leave', 'Terminal', 'carol');
+    select $stdout;                 ## no critic (ProhibitOneArgSelect)
+    close $output;
+
+    my $exit = next_control($web);
+    is $exit->{'type'},   'exit',           'terminal ended';
+    is $exit->{'reason'}, 'server_changed', 'reason';
+    $web->finish_ok;
 };
 
 subtest 'process group' => sub {

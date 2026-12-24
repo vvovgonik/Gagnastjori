@@ -8,7 +8,7 @@ use feature 'signatures';
 
 use Exporter qw(import);
 
-our @EXPORT_OK = qw(split_statements statement_at statement_number redact_passwords);
+our @EXPORT_OK = qw(sql_lexer split_statements statement_at statement_number redact_passwords);
 
 # What a masked password literal looks like
 my $MASK = q{'***'};
@@ -27,10 +27,51 @@ my %NOT_CURSORABLE = map { $_ => 1 } qw(INSERT UPDATE DELETE MERGE INTO);
 
 my $LEADING_WORDS = 4;
 
-# Split a SQL script into statements, respecting comments (-- and nested
-# /* */), string literals ('...', E'...'), quoted identifiers and dollar
-# quoting ($tag$...$tag$), and SQL-standard function bodies (BEGIN ATOMIC
-# ... END).
+# Character classes of PostgreSQL's lexer (src/backend/parser/scan.l), which
+# reads UTF-8 bytes: every byte of a non-ASCII character may be part of a
+# name, also of a dollar quote's tag. White space is ASCII only.
+my $NAME_START   = qr/[A-Za-z_\x80-\xff]/x;
+my $WORD         = qr/$NAME_START[A-Za-z0-9_\$\x80-\xff]*/x;
+my $DOLLAR_TAG   = qr/\$(?:$NAME_START[A-Za-z0-9_\x80-\xff]*)?\$/x;
+my $SPACE        = qr/[\x20\t\n\r\f\x0b]+/x;
+my $LINE_COMMENT = qr/--[^\n\r]*/x;
+
+# Lexer following PostgreSQL's rules with standard_conforming_strings = on
+# (ConnMgr sees to that). Checks that must hold on the server - one statement,
+# one expression - depend on it: a semicolon that looks quoted here but is not
+# for PostgreSQL starts another statement, and DBD::Pg sends them all.
+#
+# Returns an iterator; each call returns the next token as
+#   (type, text, offset, closed)
+# or nothing at the end. The texts of all tokens make up the SQL. Types:
+#   space, comment
+#   string    '...', E'...', U&'...' (prefix included), with the parts
+#             continued on following lines
+#   dollar    $tag$...$tag$
+#   name      "..."
+#   word      keyword or unquoted name
+#   char      a run of digits, or any other single character
+# closed is false for a comment or quote that does not end.
+sub sql_lexer ($sql) {
+    utf8::encode($sql);      # bytes: character positions of a long text are slow
+    my $len    = length $sql;
+    my $offset = 0;          # in characters
+    pos($sql) = 0;
+    return sub {
+        my $start = pos $sql;
+        return if $start >= $len;
+        my ($type, $closed) = _scan_token(\$sql);
+        pos($sql) = $len if !$closed;
+        my $text = substr $sql, $start, pos($sql) - $start;
+        utf8::decode($text);
+        my @token = ($type, $text, $offset, $closed);
+        $offset += length $text;
+        return @token;
+    };
+}
+
+# Split a SQL script into statements (at semicolons outside of comments,
+# quotes and SQL-standard function bodies, BEGIN ATOMIC ... END).
 #
 # Returns a list of hashes:
 #   sql       - statement text without the terminating semicolon
@@ -42,45 +83,43 @@ my $LEADING_WORDS = 4;
 # Statements consisting only of whitespace and comments are skipped.
 sub split_statements ($script) {
     my @statements;
-    my $len   = length $script;
     my $start = 0;
-    my $i     = 0;
-    my @words;      # keywords of the current statement (upper case)
-    my $atomic = 0; # nesting inside BEGIN ATOMIC ... END
+    my $sql   = '';    # text since $start
+    my @words;         # keywords of the current statement (upper case)
+    my $atomic   = 0;  # nesting inside BEGIN ATOMIC ... END
+    my $parens   = 0;
+    my $previous = ''; # word or character before the current token
 
-    my $finish = sub ($end) {
-        my $text = substr $script, $start, $end - $start;
-        if (@words) {
-            push @statements, _describe($text, $start, \@words);
-        }
-        @words  = ();
-        $atomic = 0;
-        $start  = $end + 1;
+    my $finish = sub ($next_start) {
+        push @statements, _describe($sql, $start, \@words) if @words;
+        @words    = ();
+        $atomic   = $parens = 0;
+        $previous = $sql    = '';
+        $start    = $next_start;
     };
 
-    while ($i < $len) {
-        if (defined(my $after = _skip_literal($script, $i))) { # comment, string, quoted name
-            push @words, 'DOLLAR_QUOTED' if !@words && substr($script, $i, 1) eq '$';
-            $i = $after;
+    my $next_token = sql_lexer($script);
+    while (my ($type, $text, $offset) = $next_token->()) {
+        if ($text eq ';' && !$atomic) {
+            $finish->($offset + 1);
             next;
         }
-
-        my $char = substr $script, $i, 1;
-        if ($char =~ m/[A-Za-z_]/x) {
-            my ($word) = substr($script, $i) =~ m/\A([A-Za-z_][A-Za-z0-9_\$]*)/x;
-            $atomic = _atomic_depth($atomic, uc $word, $words[-1]);
-            push @words, uc $word;
-            $i += length $word;
+        $sql .= $text;
+        next if $type eq 'space' || $type eq 'comment';
+        if ($type eq 'word') {
+            my $word = _upper($text);
+            $atomic = _atomic_depth($atomic, $word, $previous, \@words) if $parens == 0;
+            push @words, $word;
+            $previous = $word;
             next;
         }
-        if ($char eq ';' && !$atomic) {
-            $finish->($i);
-        } elsif ($char eq '(' && !@words) {
-            push @words, $char;
-        }
-        $i++;
+        push @words, 'DOLLAR_QUOTED' if !@words && $type eq 'dollar';
+        push @words, $text           if !@words && $text eq '(';
+        $parens++ if $text eq '(';
+        $parens-- if $text eq ')';
+        $previous = $type eq 'char' ? $text : '';
     }
-    $finish->($len) if $start < $len;
+    $finish->(length $script);
     return @statements;
 }
 
@@ -132,58 +171,30 @@ sub _trimmed ($statements, $index) {
 sub redact_passwords ($text) {
     my %found = ('masked' => 0, 'placeholders' => 0);
     return ($text, \%found) if !defined $text;
-    my ($out, $i, $len) = ('', 0, length $text);
+    my $out            = '';
     my $after_password = 0; # the previous token was PASSWORD (or PASSWORD =)
 
-    while ($i < $len) {
-        my $char = substr $text, $i, 1;
-        if ($char =~ m/\s/x) {
-            $out .= $char;
-            $i++;
+    my $next_token = sql_lexer($text);
+    while (my ($type, $token) = $next_token->()) {
+        if ($type eq 'word' || $type eq 'char') {
+            $out .= $token;
+            $after_password = _upper($token) eq 'PASSWORD' || ($after_password && $token eq '=');
             next;
         }
-        if (defined(my $end = _skip_literal($text, $i))) {
-            my $token = substr $text, $i, $end - $i;
-            $i = $end;
-            if ($token =~ m{\A(?:--|/\*)}x) { # comments keep the state
-                $out .= _redact_inside($token);
-                next;
-            }
-            if ($char eq '"') {
-                # a quoted name spelled PASSWORD is the keyword too (SEC-005)
-                $out .= _redact_inside($token);
-                $after_password = uc(substr($token, 1, -1)) eq 'PASSWORD';
-                next;
-            }
-            if ($after_password) {
-                $found{'masked'}++;
-                $found{'placeholders'}++ if $token eq $MASK;
-                $out .= $MASK;
-            } else {
-                $out .= _redact_inside($token);
-            }
+        if ($after_password && ($type eq 'string' || $type eq 'dollar')) {
+            my ($prefix) = $token =~ m/\A([Ee]|[Uu]&)'/x;
+            my $masked = ($prefix // '') . $MASK;
+            $found{'masked'}++;
+            $found{'placeholders'}++ if $token eq $masked;
+            $out .= $masked;
             $after_password = 0;
             next;
         }
-        if ($char =~ m/[A-Za-z_]/x) {
-            my ($word) = substr($text, $i) =~ m/\A([A-Za-z_][A-Za-z0-9_\$]*)/x;
-            $out .= $word;
-            $i += length $word;
-            my $next = substr $text, $i, 2;
+        $out .= _redact_inside($token);
 
-            # E'...' and U&'...' belong to the literal that follows
-            if (uc $word eq 'E' && substr($next, 0, 1) eq q{'}) { next; }
-            if (uc $word eq 'U' && $next eq q{&'}) {
-                $out .= '&';
-                $i++;
-                next;
-            }
-            $after_password = uc $word eq 'PASSWORD';
-            next;
-        }
-        $out .= $char;
-        $i++;
-        $after_password = 0 if !($after_password && $char eq '=');
+        # a quoted name spelled PASSWORD is the keyword too (SEC-005); white
+        # space and comments keep the state
+        $after_password = uc(substr($token, 1, -1)) eq 'PASSWORD' if $type eq 'name';
     }
     return ($out, \%found);
 }
@@ -192,36 +203,94 @@ sub _redact_inside ($token) {
     return $token =~ s/$CONNINFO_PASSWORD/$1***/gxr =~ s/$URI_PASSWORD/$1***@/gxr;
 }
 
-# Nesting depth inside BEGIN ATOMIC ... END (CASE ... END nests as well)
-sub _atomic_depth ($depth, $word, $previous) {
-    return $depth + 1 if $word eq 'ATOMIC' && ($previous // '') eq 'BEGIN';
-    return $depth unless $depth;
+# PostgreSQL's keywords are ASCII: no uc, which maps other letters to them
+sub _upper ($word) {
+    return $word =~ tr/a-z/A-Z/r;
+}
+
+# Nesting depth inside BEGIN ATOMIC ... END (CASE ... END nests as well) after
+# a word outside of parentheses. Only a routine has such a body: elsewhere
+# begin and atomic are names. CASE and END after AS or a dot are names too.
+sub _atomic_depth ($depth, $word, $previous, $words) {
+    if (!$depth) {
+        return 0 if $word ne 'ATOMIC' || $previous ne 'BEGIN';
+        my @start = @{$words}[0 .. $LEADING_WORDS - 1]; # a copy: grep on the slice would extend the list
+        my $start = join q{ }, grep { defined } @start;
+        return $start =~ m/\ACREATE\ (?:OR\ REPLACE\ )?(?:FUNCTION|PROCEDURE)\b/x ? 1 : 0;
+    }
+    return $depth     if $previous eq 'AS' || $previous eq '.';
     return $depth + 1 if $word eq 'CASE';
     return $depth - 1 if $word eq 'END';
     return $depth;
 }
 
-# If a comment, string literal, quoted identifier or dollar-quoted string
-# starts at $i, return the index after it.
-sub _skip_literal ($source, $i) {
-    my $two = substr $source, $i, 2;
-    if ($two eq '--') {
-        my $newline = index $source, "\n", $i;
-        return $newline < 0 ? length $source : $newline + 1;
-    }
-    return _skip_block_comment($source, $i) if $two eq '/*';
+# Type of the token at pos($$source) and whether it is closed; moves pos
+# behind it. Long constructs are scanned in steps: a quantified group
+# would silently stop at Perl's repetition limit.
+sub _scan_token ($source) {
+    return ('space',   1)                                 if ${$source} =~ m/\G$SPACE/gcx;
+    return ('comment', 1)                                 if ${$source} =~ m/\G$LINE_COMMENT/gcx;
+    return ('comment', _scan_comment($source))            if ${$source} =~ m{\G/\*}gcx;
+    return ('string',  _scan_string($source, qr/['\\]/x)) if ${$source} =~ m/\G[Ee]'/gcx;
+    return ('string',  _scan_string($source, qr/'/x))     if ${$source} =~ m/\G(?:[Uu]&)?'/gcx;
+    return ('name',    _scan_name($source))               if ${$source} =~ m/\G"/gcx;
+    return ('word',    1)                                 if ${$source} =~ m/\G$WORD/gcx;
+    my $start = pos ${$source};
 
-    my $char = substr $source, $i, 1;
-    if ($char eq q{'}) {
-        my $escapes = $i > 0 && substr($source, $i - 1, 1) =~ m/[eE]/x && _word_boundary_before($source, $i - 1);
-        return _skip_string($source, $i, $escapes);
+    if (${$source} =~ m/\G$DOLLAR_TAG/gcx) {
+        my $tag = substr ${$source}, $start, pos(${$source}) - $start;
+        return ('dollar', ${$source} =~ m/\Q$tag\E/gcx ? 1 : 0);
     }
-    return _skip_quoted_identifier($source, $i) if $char eq '"';
-    if ($char eq '$' && (my $tag = _dollar_tag($source, $i))) {
-        my $end = index $source, $tag, $i + length $tag;
-        return $end < 0 ? length $source : $end + length $tag;
+    ${$source} =~ m/\G(?:[0-9]+|.)/gcsx;
+    return ('char', 1);
+}
+
+# The character before pos($$source)
+sub _last_char ($source) {
+    return substr ${$source}, pos(${$source}) - 1, 1;
+}
+
+# Rest of a block comment; they nest
+sub _scan_comment ($source) {
+    my $depth = 1;
+    while (${$source} =~ m{/\*|\*/}gcx) {
+        $depth += _last_char($source) eq '*' ? 1 : -1;
+        return 1 if !$depth;
     }
-    return;
+    return 0;
+}
+
+# Rest of a string literal with '' as escaped quote; $stop matches the quote
+# and, for E'...', the backslash
+sub _scan_string ($source, $stop) {
+    while (${$source} =~ m/$stop/gcx) {
+        if (_last_char($source) eq '\\') {
+            ${$source} =~ m/\G./gcsx or return 0;
+            next;
+        }
+        next if ${$source} =~ m/\G'/gcx;
+        next if _continued($source);
+        return 1;
+    }
+    return 0;
+}
+
+# A string goes on (with the same escapes) if another quote follows after white
+# space with a line break; line comments count as white space
+sub _continued ($source) {
+    my $end = pos ${$source};
+    while (${$source} =~ m/\G(?:$SPACE|$LINE_COMMENT)/gcx) { }
+    my $break = substr(${$source}, $end, pos(${$source}) - $end) =~ m/[\n\r]/x;
+    return 1 if $break && ${$source} =~ m/\G'/gcx;
+    pos(${$source}) = $end;
+    return 0;
+}
+
+sub _scan_name ($source) {
+    while (${$source} =~ m/"/gcx) {
+        return 1 if ${$source} !~ m/\G"/gcx;
+    }
+    return 0;
 }
 
 sub _describe ($text, $offset, $words) {
@@ -241,65 +310,6 @@ sub _describe ($text, $offset, $words) {
         'words'    => [grep { defined } @{$words}[0 .. $LEADING_WORDS - 1]],
         'is_query' => $is_query ? 1 : 0,
     };
-}
-
-sub _skip_block_comment ($source, $i) {
-    my $depth = 0;
-    my $len   = length $source;
-    while ($i < $len) {
-        my $two = substr $source, $i, 2;
-        if ($two eq '/*') { $depth++; $i += 2; next; }
-        if ($two eq '*/') {
-            $depth--;
-            $i += 2;
-            return $i if $depth == 0;
-            next;
-        }
-        $i++;
-    }
-    return $len;
-}
-
-# '...' with '' as escaped quote; with E'...' also backslash escapes
-sub _skip_string ($source, $i, $backslash_escapes) {
-    my $len = length $source;
-    $i++;
-    while ($i < $len) {
-        my $char = substr $source, $i, 1;
-        if ($backslash_escapes && $char eq '\\') { $i += 2; next; }
-        if ($char eq q{'}) {
-            return $i + 1 unless substr($source, $i + 1, 1) eq q{'};
-            $i += 2;
-            next;
-        }
-        $i++;
-    }
-    return $len;
-}
-
-sub _skip_quoted_identifier ($source, $i) {
-    my $len = length $source;
-    $i++;
-    while ($i < $len) {
-        if (substr($source, $i, 1) eq '"') {
-            return $i + 1 unless substr($source, $i + 1, 1) eq '"';
-            $i += 2;
-            next;
-        }
-        $i++;
-    }
-    return $len;
-}
-
-# $$ or $tag$ - but not $1 (parameter) or part of an identifier (a$b)
-sub _dollar_tag ($source, $i) {
-    return if $i > 0 && substr($source, $i - 1, 1) =~ m/[A-Za-z0-9_]/x;
-    my ($tag) = substr($source, $i) =~ m/\A(\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$)/x;
-    return $tag;
-}
-
-sub _word_boundary_before ($source, $i) {
-    return $i == 0 || substr($source, $i - 1, 1) !~ m/[A-Za-z0-9_\$]/x;
 }
 
 1;

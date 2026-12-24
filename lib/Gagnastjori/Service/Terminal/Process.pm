@@ -21,7 +21,7 @@ has 'kill_grace'    => 2;                          # seconds between SIGHUP and 
 has 'reap_interval' => 0.25;                       # seconds between waitpid checks
 has 'last_input'    => sub { return steady_time; };
 has 'exit_info';                                   # {code, signal, reason} once the program has ended
-has [qw(session_id user_id server_id)];
+has [qw(session_id user_id server_id login_key)];
 
 my @RESET_SIGNALS = qw(HUP INT QUIT PIPE TERM CHLD ALRM USR1 USR2 TTIN TTOU);
 

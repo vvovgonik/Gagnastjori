@@ -17,7 +17,10 @@
     "@lezer/highlight": "^1.2.5",
     "@xterm/addon-fit": "^0.11.0",
     "@xterm/xterm": "^6.0.0",
-    "esbuild": "^0.24.0",
+    "esbuild": "^0.28.2",
     "tabulator-tables": "^6.3.0"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true
   }
 }
