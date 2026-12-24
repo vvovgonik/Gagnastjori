@@ -264,9 +264,21 @@ Ihre Rümpfe prüft die App nicht: `plpgsql` und `LANGUAGE sql` ohne
 `BEGIN ATOMIC` hinterlassen keine Abhängigkeiten, `EXECUTE` ist dynamisch.
 Deshalb braucht das Anlegen oder Ersetzen einer Funktion oder Prozedur
 zusätzlich `query.run` (#150). Weitere Stellen, an denen Code hinterlegt wird,
-lesen keine Relationen: Spalten-`DEFAULT`, `CHECK`, Index-Ausdrücke und
+nennen keine Relationen: Spalten-`DEFAULT`, `CHECK`, Index-Ausdrücke und
 Trigger-`WHEN` erlauben keine Unterabfragen, ein Trigger verweist nur auf eine
 Funktion.
+
+Funktionen, die als Text übergebenes SQL ausführen oder eine so benannte
+Tabelle lesen (`query_to_xml`, `table_to_xml`, `ts_stat`, `ts_rewrite` mit
+Text, `crosstab`, `dblink` …), hinterlassen ebenfalls keine Abhängigkeit auf
+das Gelesene, eingebaute Funktionen auch keine auf sich selbst. Eine View, die
+eine davon aufruft, braucht deshalb `query.run` (#5). Gesucht werden sie in der
+gespeicherten Abfrage (`pg_rewrite.ev_action`) nach ihrem C-Symbol
+(`@RUNS_TEXT` in `Service::DDL::View`), weil sich Name und Schema mit
+`ddl.alter` ändern lassen. Die Liste nennt die bekannten Funktionen; andere
+Erweiterungen mit solchen Funktionen gehören in ein ausgeblendetes Schema.
+Ausdrücke in `DEFAULT`, `CHECK`, `USING` und Indizes werden darauf noch nicht
+geprüft.
 
 Ausdrücke und View-Abfragen brauchen kein `query.run`. DBD::Pg schickt DDL mit
 `PQexec`, das alle Anweisungen eines Textes ausführt; dass es bei einer bleibt,

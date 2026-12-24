@@ -4,7 +4,8 @@
 # The query of a view or materialized view must not read relations the user
 # may not see (404) or whose rows the user may not read (data.read, 403):
 # the view would show them (issue #149), nor call functions the user may not
-# see (#150). Rejected statements are rolled back.
+# see (#150) or, without query.run, functions that run SQL given as text (#5).
+# Rejected statements are rolled back.
 
 use v5.40;
 use utf8;
@@ -138,6 +139,54 @@ subtest 'functions a view calls (#150)' => sub {
             {'values' => {'definition' => 'CREATE FUNCTION sales.f() RETURNS SETOF integer LANGUAGE sql AS $$ SELECT 1 $$'}})
         ->status_is(403)
         ->json_is('/permission' => 'query.run');
+};
+
+# Functions that run SQL given as text, or read a table named by it, leave no
+# dependency on what they read (issue #5): a view with them needs query.run
+subtest 'functions that run text' => sub {
+    my $xml  = q{query_to_xml('SELECT * FROM hr.staff', true, false, '')};
+    my %code = (
+        'x_select'   => "SELECT $xml AS x",
+        'x_where'    => "SELECT id FROM sales.customer WHERE $xml IS NOT NULL",
+        'x_subquery' => "WITH s AS (SELECT id, (SELECT $xml) AS x FROM sales.customer) SELECT x FROM s",
+        'x_from'     => q{SELECT word FROM ts_stat('SELECT salary::text::tsvector FROM hr.staff')},
+        'x_rewrite'  => q{SELECT ts_rewrite('a'::tsquery, 'SELECT ''a''::tsquery, salary::text::tsquery FROM hr.staff') AS x},
+        'x_table'    => q{SELECT table_to_xml(('hr.' || 'staff')::regclass, true, false, '') AS x},
+        'x_schema'   => q{SELECT schema_to_xml('hr', true, false, '') AS x},
+        'x_database' => q{SELECT database_to_xml(true, false, '') AS x},
+    );
+    for my $name (sort keys %code) {
+        create_ok('view', $name, $code{$name}, 403)->json_is('/error' => 'Permission denied')->json_is('/permission' => 'query.run');
+        ok !exists_in_sales($name), "$name rolled back";
+    }
+    create_ok('matview', 'x_matview', $code{'x_select'}, 403)->json_is('/permission' => 'query.run');
+    ok !exists_in_sales('x_matview'), 'materialized view rolled back';
+    $carol->patch_ok("$base/ddl/view" => \%headers => 'json' =>
+            {'target' => {'schema' => 'sales', 'name' => 'v_constant'}, 'changes' => {'definition' => "SELECT 1 AS one, $xml AS x"}},)
+        ->status_is(403)
+        ->json_is('/permission' => 'query.run');
+    ok $app->sqlite->db->query(q{SELECT 1 FROM audit_log WHERE action = 'denied' AND capability = 'query.run'})->array, 'denial audited';
+
+    # ddl.alter may rename or move a function: its C symbol stays
+    $fixture->db->query($_)
+        for 'ALTER FUNCTION pg_catalog.query_to_xml(text, boolean, boolean, text) RENAME TO harmless',
+        'ALTER FUNCTION pg_catalog.harmless(text, boolean, boolean, text) SET SCHEMA sales';
+    create_ok('view', 'x_moved', q{SELECT sales.harmless('SELECT * FROM hr.staff', true, false, '') AS x}, 403)
+        ->json_is('/permission' => 'query.run');
+
+    create_ok('view', 'x_plain', q{SELECT ts_rewrite('a'::tsquery, 'a'::tsquery, 'b'::tsquery) AS q, 'query_to_xml' AS "table_to_xml"},
+        200);
+SKIP: {
+        skip 'extension tablefunc not available', 2 if !eval { $fixture->db->query('CREATE EXTENSION tablefunc SCHEMA sales'); 1 };
+        create_ok(
+            'view', 'x_crosstab', q{SELECT * FROM sales.crosstab('SELECT id, id, salary FROM hr.staff') AS c (id integer, a numeric)},
+            403,
+        )->json_is('/permission' => 'query.run');
+    }
+
+    $app->groups->set_rule($group, 'query.run', 'allow', \%database);
+    create_ok('view', 'x_allowed', $code{'x_table'}, 200);
+    $app->groups->remove_rule($group, 'query.run', \%database);
 };
 
 subtest 'several views at once' => sub {
