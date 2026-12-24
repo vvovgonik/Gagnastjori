@@ -66,7 +66,7 @@ feinste Ebene, auf der die Fähigkeit vergeben werden kann.
 | `query.run` | Query-Tool (freies SQL), Abbruch eigener Queries | `Query#run`, `Query#cancel` | database |
 | `query.history` | eigene Query-Historie sehen | `Query#history` | global |
 | `ddl.create` / `ddl.alter` / `ddl.drop` | Objekte anlegen / ändern / löschen. Funktionen und Prozeduren anlegen oder ersetzen (`definition`) braucht zusätzlich `query.run`: der Rumpf ist beliebiges SQL (plpgsql, `EXECUTE`), das keine Abhängigkeiten hinterlässt und mit den Rechten der Rolle läuft (#150) | `DDL#create/alter/drop`, `ERD#script` | object, zusätzlich je `kind` |
-| `ddl.action` | Zusatzaktionen (z. B. `TRUNCATE`) | `DDL#action` | object, je `kind` |
+| `ddl.action` | Zusatzaktionen (z. B. `TRUNCATE`). Eine Tabelle kopieren braucht zusätzlich `ddl.create` für die neue Tabelle und, mit Zeilen, `data.read` auf der Quelle | `DDL#action` | object, je `kind` |
 | `role.manage` | Rollen anlegen/ändern/löschen | `ddl/role` (Serverebene) | server |
 | `maintenance.view` | Vacuum-/Index-Status, eingefrorene Tabellen | `Maintenance#status/frozen/indexes/options` | database |
 | `maintenance.run` | `VACUUM`, `ANALYZE`, `REINDEX`, Rewrite | `Maintenance#run` | object |

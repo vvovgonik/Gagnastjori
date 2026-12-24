@@ -178,6 +178,7 @@ sub _run ($self, $build, $json, $action, $target, $input = undef) {
     my $kind = $self->_kind or return;
     return if !$self->_check_objects($action, $target, $input);
     return if !$self->_check_code($action, $input);
+    return if !$self->_check_copy($action, $target, $input);
     my $database = $self->_database or return;
     $self->render_later;
     my $validated = Mojo::Promise->resolve;
@@ -336,6 +337,23 @@ sub _check_code ($self, $action, $input) {
     my $writes = $action eq 'create' || ($action eq 'alter' && grep { ref $_ eq 'HASH' && exists $_->{'definition'} } @inputs);
     return 1 if !$writes;
     return $self->require_permission('query.run', {'kind' => undef});
+}
+
+# A table copy also creates a table, which needs ddl.create at its place (by
+# default the schema of the source), and with data it reads the rows of the
+# source, which needs data.read. ddl.action on the source allows neither.
+sub _check_copy ($self, $action, $target, $options) {
+    return 1 if $action ne 'copy';
+    my $kind      = $self->param('kind');
+    my $schema    = $options->{'schema'};
+    my %copy      = ('schema' => defined $schema && $schema ne '' ? $schema : $target->{'schema'}, 'name' => $options->{'name'});
+    my ($created) = _permission_targets($kind, 'create', \%copy);
+    return 0 if !$self->require_object('ddl.create', $created, {'schema' => $created->{'schema'}});
+    return 1 if !$options->{'data'};
+
+    # kind => undef: a right on the rows, not on a kind of objects
+    my ($source) = _permission_targets($kind, $action, $target);
+    return $self->require_permission('data.read', {%{$source}, 'kind' => undef});
 }
 
 # Views whose query the request writes ({schema, name}, kinds with defined_views)

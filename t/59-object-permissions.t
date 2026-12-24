@@ -168,6 +168,37 @@ subtest 'DDL targets in the body' => sub {
     is $alter->('schema'  => 'hr'),     '404 Schema not found',  'move into a hidden schema';
 };
 
+# A copy creates a table and, with data, reads the rows of the source (issue #4)
+subtest 'table copy' => sub {
+    my $copy = sub (%options) {
+        outcome(
+            'post', "$db_url/ddl/table/action/copy",
+            'json' => {'target' => {'schema' => 'sales', 'name' => 'orders'}, 'options' => \%options},
+        );
+    };
+    my @action = ('ddl.action', 'allow', 'schema' => 'sales', 'object' => 'orders');
+    rules(@browse, \@action, ['data.read', 'allow']);
+    is $copy->('name' => 'tmp_a'), '403 Permission denied', 'needs ddl.create, not only the action on the source';
+
+    rules(@browse, \@action, ['ddl.create', 'allow', 'schema' => 'sales', 'object' => 'tmp_*'], ['ddl.create', 'allow', 'schema' => 'hr']);
+    is $copy->('name' => 'tmp_a'),                       'passed',                'into the schema of the source';
+    is $copy->('name' => 'tmp_a', 'schema' => ''),       'passed',                'empty schema: that of the source';
+    is $copy->('name' => 'tmp_a', 'schema' => 'sales'),  'passed',                'schema given';
+    is $copy->('name' => 'other'),                       '403 Permission denied', 'to a name outside';
+    is $copy->('name' => 'tmp_a', 'schema' => 'public'), '403 Permission denied', 'into another schema';
+    is $copy->('name' => 'tmp_a', 'schema' => 'hr'),     '404 Schema not found',  'into a hidden schema';
+
+    is $copy->('name' => 'tmp_a', 'data' => \0),     'passed',                'without rows no data.read';
+    is $copy->('name' => 'tmp_a', 'data' => \1),     '403 Permission denied', 'rows need data.read';
+    is $client->tx->res->json('/permission'),        'data.read',             'the missing permission is named';
+    is $copy->('name' => 'tmp_a', 'data' => 'true'), '403 Permission denied', 'also with data as text';
+    my @create = ('ddl.create', 'allow', 'schema' => 'sales');
+    rules(@browse, \@action, \@create, ['data.read', 'allow', 'schema' => 'sales', 'object' => 'tmp_*']);
+    is $copy->('name' => 'tmp_a', 'data' => \1), '403 Permission denied', 'data.read on the copy is not enough';
+    rules(@browse, \@action, \@create, ['data.read', 'allow', 'schema' => 'sales', 'object' => 'orders']);
+    is $copy->('name' => 'tmp_a', 'data' => \1), 'passed', 'data.read on the source';
+};
+
 subtest 'object kinds' => sub {
     rules(['tree.browse', 'allow'], ['ddl.drop', 'allow'], ['ddl.drop', 'deny', 'kind' => 'table']);
     is outcome('delete', "$db_url/ddl/index", 'json' => {'target' => {'schema' => 's', 'name' => 'i'}}), 'passed',                'index';
