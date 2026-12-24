@@ -44,10 +44,6 @@ my $MAX_BATCH = 100;
 # permission (column, constraint, trigger)
 my %OF_TABLE = map { $_ => 1 } qw(column constraint trigger);
 
-# Kinds without objects below the database or server (rights on the
-# database or server itself)
-my %WITHOUT_OBJECT = map { $_ => 1 } qw(extension role);
-
 # Kinds whose requests carry a routine body: arbitrary SQL that later runs with
 # the rights of the role, like a query (#150). Writing one needs query.run.
 my %WRITES_CODE = map { $_ => 1 } qw(function);
@@ -310,10 +306,13 @@ sub _remember ($self, $database, $sql, $duration_ms, $error) {
 # section 7.1): every object must be visible (404) and allowed (403). The
 # objects are taken from the fields the statements use, never from others.
 # A new object needs its schema (database, server) to be visible, a moved or
-# renamed one the permission at its new place too.
+# renamed one the permission at its new place too. Extensions belong to the
+# database as a whole and need the permission on it: the route check is also
+# satisfied by a right on a single schema (#6).
 sub _check_objects ($self, $action, $target, $input = undef) {
     my $kind = $self->param('kind');
-    return 1 if $WITHOUT_OBJECT{$kind};
+    return 1 if $kind eq 'role';                                 # role.manage on the server (Auth#require_login)
+    return 1 if $kind eq 'extension' && $action eq 'properties'; # as the list of extensions in the object tree
     my $capability = $action eq 'properties' ? 'tree.browse' : $self->stash('perm');
     my $objects    = _objects($target, $kind, $action);
     # Nothing to check means nothing was checked: refused, never allowed
@@ -459,11 +458,16 @@ sub _objects ($target, $kind, $action) {
     return [$target];
 }
 
-# Permission targets ({dbname} or {schema, object}) of one object
+# Permission targets ({dbname} or {schema, object}; {} is the database of the
+# route) of one object
 sub _permission_targets ($kind, $action, $object) {
     my %field = map { $_ => (defined $object->{$_} && !ref $object->{$_} ? $object->{$_} : undef) } qw(schema name table);
     return ({'dbname' => $field{'name'}}) if $kind eq 'database';
     return ({'schema' => $field{'name'}}) if $kind eq 'schema';
+    if ($kind eq 'extension') {
+        my $schema = $field{'schema'} // q{}; # where its objects are put, '': the default
+        return ({}, $schema ne q{} ? {'schema' => $schema} : ());
+    }
     my $place = sub ($name) { return {'schema' => $field{'schema'}, 'object' => $name}; };
     return $place->($field{'table'}) if $OF_TABLE{$kind};
     if ($kind eq 'index') {
