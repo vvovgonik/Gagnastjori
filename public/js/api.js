@@ -24,6 +24,8 @@ export class ApiError extends Error {
     this.fields = body?.fields ?? null;
     this.statement = body?.statement ?? null; // 1-based number of the failed statement of a script
     this.sql = body?.sql ?? null; // DDL: the statements that were run
+    this.notices = body?.notices ?? null; // maintenance: messages of the server until the error
+    this.hidden = body?.hidden ?? null; // what was left out as it names objects the user may not see
     this.permission = body?.permission ?? null; // 403: capability the account lacks
     if (this.permission) {
       this.message = t('Permission denied');
@@ -32,7 +34,7 @@ export class ApiError extends Error {
       this.message = t('Permission denied');
       this.detail = t('With the new name or place, your account would gain the permission {permission} on the object or something in it. Ask an administrator.', { permission: body.gained_permission });
     }
-    const { error, detail } = body?.hidden ?? {}; // names of objects left out of a PostgreSQL message
+    const { error, detail } = this.hidden ?? {};
     if (error) this.message = t('An object that is not visible to you prevents this.');
     if (detail) this.detail = [this.detail, tn('{n} object not visible to you', '{n} objects not visible to you', detail)].filter(Boolean).join('\n');
   }

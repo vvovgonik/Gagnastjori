@@ -9,7 +9,7 @@
 // before and after.
 
 import { api } from './api.js';
-import { databasePath } from './ddl.js';
+import { databasePath, noticesText } from './ddl.js';
 import { openDialog } from './dialog.js';
 import { h } from './dom.js';
 import { formatBytes, formatDecimal } from './format.js';
@@ -159,14 +159,14 @@ export async function openRewrite({ context, schema, table, kind = 'table', onDo
       );
       current = { size_bytes: answer.size_after };
       renderNotes();
-      showNotices(answer.notices);
+      showNotices(answer);
       fieldErrors({});
       showToast(t('Table {name} rewritten', { name: `${schema}.${table}` }), { type: 'success' });
       onDone?.();
     } catch (err) {
       fieldErrors(err.fields);
       status.show('error', err.sqlstate === '57014' ? t('Cancelled.') : err.message, [err.detail, err.hint].filter(Boolean).join('\n') || null);
-      showNotices(err.notices);
+      showNotices(err);
     } finally {
       runId = null;
       runButton.disabled = false;
@@ -175,9 +175,9 @@ export async function openRewrite({ context, schema, table, kind = 'table', onDo
     }
   }
 
-  function showNotices(notices) {
-    output.textContent = (notices ?? []).join('\n\n');
-    output.hidden = !notices?.length;
+  function showNotices(answer) {
+    output.textContent = noticesText(answer);
+    output.hidden = !output.textContent;
   }
 
   async function cancelRun() {

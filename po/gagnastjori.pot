@@ -39,7 +39,7 @@ msgstr ""
 
 #: public/js/admin.js:96 public/js/admin.js:508 public/js/admin.js:715
 #: public/js/ai.js:230 public/js/connections.js:290 public/js/databases.js:160
-#: public/js/ddl.js:382 public/js/functions.js:187 public/js/objects.js:630
+#: public/js/ddl.js:389 public/js/functions.js:187 public/js/objects.js:630
 #: public/js/roles.js:174 public/js/rowedit.js:219 public/js/sequences.js:155
 #: public/js/structure.js:159 public/js/tables.js:311 public/js/triggers.js:139
 #: public/js/types.js:301 public/js/views.js:166
@@ -47,15 +47,15 @@ msgid "Save"
 msgstr ""
 
 #: public/js/admin.js:112 public/js/admin.js:230 public/js/connections.js:273
-#: public/js/ddl.js:360
+#: public/js/ddl.js:367
 msgid "Please check your input."
 msgstr ""
 
 #: public/js/admin.js:125 public/js/admin.js:506 public/js/admin.js:713
 #: public/js/ai-explain.js:66 public/js/ai-fix.js:36
 #: public/js/ai-optimize.js:84 public/js/ai-sql-panel.js:77 public/js/ai.js:64
-#: public/js/ai.js:228 public/js/connections.js:289 public/js/ddl.js:380
-#: public/js/ddl.js:492 public/js/dialog.js:132 public/js/erd.js:1155
+#: public/js/ai.js:228 public/js/connections.js:289 public/js/ddl.js:387
+#: public/js/ddl.js:499 public/js/dialog.js:132 public/js/erd.js:1155
 #: public/js/erd.js:1304 public/js/erd.js:1382
 #: public/js/maintenance-progress.js:111 public/js/monitor.js:352
 msgid "Cancel"
@@ -179,7 +179,7 @@ msgid "Really delete user “{name}”? Query history and diagram layouts of the
 msgstr ""
 
 #: public/js/admin.js:282 public/js/admin.js:345 public/js/admin.js:438
-#: public/js/connections.js:126 public/js/ddl.js:494 public/js/rowedit.js:460
+#: public/js/connections.js:126 public/js/ddl.js:501 public/js/rowedit.js:460
 msgid "Delete"
 msgstr ""
 
@@ -575,7 +575,7 @@ msgstr ""
 
 #: public/js/ai-fix.js:131 public/js/ai-optimize.js:214
 #: public/js/ai-optimize.js:260 public/js/ai-sql-panel.js:379
-#: public/js/ddl.js:137 public/js/editor.js:391
+#: public/js/ddl.js:144 public/js/editor.js:391
 msgid "Copy"
 msgstr ""
 
@@ -584,11 +584,11 @@ msgstr ""
 msgid "Discard"
 msgstr ""
 
-#: public/js/ai-fix.js:164 public/js/ai-sql-panel.js:413 public/js/ddl.js:142
+#: public/js/ai-fix.js:164 public/js/ai-sql-panel.js:413 public/js/ddl.js:149
 msgid "SQL copied"
 msgstr ""
 
-#: public/js/ai-fix.js:166 public/js/ai-sql-panel.js:415 public/js/ddl.js:144
+#: public/js/ai-fix.js:166 public/js/ai-sql-panel.js:415 public/js/ddl.js:151
 #: public/js/editor.js:379
 msgid "Copying is not allowed by the browser"
 msgstr ""
@@ -1017,29 +1017,29 @@ msgstr ""
 msgid "Network error"
 msgstr ""
 
-#: public/js/api.js:29 public/js/api.js:32
+#: public/js/api.js:31 public/js/api.js:34
 msgid "Permission denied"
 msgstr ""
 
-#: public/js/api.js:30
+#: public/js/api.js:32
 msgid "Your account lacks the permission {permission}. Ask an administrator."
 msgstr ""
 
-#: public/js/api.js:33
+#: public/js/api.js:35
 msgid "With the new name or place, your account would gain the permission {permission} on the object or something in it. Ask an administrator."
 msgstr ""
 
-#: public/js/api.js:36
+#: public/js/api.js:38
 msgid "An object that is not visible to you prevents this."
 msgstr ""
 
-#: public/js/api.js:37 public/js/ddl.js:56
+#: public/js/api.js:39 public/js/ddl.js:56
 msgid "{n} object not visible to you"
 msgid_plural "{n} objects not visible to you"
 msgstr[0] ""
 msgstr[1] ""
 
-#: public/js/api.js:65
+#: public/js/api.js:67
 msgid "Server not reachable"
 msgstr ""
 
@@ -1377,48 +1377,54 @@ msgstr ""
 msgid "Database “{name}” deleted"
 msgstr ""
 
-#: public/js/ddl.js:61
+#: public/js/ddl.js:62
+msgid "{n} message about objects not visible to you"
+msgid_plural "{n} messages about objects not visible to you"
+msgstr[0] ""
+msgstr[1] ""
+
+#: public/js/ddl.js:68
 msgid "Refers to an object that is not visible to you."
 msgstr ""
 
-#: public/js/ddl.js:153 public/js/erd.js:1384
+#: public/js/ddl.js:160 public/js/erd.js:1384
 msgid "Open in query tool"
 msgstr ""
 
-#: public/js/ddl.js:160 public/js/erd.js:177
+#: public/js/ddl.js:167 public/js/erd.js:177
 msgid "SQL"
 msgstr ""
 
-#: public/js/ddl.js:175 public/js/editor.js:588
+#: public/js/ddl.js:182 public/js/editor.js:588
 msgid "Hint: {hint}"
 msgstr ""
 
-#: public/js/ddl.js:348
+#: public/js/ddl.js:355
 msgid "Nothing to change."
 msgstr ""
 
-#: public/js/ddl.js:379 public/js/ddl.js:491 public/js/maintenance.js:164
+#: public/js/ddl.js:386 public/js/ddl.js:498 public/js/maintenance.js:164
 #: public/js/rewrite.js:115
 msgid "Show SQL"
 msgstr ""
 
-#: public/js/ddl.js:382
+#: public/js/ddl.js:389
 msgid "Create"
 msgstr ""
 
-#: public/js/ddl.js:391
+#: public/js/ddl.js:398
 msgid "Done"
 msgstr ""
 
-#: public/js/ddl.js:457
+#: public/js/ddl.js:464
 msgid "Also drop dependent objects (CASCADE)"
 msgstr ""
 
-#: public/js/ddl.js:463
+#: public/js/ddl.js:470
 msgid "Type “{name}” to confirm"
 msgstr ""
 
-#: public/js/ddl.js:502
+#: public/js/ddl.js:509
 msgid "Deleted"
 msgstr ""
 

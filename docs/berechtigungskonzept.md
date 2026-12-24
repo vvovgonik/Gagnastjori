@@ -579,7 +579,9 @@ Benutzers) und niemals Passwörter.
    Meldung wird samt `detail` ersetzt, auch im Abfrageverlauf. Was die
    Anfrage selbst nennt (SQL, Werte), bleibt stehen: Sonst verriete das
    Weglassen, welche verborgenen Namen es gibt. Abbrechen und Beenden geht nur
-   bei Sitzungen, die der Monitor dem Benutzer zeigt, sonst 404 (#10). SQL-Texte von Benutzern (View-Abfragen, Defaults, laufende
+   bei Sitzungen, die der Monitor dem Benutzer zeigt, sonst 404 (#10). Meldungen
+   der Wartung mit `VERBOSE` entfallen ganz, wenn sie Unsichtbares nennen, auch
+   einen Index oder die TOAST-Tabelle, und werden gezählt (`visible_notices_p`, #41). SQL-Texte von Benutzern (View-Abfragen, Defaults, laufende
    Abfragen) werden nicht durchsucht.
    Umbenennen/Verschieben prüft auch den neuen Ort. Maintenance über ein Schema läuft nur auf den erlaubten Tabellen,
    eine explizite Liste scheitert an der ersten verbotenen.

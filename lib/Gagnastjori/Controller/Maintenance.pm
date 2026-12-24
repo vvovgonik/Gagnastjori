@@ -279,14 +279,19 @@ sub _execute_p ($self, $database, $sql, $run_id, $answer, $after = undef) {
             return {};
             }) :
             Mojo::Promise->resolve({});
-        return $extra->then(sub ($fields) {
+        my $fields;
+        return $extra->then(sub ($read) {
+            $fields = $read;
+            return $self->visible_notices_p(\@notices, $database, 'known' => [$sql]);
+        })->then(sub ($shown, $hidden) {
             return $self->render(
                 'json' => {
                     %{$answer},
                     %{$fields},
+                    $hidden ? ('hidden' => {'notices' => $hidden}) : (),
                     'executed'          => \1,
                     'duration_ms'       => $duration_ms,
-                    'notices'           => \@notices,
+                    'notices'           => $shown,
                     'notices_collected' => $collected,
                 },
             );
@@ -294,12 +299,17 @@ sub _execute_p ($self, $database, $sql, $run_id, $answer, $after = undef) {
     })->catch(sub ($err) {
         $stop->();
         my $duration_ms = _ms($started);
-        return $self->visible_error_p($err, $database, 'known' => [$sql])->then(sub ($info) {
+        my $info;
+        return $self->visible_error_p($err, $database, 'known' => [$sql])->then(sub ($visible) {
+            $info = $visible;
+            return $self->visible_notices_p(\@notices, $database, 'known' => [$sql]);
+        })->then(sub ($shown, $hidden) {
+            $info->{'hidden'}{'notices'} = $hidden if $hidden;
             $self->_remember($sql, $duration_ms, $info->{'error'});
             my $status = delete $info->{'status'};
             my $error  = delete $info->{'error'};
             return $self->reply->json_error(
-                $status, $error, %{$info}, 'sql' => [$sql], 'notices' => \@notices,
+                $status, $error, %{$info}, 'sql' => [$sql], 'notices' => $shown,
                 'notices_collected' => $collected,
             );
         });

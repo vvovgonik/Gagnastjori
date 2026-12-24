@@ -1074,7 +1074,9 @@ in favour of `REPACK`); options it does not take are switched off.
   `POST .../query/cancel` with the `run_id` cancels it. Server messages are
   collected through DBD::Pg's warnings (`PrintWarn` only for this handle),
   one run per process at a time (`notices_collected: false` otherwise);
-  errors answer with `notices` too. The statement is logged and stored in the
+  errors answer with `notices` too. Notices that name an object the user may
+  not see (its table, an index or the TOAST table) are left out and counted
+  (`hidden: {"notices": n}`). The statement is logged and stored in the
   query history.
 
 **Rebuild indexes …** (tables incl. their TOAST table, partitioned tables,
