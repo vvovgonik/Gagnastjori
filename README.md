@@ -762,7 +762,9 @@ the relations it reads must be visible and readable for the user (see
 [Permissions](#permissions)), checked in the same transaction. Views:
 options `security_barrier`, `security_invoker` (PG 15+), `check_option`
 (`local`/`cascaded`); a new definition uses `CREATE OR REPLACE VIEW` and keeps
-the current options. Materialized views: `tablespace`, `with_data`; a new
+the current options. Materialized views: `tablespace`, `with_data`; they are
+created `WITH NO DATA`, checked and then filled with `REFRESH`, so the query
+does not run on relations the user may not read; a new
 definition drops and recreates the view in one transaction and restores owner,
 comment, tablespace and indexes (not privileges); `refresh` with
 `concurrently` or `with_data: false`. Both: rename, move, owner, comment, drop.

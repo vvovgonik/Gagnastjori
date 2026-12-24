@@ -251,8 +251,11 @@ scheitern.
 
 Die Abfrage einer angelegten oder geänderten View bzw. Materialized View
 liest weitere Objekte, die nicht als Feld im Body stehen. Diese Relationen
-ermittelt `Controller::DDL` nach den Statements und vor dem `COMMIT` aus
-`pg_depend` der `_RETURN`-Regel (`Service::DDL::View::view_sources_p`).
+ermittelt `Controller::DDL` direkt nach dem Statement, das die View definiert,
+aus `pg_depend` der `_RETURN`-Regel (`Service::DDL::View::view_sources_p`).
+Eine Materialized View wird dafür immer `WITH NO DATA` angelegt und erst nach
+der Prüfung mit `REFRESH` gefüllt: Ihre Abfrage liefe sonst schon vorher, und
+eine Fehlermeldung könnte Werte zeigen (#21).
 Jede muss sichtbar sein (404) und `data.read` haben (403), sonst wird
 zurückgerollt (#149). Gezählt werden nur direkt gelesene Relationen: Eine
 sichtbare, lesbare View darf der Benutzer weiterverwenden, auch wenn sie

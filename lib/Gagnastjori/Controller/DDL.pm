@@ -213,9 +213,15 @@ sub _build_and_run ($self, $kind, $database, $build, $json, $action, $target) {
         $kind->prepare(\%context, $action, $target, $action eq 'alter' ? $json->{'changes'} : $json);
     }
 
-    # Views whose query the request writes: the relations they read are
-    # checked after the statements, before COMMIT (see _check_view_sources_p)
-    my @views = _defined_views($kind, $self->param('kind'), $action, $target, $json);
+    # Views whose query the request writes, by the index of the statement that
+    # defines them: the relations they read are checked right after it, before
+    # another statement can run the query (see _check_view_sources_p)
+    my @views    = _defined_views($kind, $self->param('kind'), $action, $target, $json);
+    my @defining = $kind->can('defines_view') ? grep { $kind->defines_view($sql[$_]) } 0 .. $#sql : ();
+    return $self->reply->json_error(500, 'View definitions could not be checked', 'detail' => $self->param('kind'))
+        if @views != @defining;
+    my %defined_by;
+    @defined_by{@defining} = @views;
 
     my $started        = steady_time;
     my $in_transaction = $kind->transactional({'action' => $action, 'request' => $json}) && (@sql > 1 || @views);
@@ -239,9 +245,10 @@ sub _build_and_run ($self, $kind, $database, $build, $json, $action, $target) {
             $self->connmgr->read_sql_as_checked($dbh);
             return query_checked_p($database, $sql[$index]);
         });
+        my $view = $defined_by{$index} or next;
+        $chain = $chain->then(sub { $checking = 1; $self->_check_view_sources_p($kind, $database, $view); });
     }
-    $chain = $chain->then(sub { $checking = 1; $self->_check_view_sources_p($kind, $database, \@views); }) if @views;
-    $chain = $chain->then(sub { $checking = 0; query_checked_p($database, 'COMMIT'); })                    if $in_transaction;
+    $chain = $chain->then(sub { $checking = 0; query_checked_p($database, 'COMMIT'); }) if $in_transaction;
 
     # The objects the permission check covered, as the logs name them
     my @named = map { $kind->label($_) } @{_objects($target, $self->param('kind'), $action) // []};
@@ -379,15 +386,11 @@ sub _defined_views ($kind, $name, $action, $target, $json) {
 # bodies are not checked, writing one needs query.run (_check_code). So does
 # calling a function that runs SQL given as text (#5, kind 'code'). Runs
 # inside the transaction, so a rejection rolls the view back.
-sub _check_view_sources_p ($self, $kind, $database, $views) {
-    my $chain = Mojo::Promise->resolve;
-    for my $view (@{$views}) {
-        $chain = $chain->then(sub { $kind->view_sources_p($database, $view); })->then(sub ($sources) {
-            $self->_check_view_source($_) for @{$sources};
-            return;
-        });
-    }
-    return $chain;
+sub _check_view_sources_p ($self, $kind, $database, $view) {
+    return $kind->view_sources_p($database, $view)->then(sub ($sources) {
+        $self->_check_view_source($_) for @{$sources};
+        return;
+    });
 }
 
 # A function that runs SQL given as text could read in an expression (default,

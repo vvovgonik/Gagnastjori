@@ -20,6 +20,10 @@ use Gagnastjori::Service::PgResults qw(query_checked_p);
 # definition drops and recreates it in one transaction, keeping owner,
 # comment, tablespace and indexes (privileges are not kept; dependent views
 # make the DROP fail).
+#
+# A materialized view is always created WITH NO DATA and filled with REFRESH:
+# its query must not run before Controller::DDL has checked what it reads, as
+# an error message can already show values (#21).
 
 my $VIEW = 'Gagnastjori::Service::DDL::View';
 
@@ -80,10 +84,10 @@ sub create ($class, $dbh, $values) {
     if (defined(my $tablespace = check_optional_name('tablespace', $values->{'tablespace'}))) {
         $sql .= ' TABLESPACE ' . $dbh->quote_identifier($tablespace);
     }
-    $sql .= " AS\n$query";
-    $sql .= "\nWITH NO DATA" if defined $values->{'with_data'} && !check_bool('with_data', $values->{'with_data'});
+    my @sql = ("$sql AS\n$query\nWITH NO DATA");
 
-    my @sql = ($sql);
+    # Before the owner changes: the query runs with the rights of the owner
+    push @sql, "REFRESH MATERIALIZED VIEW $view" if !defined $values->{'with_data'} || check_bool('with_data', $values->{'with_data'});
     if (defined(my $owner = check_optional_name('owner', $values->{'owner'}))) {
         push @sql, "ALTER MATERIALIZED VIEW $view OWNER TO " . $dbh->quote_identifier($owner);
     }
@@ -140,6 +144,8 @@ sub alter ($class, $dbh, $target, $changes) {
 # The query is checked like that of a view (Gagnastjori::Service::DDL::View);
 # a new definition recreates the view where it is
 sub defined_views ($class, @args) { return $VIEW->defined_views(@args); }
+
+sub defines_view ($class, $sql) { return $VIEW->defines_view($sql); }
 
 sub view_sources_p ($class, @args) { return $VIEW->view_sources_p(@args); }
 
