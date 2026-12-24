@@ -176,7 +176,7 @@ sub throw_missing ($class, $target) {
     return Gagnastjori::Exception->throw(404, 'Index not found', 'detail' => qq{"$schema"."$name" does not exist});
 }
 
-sub properties_p ($class, $database, $target) {
+sub properties_p ($class, $database, $target, $visible) {
     return query_checked_p($database, $SQL_PROPERTIES, _names($target))->then(sub ($results) {
         my $row = $results->hash // $class->throw_missing($target);
         $row->{$_} = $row->{$_} ? \1 : \0 for qw(is_unique is_primary is_valid is_leftover is_clustered);
@@ -185,7 +185,7 @@ sub properties_p ($class, $database, $target) {
     });
 }
 
-sub options_p ($class, $database, $query = {}) {
+sub options_p ($class, $database, $query, $visible) {
     return query_checked_p($database, $SQL_OPTIONS)->then(sub ($results) {
         return {'methods' => [@METHODS], 'tablespaces' => $results->hash->{'tablespaces'}};
     });

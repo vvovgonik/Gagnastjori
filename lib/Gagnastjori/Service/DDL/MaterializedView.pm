@@ -167,8 +167,8 @@ sub action ($class, $dbh, $action, $target, $options) {
             ($no_data ? ' WITH NO DATA' : ''));
 }
 
-sub properties_p ($class, $database, $target) {
-    return $VIEW->relation_properties_p($database, $target, 'm', $SQL_EXTRA)->then(sub ($properties) {
+sub properties_p ($class, $database, $target, $visible) {
+    return $VIEW->relation_properties_p($database, $target, $visible, 'm', $SQL_EXTRA)->then(sub ($properties) {
         delete @{$properties}{qw(security_barrier security_invoker check_option)};
         $properties->{$_} = $properties->{$_} ? \1 : \0 for qw(populated has_unique_index);
         $properties->{'total_bytes'} += 0;
@@ -176,8 +176,8 @@ sub properties_p ($class, $database, $target) {
     });
 }
 
-sub options_p ($class, $database, $query = {}) {
-    return $VIEW->options_p($database);
+sub options_p ($class, $database, $query, $visible) {
+    return $VIEW->options_p($database, $query, $visible);
 }
 
 1;

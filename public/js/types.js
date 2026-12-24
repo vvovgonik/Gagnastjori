@@ -7,7 +7,7 @@
 // drop (see Service::DDL::Type and Service::DDL::Domain).
 
 import { api } from './api.js';
-import { confirmDropDialog, ddlPath, nodeId, openObjectDialog, roleOptions } from './ddl.js';
+import { confirmDropDialog, ddlPath, nameList, nodeId, openObjectDialog, roleOptions } from './ddl.js';
 import { h } from './dom.js';
 import { t } from './i18n.js';
 import { getTree } from './workspace.js';
@@ -27,7 +27,7 @@ export const TYPE_KIND_LABEL = {
   domain: t('Domain'),
 };
 
-const shortList = (items) => (items ?? []).slice(0, MAX_SHOWN).join(', ') + ((items ?? []).length > MAX_SHOWN ? ' …' : '');
+const shortList = (props, list) => nameList(props[list] ?? [], props.hidden?.[list], MAX_SHOWN);
 
 /** Reload a schema node and open its types or domains folder. */
 async function showTypes(m, schema, kind, name = null) {
@@ -285,8 +285,8 @@ export async function editType({ node, renameOnly = false }) {
         [t('Kind'), TYPE_KIND_LABEL[props.kind] ?? props.kind],
         ...details(props),
         ...(props.extension ? [[t('Extension'), props.extension]] : []),
-        [t('Used by columns'), shortList(props.columns) || '–'],
-        [t('Used by'), shortList(props.dependents) || '–'],
+        [t('Used by columns'), shortList(props, 'columns') || '–'],
+        [t('Used by'), shortList(props, 'dependents') || '–'],
       ];
   openObjectDialog({
     title: renameOnly ?
@@ -489,14 +489,15 @@ export function dropType({ node }) {
     kind: kindOf(m),
     target: targetOf(m),
     message: t('Really delete “{name}”?', { name: `${m.schema}.${m.name}` }),
-    warning: properties(m, { toast: false }).then((props) =>
-      [
-        props.columns.length && `${t('Columns using it (dropped with CASCADE):')} ${shortList(props.columns)}`,
-        props.dependents.length && `${t('Depending on it (dropped with CASCADE):')} ${shortList(props.dependents)}`,
+    warning: properties(m, { toast: false }).then((props) => {
+      const [columns, dependents] = [shortList(props, 'columns'), shortList(props, 'dependents')];
+      return [
+        columns && `${t('Columns using it (dropped with CASCADE):')} ${columns}`,
+        dependents && `${t('Depending on it (dropped with CASCADE):')} ${dependents}`,
       ]
         .filter(Boolean)
-        .join('\n') || null,
-    ),
+        .join('\n') || null;
+    }),
     cascadeLabel: t('Also drop columns and objects using it (CASCADE)'),
     successMessage: t('“{name}” deleted', { name: m.name }),
     onDone: () => showTypes(m, m.schema, m.kind),

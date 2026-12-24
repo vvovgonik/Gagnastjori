@@ -380,7 +380,7 @@ subtest 'constraints' => sub {
         ],
         ['ALTER TABLE "app"."t" ADD CONSTRAINT "ck" CHECK (a > 0) NOT VALID'], 'check NOT VALID, empty comment ignored';
     my $options;
-    $constraint->options_p(undef)->then(sub ($result) {
+    $constraint->options_p(undef, {}, sub ($place) { return 1; })->then(sub ($result) {
         $options = $result;
     })->wait;
     is_deeply $options->{'types'}, [qw(primary_key unique foreign_key check)], 'options: types';

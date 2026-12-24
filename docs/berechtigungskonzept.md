@@ -555,6 +555,12 @@ Benutzers) und niemals Passwörter.
    ebenso geprüft: Zieltabelle eines Fremdschlüssels (sichtbar und
    `data.read`, denn der Schlüssel verrät vorhandene Werte), auch beim
    Kopieren einer Tabelle, und die Funktion eines Triggers (sichtbar).
+   Namen aus dem Katalog in Antworten (Auswahllisten, Abhängigkeiten,
+   Constraint- und Trigger-Definitionen, Monitor) laufen durch dieselbe
+   Sichtbarkeit (`visible_places`, `Service::DDL::Visible`): Unsichtbares wird
+   nicht genannt, in Abhängigkeitslisten aber gezählt, weil `CASCADE` es
+   trotzdem löscht. SQL-Texte von Benutzern (View-Abfragen, Defaults, laufende
+   Abfragen) werden nicht durchsucht.
    Umbenennen/Verschieben prüft auch den neuen Ort. Maintenance über ein Schema läuft nur auf den erlaubten Tabellen,
    eine explizite Liste scheitert an der ersten verbotenen.
 5. **Admin-UI und Audit-Ansicht.**

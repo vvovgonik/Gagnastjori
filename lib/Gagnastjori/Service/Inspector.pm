@@ -266,11 +266,15 @@ my $SQL_CONSTRAINTS = <<~'SQL';
          END AS kind,
          pg_catalog.pg_get_constraintdef(con.oid, true) AS definition,
          CASE WHEN con.contype = 'f' THEN con.confrelid::regclass::text END AS references_table,
+         rn.nspname AS ref_schema,
+         r.relname AS ref_name,
          con.condeferrable AS deferrable,
          con.condeferred AS deferred,
          con.convalidated AS validated,
          pg_catalog.obj_description(con.oid, 'pg_constraint') AS comment
     FROM pg_catalog.pg_constraint con
+    LEFT JOIN pg_catalog.pg_class r ON r.oid = con.confrelid
+    LEFT JOIN pg_catalog.pg_namespace rn ON rn.oid = r.relnamespace
    WHERE con.conrelid = $1
    ORDER BY array_position(ARRAY['p', 'u', 'f', 'c', 'x', 'n', 't'], con.contype::text), con.conname
   SQL
@@ -343,8 +347,16 @@ my $SQL_TRIGGERS = <<~'SQL';
          pg_catalog.pg_get_triggerdef(t.oid, true) AS definition,
          t.tgconstraint <> 0 AS is_constraint,
          t.tgparentid <> 0 AS inherited,
+         fn.nspname AS function_schema,
+         p.proname AS function_name,
+         rn.nspname AS from_schema,
+         r.relname AS from_name,
          pg_catalog.obj_description(t.oid, 'pg_trigger') AS comment
     FROM pg_catalog.pg_trigger t
+    JOIN pg_catalog.pg_proc p ON p.oid = t.tgfoid
+    JOIN pg_catalog.pg_namespace fn ON fn.oid = p.pronamespace
+    LEFT JOIN pg_catalog.pg_class r ON r.oid = t.tgconstrrelid
+    LEFT JOIN pg_catalog.pg_namespace rn ON rn.oid = r.relnamespace
    WHERE t.tgrelid = $1 AND NOT t.tgisinternal
    ORDER BY t.tgname
   SQL

@@ -209,7 +209,7 @@ sub action ($class, $dbh, $action, $target, $options) {
     return ("REASSIGN OWNED BY $quoted TO " . $dbh->quote_identifier(check_name('new_owner', $options->{'new_owner'})));
 }
 
-sub properties_p ($class, $database, $target) {
+sub properties_p ($class, $database, $target, $visible) {
     my $name = check_name('name', $target->{'name'});
     my $properties;
     return query_checked_p($database, $SQL_PROPERTIES, $name)->then(sub ($results) {
@@ -228,6 +228,9 @@ sub properties_p ($class, $database, $target) {
         for my $row (@{$dependencies}) {
             $row->{$_} += 0 for qw(owned privileges);
             $row->{'is_current'} = $row->{'is_current'} ? \1 : \0;
+
+            # Counted, but not named: the objects keep the role from being dropped
+            $row->{'database'} = undef if $row->{'database'} ne q{} && !$visible->({'dbname' => $row->{'database'}});
         }
         $properties->{'dependencies'} = $dependencies;
         return $properties;
@@ -235,7 +238,7 @@ sub properties_p ($class, $database, $target) {
 }
 
 # Choices for the dialogs
-sub options_p ($class, $database, $query = {}) {
+sub options_p ($class, $database, $query, $visible) {
     return query_checked_p($database, q{SELECT pg_catalog.current_setting('server_version_num')::int AS version, current_user AS current})
         ->then(sub ($results) {
         my $row = $results->hash;

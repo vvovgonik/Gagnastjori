@@ -147,7 +147,7 @@ sub drop ($class, $dbh, $target, $options) {
     return ("ALTER TABLE $table DROP COLUMN $column" . ($options->{'cascade'} ? ' CASCADE' : ''));
 }
 
-sub properties_p ($class, $database, $target) {
+sub properties_p ($class, $database, $target, $visible) {
     my @names = map { check_name($_, ref $target eq 'HASH' ? $target->{$_} : undef) } qw(schema table name);
     return query_checked_p($database, $SQL_PROPERTIES, @names)->then(sub ($results) {
         my $row = $results->hash or

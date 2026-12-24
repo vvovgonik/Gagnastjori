@@ -134,7 +134,7 @@ sub properties ($self) {
     my $database = $self->_database or return;
     $self->render_later;
     return $self->_check_related_p($kind, $database, 'properties', \%target)->then(sub {
-        $kind->properties_p($database, \%target);
+        $kind->properties_p($database, \%target, $self->visible_places);
     })->then(sub ($properties) {
         $self->render('json' => $properties);
     })->catch(sub ($err) {
@@ -148,7 +148,7 @@ sub options ($self) {
     return $self->render('json' => {}) if !$kind->can('options_p');
     my $database = $self->_database or return;
     $self->render_later;
-    return $kind->options_p($database, $self->req->query_params->to_hash)->then(sub ($options) {
+    return $kind->options_p($database, $self->req->query_params->to_hash, $self->visible_places)->then(sub ($options) {
         $self->render('json' => $options);
     })->catch(sub ($err) {
         $self->reply->pg_error($err, $database);

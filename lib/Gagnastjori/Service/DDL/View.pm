@@ -12,7 +12,8 @@ use Gagnastjori::Exception;
 use Gagnastjori::Service::DDL::RunsText qw(runs_text_symbols);
 use Gagnastjori::Service::DDL::Util
     qw(check_name check_optional_name check_comment check_bool check_choice check_query qualified literal invalid);
-use Gagnastjori::Service::PgResults qw(query_checked_p);
+use Gagnastjori::Service::DDL::Visible qw(visible_schemas keep_visible dependent_views_p);
+use Gagnastjori::Service::PgResults    qw(query_checked_p);
 
 # Views: CREATE [OR REPLACE] VIEW, ALTER VIEW, DROP VIEW, COMMENT ON VIEW.
 # Target: { "schema": "...", "name": "..." }
@@ -32,17 +33,7 @@ my $SQL_RELATION = <<~'SQL';
    WHERE n.nspname = $1 AND c.relname = $2
   SQL
 
-my $SQL_DETAILS = <<~'SQL';
-  SELECT pg_catalog.pg_get_viewdef($1::oid, true) AS definition,
-         ARRAY(SELECT DISTINCT v.oid::pg_catalog.regclass::text
-                 FROM pg_catalog.pg_depend d
-                 JOIN pg_catalog.pg_rewrite r ON r.oid = d.objid
-                 JOIN pg_catalog.pg_class v ON v.oid = r.ev_class
-                WHERE d.classid = 'pg_catalog.pg_rewrite'::pg_catalog.regclass
-                  AND d.refclassid = 'pg_catalog.pg_class'::pg_catalog.regclass
-                  AND d.refobjid = $1::oid AND v.oid <> $1::oid
-                ORDER BY 1) AS dependent_views
-  SQL
+my $SQL_DEFINITION = 'SELECT pg_catalog.pg_get_viewdef($1::oid, true) AS definition';
 
 # Relations the query of a view or materialized view reads directly (the
 # dependencies of its _RETURN rule on pg_class: tables, views, materialized
@@ -197,13 +188,14 @@ sub view_sources_p ($class, $database, $view) {
     });
 }
 
-sub properties_p ($class, $database, $target) {
-    return $class->relation_properties_p($database, $target, 'v');
+sub properties_p ($class, $database, $target, $visible) {
+    return $class->relation_properties_p($database, $target, $visible, 'v');
 }
 
-sub options_p ($class, $database, $query = {}) {
+sub options_p ($class, $database, $query, $visible) {
     return query_checked_p($database, $SQL_OPTIONS)->then(sub ($results) {
         my $row = $results->hash;
+        $row->{'schemas'} = visible_schemas($row->{'schemas'}, $visible);
         $row->{'server_version_num'} += 0;
         $row->{'check_options'} = [@CHECK_OPTIONS];
         return $row;
@@ -212,7 +204,7 @@ sub options_p ($class, $database, $query = {}) {
 
 # Shared with materialized views: owner, comment, options, definition and
 # the views depending on it; 404 unless the relation has the given kind.
-sub relation_properties_p ($class, $database, $target, $relkind, $extra_sql = undef) {
+sub relation_properties_p ($class, $database, $target, $visible, $relkind, $extra_sql = undef) {
     my ($schema, $name) = _target($target);
     my %properties;
     return query_checked_p($database, $SQL_RELATION, $schema, $name)->then(sub ($results) {
@@ -227,11 +219,12 @@ sub relation_properties_p ($class, $database, $target, $relkind, $extra_sql = un
             'oid'     => $row->{'oid'},
             %{_option_json(parse_options($row->{'reloptions'}))},
         );
-        return query_checked_p($database, $SQL_DETAILS, $row->{'oid'});
+        return query_checked_p($database, $SQL_DEFINITION, $row->{'oid'});
     })->then(sub ($results) {
-        my $row = $results->hash;
-        $properties{'definition'}      = $row->{'definition'} =~ s/;\s*\z//xr;
-        $properties{'dependent_views'} = $row->{'dependent_views'};
+        $properties{'definition'} = $results->hash->{'definition'} =~ s/;\s*\z//xr;
+        return dependent_views_p($database, $properties{'oid'});
+    })->then(sub ($views) {
+        keep_visible(\%properties, 'dependent_views', $views, $visible);
         return $extra_sql ? query_checked_p($database, $extra_sql, delete $properties{'oid'}) : undef;
     })->then(
         sub ($results = undef) {

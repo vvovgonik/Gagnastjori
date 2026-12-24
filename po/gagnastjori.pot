@@ -39,24 +39,24 @@ msgstr ""
 
 #: public/js/admin.js:96 public/js/admin.js:508 public/js/admin.js:715
 #: public/js/ai.js:230 public/js/connections.js:290 public/js/databases.js:160
-#: public/js/ddl.js:364 public/js/functions.js:187 public/js/objects.js:630
-#: public/js/roles.js:174 public/js/rowedit.js:219 public/js/sequences.js:147
+#: public/js/ddl.js:382 public/js/functions.js:187 public/js/objects.js:630
+#: public/js/roles.js:174 public/js/rowedit.js:219 public/js/sequences.js:155
 #: public/js/structure.js:159 public/js/tables.js:311 public/js/triggers.js:139
 #: public/js/types.js:301 public/js/views.js:166
 msgid "Save"
 msgstr ""
 
 #: public/js/admin.js:112 public/js/admin.js:230 public/js/connections.js:273
-#: public/js/ddl.js:342
+#: public/js/ddl.js:360
 msgid "Please check your input."
 msgstr ""
 
 #: public/js/admin.js:125 public/js/admin.js:506 public/js/admin.js:713
 #: public/js/ai-explain.js:66 public/js/ai-fix.js:36
 #: public/js/ai-optimize.js:84 public/js/ai-sql-panel.js:77 public/js/ai.js:64
-#: public/js/ai.js:228 public/js/connections.js:289 public/js/ddl.js:362
-#: public/js/ddl.js:474 public/js/dialog.js:132 public/js/erd.js:1154
-#: public/js/erd.js:1303 public/js/erd.js:1381
+#: public/js/ai.js:228 public/js/connections.js:289 public/js/ddl.js:380
+#: public/js/ddl.js:492 public/js/dialog.js:132 public/js/erd.js:1155
+#: public/js/erd.js:1304 public/js/erd.js:1382
 #: public/js/maintenance-progress.js:111 public/js/monitor.js:352
 msgid "Cancel"
 msgstr ""
@@ -179,7 +179,7 @@ msgid "Really delete user “{name}”? Query history and diagram layouts of the
 msgstr ""
 
 #: public/js/admin.js:282 public/js/admin.js:345 public/js/admin.js:438
-#: public/js/connections.js:126 public/js/ddl.js:476 public/js/rowedit.js:460
+#: public/js/connections.js:126 public/js/ddl.js:494 public/js/rowedit.js:460
 msgid "Delete"
 msgstr ""
 
@@ -208,12 +208,12 @@ msgstr ""
 #: public/js/admin.js:425 public/js/admin.js:652 public/js/connections.js:189
 #: public/js/databases.js:45 public/js/databases.js:107
 #: public/js/functions.js:133 public/js/objects.js:592 public/js/objects.js:616
-#: public/js/roles.js:85 public/js/roles.js:135 public/js/sequences.js:69
-#: public/js/sequences.js:105 public/js/structure.js:67
+#: public/js/roles.js:85 public/js/roles.js:135 public/js/sequences.js:75
+#: public/js/sequences.js:111 public/js/structure.js:67
 #: public/js/structure.js:100 public/js/structure.js:248
 #: public/js/structure.js:297 public/js/structure.js:372
 #: public/js/structure.js:434 public/js/tables.js:95 public/js/tables.js:149
-#: public/js/tables.js:276 public/js/tables.js:403 public/js/triggers.js:50
+#: public/js/tables.js:276 public/js/tables.js:405 public/js/triggers.js:50
 #: public/js/triggers.js:134 public/js/types.js:153 public/js/types.js:187
 #: public/js/types.js:268 public/js/types.js:392 public/js/types.js:436
 #: public/js/views.js:57 public/js/views.js:117
@@ -306,14 +306,14 @@ msgstr ""
 
 #: public/js/admin.js:468 public/js/ai-explain.js:153 public/js/ai-fix.js:177
 #: public/js/ai-sql-panel.js:163 public/js/ai-sql-panel.js:164
-#: public/js/dialog.js:36 public/js/editor.js:665 public/js/erd.js:1186
+#: public/js/dialog.js:36 public/js/editor.js:665 public/js/erd.js:1187
 #: public/js/index-overview.js:143 public/js/maintenance.js:247
 #: public/js/rewrite.js:208 public/js/toast.js:38 public/js/wraparound.js:399
 msgid "Close"
 msgstr ""
 
-#: public/js/admin.js:488 public/js/admin.js:780 public/js/extensions.js:187
-#: public/js/roles.js:297 public/js/structure.js:478 public/js/types.js:97
+#: public/js/admin.js:488 public/js/admin.js:780 public/js/extensions.js:185
+#: public/js/roles.js:301 public/js/structure.js:478 public/js/types.js:97
 #: public/js/types.js:425 public/js/types.js:478
 msgid "Remove"
 msgstr ""
@@ -322,7 +322,7 @@ msgstr ""
 msgid "Members of these groups see the server and connect with the chosen login. In several groups the highest priority wins, on a tie the group with the lower id."
 msgstr ""
 
-#: public/js/admin.js:501 public/js/roles.js:248 public/js/roles.js:265
+#: public/js/admin.js:501 public/js/roles.js:252 public/js/roles.js:269
 msgid "Group"
 msgstr ""
 
@@ -457,8 +457,8 @@ msgstr ""
 
 #: public/js/admin.js:704 public/js/admin.js:747 public/js/extensions.js:105
 #: public/js/extensions.js:159 public/js/functions.js:136
-#: public/js/maintenance-status.js:176 public/js/sequences.js:108
-#: public/js/tables.js:281 public/js/tables.js:402 public/js/types.js:271
+#: public/js/maintenance-status.js:176 public/js/sequences.js:114
+#: public/js/tables.js:281 public/js/tables.js:404 public/js/types.js:271
 #: public/js/views.js:56 public/js/views.js:120
 msgid "Schema"
 msgstr ""
@@ -523,7 +523,7 @@ msgstr ""
 
 #: public/js/ai-explain.js:130 public/js/ai-fix.js:86
 #: public/js/ai-optimize.js:160 public/js/ai-sql-panel.js:308
-#: public/js/erd.js:1150
+#: public/js/erd.js:1151
 msgid "The assistant is thinking …"
 msgstr ""
 
@@ -575,7 +575,7 @@ msgstr ""
 
 #: public/js/ai-fix.js:131 public/js/ai-optimize.js:214
 #: public/js/ai-optimize.js:260 public/js/ai-sql-panel.js:379
-#: public/js/ddl.js:119 public/js/editor.js:391
+#: public/js/ddl.js:137 public/js/editor.js:391
 msgid "Copy"
 msgstr ""
 
@@ -584,11 +584,11 @@ msgstr ""
 msgid "Discard"
 msgstr ""
 
-#: public/js/ai-fix.js:164 public/js/ai-sql-panel.js:413 public/js/ddl.js:124
+#: public/js/ai-fix.js:164 public/js/ai-sql-panel.js:413 public/js/ddl.js:142
 msgid "SQL copied"
 msgstr ""
 
-#: public/js/ai-fix.js:166 public/js/ai-sql-panel.js:415 public/js/ddl.js:126
+#: public/js/ai-fix.js:166 public/js/ai-sql-panel.js:415 public/js/ddl.js:144
 #: public/js/editor.js:379
 msgid "Copying is not allowed by the browser"
 msgstr ""
@@ -782,12 +782,12 @@ msgstr ""
 msgid "Table {name}"
 msgstr ""
 
-#: public/js/ai-sql-panel.js:257 public/js/erd.js:1136 public/js/objects.js:806
+#: public/js/ai-sql-panel.js:257 public/js/erd.js:1137 public/js/objects.js:806
 #: public/js/objects.js:807
 msgid "Schema {name}"
 msgstr ""
 
-#: public/js/ai-sql-panel.js:258 public/js/erd.js:1137
+#: public/js/ai-sql-panel.js:258 public/js/erd.js:1138
 msgid "Whole database"
 msgstr ""
 
@@ -1219,14 +1219,14 @@ msgstr ""
 msgid "(default: {value})"
 msgstr ""
 
-#: public/js/databases.js:46 public/js/objects.js:598 public/js/sequences.js:80
+#: public/js/databases.js:46 public/js/objects.js:598 public/js/sequences.js:86
 #: public/js/tables.js:151 public/js/types.js:140 public/js/views.js:59
 msgid "(current user)"
 msgstr ""
 
 #: public/js/databases.js:46 public/js/databases.js:110
 #: public/js/functions.js:137 public/js/objects.js:595 public/js/objects.js:619
-#: public/js/sequences.js:80 public/js/sequences.js:122 public/js/tables.js:151
+#: public/js/sequences.js:86 public/js/sequences.js:129 public/js/tables.js:151
 #: public/js/tables.js:287 public/js/types.js:140 public/js/types.js:272
 #: public/js/views.js:59 public/js/views.js:126 public/js/wraparound.js:208
 msgid "Owner"
@@ -1281,8 +1281,8 @@ msgstr ""
 #: public/js/databases.js:76 public/js/databases.js:131
 #: public/js/extensions.js:112 public/js/extensions.js:161
 #: public/js/functions.js:162 public/js/objects.js:600 public/js/objects.js:620
-#: public/js/roles.js:90 public/js/roles.js:142 public/js/sequences.js:81
-#: public/js/sequences.js:124 public/js/structure.js:79
+#: public/js/roles.js:90 public/js/roles.js:142 public/js/sequences.js:87
+#: public/js/sequences.js:131 public/js/structure.js:79
 #: public/js/structure.js:112 public/js/structure.js:259
 #: public/js/structure.js:298 public/js/structure.js:387
 #: public/js/structure.js:436 public/js/tables.js:167 public/js/tables.js:288
@@ -1330,7 +1330,7 @@ msgid "Rename database “{name}”"
 msgstr ""
 
 #: public/js/databases.js:160 public/js/functions.js:187
-#: public/js/objects.js:630 public/js/roles.js:174 public/js/sequences.js:147
+#: public/js/objects.js:630 public/js/roles.js:174 public/js/sequences.js:155
 #: public/js/structure.js:159 public/js/tables.js:311 public/js/triggers.js:139
 #: public/js/types.js:301 public/js/types.js:375 public/js/types.js:413
 #: public/js/types.js:466 public/js/views.js:166
@@ -1363,44 +1363,54 @@ msgstr ""
 msgid "Database “{name}” deleted"
 msgstr ""
 
-#: public/js/ddl.js:135 public/js/erd.js:1383
+#: public/js/ddl.js:56
+msgid "{n} object not visible to you"
+msgid_plural "{n} objects not visible to you"
+msgstr[0] ""
+msgstr[1] ""
+
+#: public/js/ddl.js:61
+msgid "Refers to an object that is not visible to you."
+msgstr ""
+
+#: public/js/ddl.js:153 public/js/erd.js:1384
 msgid "Open in query tool"
 msgstr ""
 
-#: public/js/ddl.js:142 public/js/erd.js:177
+#: public/js/ddl.js:160 public/js/erd.js:177
 msgid "SQL"
 msgstr ""
 
-#: public/js/ddl.js:157 public/js/editor.js:588
+#: public/js/ddl.js:175 public/js/editor.js:588
 msgid "Hint: {hint}"
 msgstr ""
 
-#: public/js/ddl.js:330
+#: public/js/ddl.js:348
 msgid "Nothing to change."
 msgstr ""
 
-#: public/js/ddl.js:361 public/js/ddl.js:473 public/js/maintenance.js:164
+#: public/js/ddl.js:379 public/js/ddl.js:491 public/js/maintenance.js:164
 #: public/js/rewrite.js:115
 msgid "Show SQL"
 msgstr ""
 
-#: public/js/ddl.js:364
+#: public/js/ddl.js:382
 msgid "Create"
 msgstr ""
 
-#: public/js/ddl.js:373
+#: public/js/ddl.js:391
 msgid "Done"
 msgstr ""
 
-#: public/js/ddl.js:439
+#: public/js/ddl.js:457
 msgid "Also drop dependent objects (CASCADE)"
 msgstr ""
 
-#: public/js/ddl.js:445
+#: public/js/ddl.js:463
 msgid "Type “{name}” to confirm"
 msgstr ""
 
-#: public/js/ddl.js:484
+#: public/js/ddl.js:502
 msgid "Deleted"
 msgstr ""
 
@@ -1614,7 +1624,7 @@ msgstr ""
 msgid "Error"
 msgstr ""
 
-#: public/js/editor.js:594 public/js/erd.js:1311
+#: public/js/editor.js:594 public/js/erd.js:1312
 msgid "Statement {number}"
 msgstr ""
 
@@ -1702,7 +1712,7 @@ msgstr ""
 msgid "Fit the diagram into the view"
 msgstr ""
 
-#: public/js/erd.js:172 public/js/erd.js:1337 public/js/objects.js:67
+#: public/js/erd.js:172 public/js/erd.js:1338 public/js/objects.js:67
 msgid "Tables"
 msgstr ""
 
@@ -1742,7 +1752,7 @@ msgstr ""
 msgid "No tables."
 msgstr ""
 
-#: public/js/erd.js:199 public/js/erd.js:1184
+#: public/js/erd.js:199 public/js/erd.js:1185
 msgid "Suggested foreign keys"
 msgstr ""
 
@@ -1750,7 +1760,7 @@ msgstr ""
 msgid "Legend"
 msgstr ""
 
-#: public/js/erd.js:359 public/js/erd.js:1044 public/js/erd.js:1134
+#: public/js/erd.js:359 public/js/erd.js:1044 public/js/erd.js:1135
 #: public/js/maintenance-status.js:303 public/js/objects.js:642
 msgid "{n} table"
 msgid_plural "{n} tables"
@@ -1952,230 +1962,230 @@ msgstr[1] ""
 msgid "No link of the diagram is affected."
 msgstr ""
 
-#: public/js/erd.js:1106
+#: public/js/erd.js:1107
 msgid "{n} foreign key of a remaining table references them: without CASCADE the tables cannot be deleted, with CASCADE it is dropped."
 msgid_plural "{n} foreign keys of remaining tables reference them: without CASCADE the tables cannot be deleted, with CASCADE they are dropped."
 msgstr[0] ""
 msgstr[1] ""
 
-#: public/js/erd.js:1111
+#: public/js/erd.js:1112
 msgid "{n} further foreign key of a table outside the diagram (dropped with CASCADE)."
 msgid_plural "{n} further foreign keys of tables outside the diagram (dropped with CASCADE)."
 msgstr[0] ""
 msgstr[1] ""
 
-#: public/js/erd.js:1112
+#: public/js/erd.js:1113
 msgid "Dependent views (dropped with CASCADE): {views}"
 msgstr ""
 
-#: public/js/erd.js:1131
+#: public/js/erd.js:1132
 msgid "{n} selected table"
 msgid_plural "{n} selected tables"
 msgstr[0] ""
 msgstr[1] ""
 
-#: public/js/erd.js:1206
+#: public/js/erd.js:1207
 msgid "Create selected …"
 msgstr ""
 
-#: public/js/erd.js:1228
+#: public/js/erd.js:1229
 msgid "{n} existing row would violate it – created as NOT VALID."
 msgid_plural "{n} existing rows would violate it – created as NOT VALID."
 msgstr[0] ""
 msgstr[1] ""
 
-#: public/js/erd.js:1235
+#: public/js/erd.js:1236
 msgid "Existing rows not checked: {message}"
 msgstr ""
 
-#: public/js/erd.js:1244
+#: public/js/erd.js:1245
 msgid "Rejected: {reason}"
 msgstr ""
 
-#: public/js/erd.js:1251
+#: public/js/erd.js:1252
 msgid "The assistant suggests no foreign keys that pass the checks."
 msgstr ""
 
-#: public/js/erd.js:1253
+#: public/js/erd.js:1254
 msgid "{n} rejected suggestion"
 msgid_plural "{n} rejected suggestions"
 msgstr[0] ""
 msgstr[1] ""
 
-#: public/js/erd.js:1256
+#: public/js/erd.js:1257
 msgid "NOT VALID for all (existing rows are not checked)"
 msgstr ""
 
-#: public/js/erd.js:1258
+#: public/js/erd.js:1259
 msgid "Ask again"
 msgstr ""
 
-#: public/js/erd.js:1293
+#: public/js/erd.js:1294
 msgid "Create {n} foreign key?"
 msgid_plural "Create {n} foreign keys?"
 msgstr[0] ""
 msgstr[1] ""
 
-#: public/js/erd.js:1298
+#: public/js/erd.js:1299
 msgid "The statements run in one transaction: all or none."
 msgstr ""
 
-#: public/js/erd.js:1305
+#: public/js/erd.js:1306
 msgid "Create {n} foreign key"
 msgid_plural "Create {n} foreign keys"
 msgstr[0] ""
 msgstr[1] ""
 
-#: public/js/erd.js:1316
+#: public/js/erd.js:1317
 msgid "{n} foreign key created"
 msgid_plural "{n} foreign keys created"
 msgstr[0] ""
 msgstr[1] ""
 
-#: public/js/erd.js:1338
+#: public/js/erd.js:1339
 msgid "All tables of the diagram"
 msgstr ""
 
-#: public/js/erd.js:1339
+#: public/js/erd.js:1340
 msgid "The selected table"
 msgid_plural "The {n} selected tables"
 msgstr[0] ""
 msgstr[1] ""
 
-#: public/js/erd.js:1341
+#: public/js/erd.js:1342
 msgid "Drop existing tables first (DROP TABLE IF EXISTS … CASCADE)"
 msgstr ""
 
-#: public/js/erd.js:1342 public/js/objects.js:408
+#: public/js/erd.js:1343 public/js/objects.js:408
 msgid "Indexes"
 msgstr ""
 
-#: public/js/erd.js:1343
+#: public/js/erd.js:1344
 msgid "Comments"
 msgstr ""
 
-#: public/js/erd.js:1361
+#: public/js/erd.js:1362
 msgid "The SQL script could not be created"
 msgstr ""
 
-#: public/js/erd.js:1376
+#: public/js/erd.js:1377
 msgid "SQL script"
 msgstr ""
 
-#: public/js/erd.js:1382 public/js/erd.js:1383
+#: public/js/erd.js:1383 public/js/erd.js:1384
 msgid "Download .sql"
 msgstr ""
 
-#: public/js/erd.js:1433
+#: public/js/erd.js:1434
 msgid "Layout could not be saved"
 msgstr ""
 
-#: public/js/erd.js:1522
+#: public/js/erd.js:1523
 msgid "The image is too large"
 msgstr ""
 
-#: public/js/erd.js:1525
+#: public/js/erd.js:1526
 msgid "PNG could not be created"
 msgstr ""
 
-#: public/js/erd.js:1559 public/js/objects.js:354
+#: public/js/erd.js:1560 public/js/objects.js:354
 msgid "Default: {value}"
 msgstr ""
 
-#: public/js/erd.js:1560 public/js/grid.js:298 public/js/objects.js:351
+#: public/js/erd.js:1561 public/js/grid.js:298 public/js/objects.js:351
 #: public/js/structure.js:144 public/js/structure.js:242 public/js/tables.js:57
 msgid "Primary key"
 msgstr ""
 
-#: public/js/erd.js:1561 public/js/structure.js:244
+#: public/js/erd.js:1562 public/js/structure.js:244
 msgid "Foreign key"
 msgstr ""
 
-#: public/js/erd.js:1572
+#: public/js/erd.js:1573
 msgid "the statement was not understood"
 msgstr ""
 
-#: public/js/erd.js:1573
+#: public/js/erd.js:1574
 msgid "not a foreign key"
 msgstr ""
 
-#: public/js/erd.js:1574
+#: public/js/erd.js:1575
 msgid "table {name} not found"
 msgstr ""
 
-#: public/js/erd.js:1575
+#: public/js/erd.js:1576
 msgid "table {name} exists in several schemas"
 msgstr ""
 
-#: public/js/erd.js:1576
+#: public/js/erd.js:1577
 msgid "referenced table {name} not found"
 msgstr ""
 
-#: public/js/erd.js:1577
+#: public/js/erd.js:1578
 msgid "referenced table {name} exists in several schemas"
 msgstr ""
 
-#: public/js/erd.js:1578
+#: public/js/erd.js:1579
 msgid "column {name} not found"
 msgstr ""
 
-#: public/js/erd.js:1579
+#: public/js/erd.js:1580
 msgid "referenced column {name} not found"
 msgstr ""
 
-#: public/js/erd.js:1580
+#: public/js/erd.js:1581
 msgid "different number of columns ({counts})"
 msgstr ""
 
-#: public/js/erd.js:1581
+#: public/js/erd.js:1582
 msgid "{name} has no primary key"
 msgstr ""
 
-#: public/js/erd.js:1582
+#: public/js/erd.js:1583
 msgid "no primary key or UNIQUE constraint on {columns}"
 msgstr ""
 
-#: public/js/erd.js:1583
+#: public/js/erd.js:1584
 msgid "incompatible types ({types})"
 msgstr ""
 
-#: public/js/erd.js:1584
+#: public/js/erd.js:1585
 msgid "the foreign key exists already ({name})"
 msgstr ""
 
-#: public/js/erd.js:1585
+#: public/js/erd.js:1586
 msgid "suggested twice"
 msgstr ""
 
-#: public/js/erd.js:1591
+#: public/js/erd.js:1592
 msgid "Many to many (key of a junction table)"
 msgstr ""
 
-#: public/js/erd.js:1591
+#: public/js/erd.js:1592
 msgid "One to many"
 msgstr ""
 
-#: public/js/erd.js:1591
+#: public/js/erd.js:1592
 msgid "One to one"
 msgstr ""
 
-#: public/js/erd.js:1595
+#: public/js/erd.js:1596
 msgid "Optional (key columns may be NULL)"
 msgstr ""
 
-#: public/js/erd.js:1609
+#: public/js/erd.js:1610
 msgid "1:1 – one to one"
 msgstr ""
 
-#: public/js/erd.js:1610
+#: public/js/erd.js:1611
 msgid "1:n – one to many"
 msgstr ""
 
-#: public/js/erd.js:1611
+#: public/js/erd.js:1612
 msgid "n:m – many to many (over a junction table)"
 msgstr ""
 
-#: public/js/erd.js:1612
+#: public/js/erd.js:1613
 msgid "0..1 – optional (key columns may be NULL)"
 msgstr ""
 
@@ -2264,7 +2274,7 @@ msgid "No update available."
 msgstr ""
 
 #: public/js/extensions.js:165 public/js/functions.js:116
-#: public/js/functions.js:188 public/js/sequences.js:148
+#: public/js/functions.js:188 public/js/sequences.js:156
 #: public/js/triggers.js:140 public/js/types.js:302 public/js/views.js:167
 msgid "“{name}” saved"
 msgstr ""
@@ -2281,12 +2291,12 @@ msgstr ""
 msgid "extension {name}"
 msgstr ""
 
-#: public/js/extensions.js:185 public/js/functions.js:210
-#: public/js/tables.js:369 public/js/types.js:495 public/js/views.js:213
+#: public/js/extensions.js:183 public/js/functions.js:209
+#: public/js/tables.js:371 public/js/types.js:496 public/js/views.js:214
 msgid "Depending on it (dropped with CASCADE):"
 msgstr ""
 
-#: public/js/extensions.js:188
+#: public/js/extensions.js:186
 msgid "Extension “{name}” removed"
 msgstr ""
 
@@ -2656,7 +2666,7 @@ msgstr ""
 msgid "Used by"
 msgstr ""
 
-#: public/js/functions.js:179 public/js/sequences.js:135
+#: public/js/functions.js:179 public/js/sequences.js:143
 #: public/js/triggers.js:114 public/js/types.js:293 public/js/views.js:149
 msgid "Rename “{name}”"
 msgstr ""
@@ -2673,13 +2683,13 @@ msgstr ""
 msgid "Delete procedure"
 msgstr ""
 
-#: public/js/functions.js:206 public/js/sequences.js:209 public/js/types.js:491
+#: public/js/functions.js:206 public/js/sequences.js:217 public/js/types.js:491
 #: public/js/views.js:210
 msgid "Really delete “{name}”?"
 msgstr ""
 
-#: public/js/functions.js:212 public/js/sequences.js:220
-#: public/js/triggers.js:202 public/js/types.js:501 public/js/views.js:214
+#: public/js/functions.js:211 public/js/sequences.js:228
+#: public/js/triggers.js:202 public/js/types.js:502 public/js/views.js:215
 msgid "“{name}” deleted"
 msgstr ""
 
@@ -4260,127 +4270,139 @@ msgid "Role “{name}” saved"
 msgstr ""
 
 #: public/js/roles.js:185
+msgid "Owns {n} object in a database not visible to you."
+msgid_plural "Owns {n} objects in a database not visible to you."
+msgstr[0] ""
+msgstr[1] ""
+
+#: public/js/roles.js:187
 msgid "Owns {n} object in the database “{database}”."
 msgid_plural "Owns {n} objects in the database “{database}”."
 msgstr[0] ""
 msgstr[1] ""
 
-#: public/js/roles.js:186
+#: public/js/roles.js:188
 msgid "Owns {n} shared object (database or tablespace)."
 msgid_plural "Owns {n} shared objects (databases, tablespaces)."
 msgstr[0] ""
 msgstr[1] ""
 
-#: public/js/roles.js:188
+#: public/js/roles.js:190
+msgid "Has {n} privilege in a database not visible to you."
+msgid_plural "Has {n} privileges in a database not visible to you."
+msgstr[0] ""
+msgstr[1] ""
+
+#: public/js/roles.js:192
 msgid "Has {n} privilege in the database “{database}”."
 msgid_plural "Has {n} privileges in the database “{database}”."
 msgstr[0] ""
 msgstr[1] ""
 
-#: public/js/roles.js:189
+#: public/js/roles.js:193
 msgid "Has {n} privilege on shared objects."
 msgid_plural "Has {n} privileges on shared objects."
 msgstr[0] ""
 msgstr[1] ""
 
-#: public/js/roles.js:196
+#: public/js/roles.js:200
 msgid "Without DROP OWNED (or REASSIGN OWNED) the role cannot be dropped."
 msgstr ""
 
-#: public/js/roles.js:197
+#: public/js/roles.js:201
 msgid "DROP OWNED and REASSIGN OWNED only affect the database “{database}”."
 msgstr ""
 
-#: public/js/roles.js:209
+#: public/js/roles.js:213
 msgid "Delete role"
 msgstr ""
 
-#: public/js/roles.js:213
+#: public/js/roles.js:217
 msgid "Really delete role “{name}”?"
 msgstr ""
 
-#: public/js/roles.js:216
+#: public/js/roles.js:220
 msgid "First drop its objects and privileges in “{database}” (DROP OWNED)"
 msgstr ""
 
-#: public/js/roles.js:217
+#: public/js/roles.js:221
 msgid "Role “{name}” deleted"
 msgstr ""
 
-#: public/js/roles.js:239
+#: public/js/roles.js:243
 msgid "With ADMIN OPTION (may grant the membership to others)"
 msgstr ""
 
-#: public/js/roles.js:246
+#: public/js/roles.js:250
 msgid "Add “{name}” to a group"
 msgstr ""
 
-#: public/js/roles.js:251
+#: public/js/roles.js:255
 msgid "Grant"
 msgstr ""
 
-#: public/js/roles.js:252
+#: public/js/roles.js:256
 msgid "“{name}” is now a member of “{group}”"
 msgstr ""
 
-#: public/js/roles.js:263
+#: public/js/roles.js:267
 msgid "Remove “{name}” from a group"
 msgstr ""
 
-#: public/js/roles.js:266
+#: public/js/roles.js:270
 msgid "Only revoke the ADMIN OPTION"
 msgstr ""
 
-#: public/js/roles.js:268
+#: public/js/roles.js:272
 msgid "Revoke"
 msgstr ""
 
-#: public/js/roles.js:269
+#: public/js/roles.js:273
 msgid "Membership of “{name}” in “{group}” revoked"
 msgstr ""
 
-#: public/js/roles.js:278
+#: public/js/roles.js:282
 msgid "Add a member to “{name}”"
 msgstr ""
 
-#: public/js/roles.js:280 public/js/roles.js:296
+#: public/js/roles.js:284 public/js/roles.js:300
 msgid "Member"
 msgstr ""
 
-#: public/js/roles.js:283 public/js/types.js:363 public/js/types.js:397
+#: public/js/roles.js:287 public/js/types.js:363 public/js/types.js:397
 #: public/js/types.js:440
 msgid "Add"
 msgstr ""
 
-#: public/js/roles.js:284
+#: public/js/roles.js:288
 msgid "“{member}” is now a member of “{name}”"
 msgstr ""
 
-#: public/js/roles.js:295
+#: public/js/roles.js:299
 msgid "Remove a member from “{name}”"
 msgstr ""
 
-#: public/js/roles.js:298
+#: public/js/roles.js:302
 msgid "“{member}” is no longer a member of “{name}”"
 msgstr ""
 
-#: public/js/roles.js:307
+#: public/js/roles.js:311
 msgid "Reassign objects of “{name}”"
 msgstr ""
 
-#: public/js/roles.js:311
+#: public/js/roles.js:315
 msgid "New owner"
 msgstr ""
 
-#: public/js/roles.js:315
+#: public/js/roles.js:319
 msgid "Only objects in the database “{database}” and shared objects."
 msgstr ""
 
-#: public/js/roles.js:318
+#: public/js/roles.js:322
 msgid "Reassign"
 msgstr ""
 
-#: public/js/roles.js:319
+#: public/js/roles.js:323
 msgid "Objects of “{name}” now belong to “{owner}”"
 msgstr ""
 
@@ -4490,128 +4512,133 @@ msgstr[1] ""
 msgid "Delete failed: {message}"
 msgstr ""
 
-#: public/js/sequences.js:44
+#: public/js/sequences.js:27
+msgid "(not visible to you)"
+msgstr ""
+
+#: public/js/sequences.js:50
 msgid "Empty: the limit of the data type."
 msgstr ""
 
-#: public/js/sequences.js:46
+#: public/js/sequences.js:52
 msgid "Increment"
 msgstr ""
 
-#: public/js/sequences.js:47
+#: public/js/sequences.js:53
 msgid "Minimum"
 msgstr ""
 
-#: public/js/sequences.js:48
+#: public/js/sequences.js:54
 msgid "Maximum"
 msgstr ""
 
-#: public/js/sequences.js:49
+#: public/js/sequences.js:55
 msgid "Start value"
 msgstr ""
 
-#: public/js/sequences.js:50
+#: public/js/sequences.js:56
 msgid "Cache"
 msgstr ""
 
-#: public/js/sequences.js:50
+#: public/js/sequences.js:56
 msgid "Values handed out in advance per session."
 msgstr ""
 
-#: public/js/sequences.js:51
+#: public/js/sequences.js:57
 msgid "CYCLE (start again after the limit)"
 msgstr ""
 
-#: public/js/sequences.js:65
+#: public/js/sequences.js:71
 msgid "Create sequence in “{schema}”"
 msgstr ""
 
-#: public/js/sequences.js:70 public/js/sequences.js:109
+#: public/js/sequences.js:76 public/js/sequences.js:115
 msgid "Data type"
 msgstr ""
 
-#: public/js/sequences.js:74 public/js/sequences.js:117
+#: public/js/sequences.js:80 public/js/sequences.js:124
+#: public/js/sequences.js:140
 msgid "Owned by column"
 msgstr ""
 
-#: public/js/sequences.js:78
+#: public/js/sequences.js:84
 msgid "Dropping the column (or table) drops the sequence as well."
 msgstr ""
 
-#: public/js/sequences.js:85
+#: public/js/sequences.js:91
 msgid "Sequence “{name}” created"
 msgstr ""
 
-#: public/js/sequences.js:131 public/js/sequences.js:174
+#: public/js/sequences.js:138 public/js/sequences.js:182
 msgid "(not used yet)"
 msgstr ""
 
-#: public/js/sequences.js:131 public/js/sequences.js:174
+#: public/js/sequences.js:138 public/js/sequences.js:182
 msgid "Last value"
 msgstr ""
 
-#: public/js/sequences.js:132
+#: public/js/sequences.js:139
 msgid "Identity column"
 msgstr ""
 
-#: public/js/sequences.js:135
+#: public/js/sequences.js:143
 msgid "Sequence “{name}”"
 msgstr ""
 
-#: public/js/sequences.js:169
+#: public/js/sequences.js:177
 msgid "Set value of “{name}”"
 msgstr ""
 
-#: public/js/sequences.js:176 public/js/types.js:168 public/js/types.js:346
+#: public/js/sequences.js:184 public/js/types.js:168 public/js/types.js:346
 #: public/js/types.js:374 public/js/wraparound.js:259
 msgid "Value"
 msgstr ""
 
-#: public/js/sequences.js:177
+#: public/js/sequences.js:185
 msgid "Value counts as used (next value = value + increment)"
 msgstr ""
 
-#: public/js/sequences.js:180
+#: public/js/sequences.js:188
 msgid "Set value"
 msgstr ""
 
-#: public/js/sequences.js:181
+#: public/js/sequences.js:189
 msgid "Value of “{name}” set"
 msgstr ""
 
-#: public/js/sequences.js:189
+#: public/js/sequences.js:197
 msgid "Restart “{name}”"
 msgstr ""
 
-#: public/js/sequences.js:194
+#: public/js/sequences.js:202
 msgid "Empty: the start value of the sequence."
 msgstr ""
 
-#: public/js/sequences.js:194
+#: public/js/sequences.js:202
 msgid "Restart with"
 msgstr ""
 
-#: public/js/sequences.js:195
+#: public/js/sequences.js:203
 msgid "Restart"
 msgstr ""
 
-#: public/js/sequences.js:196
+#: public/js/sequences.js:204
 msgid "“{name}” restarted"
 msgstr ""
 
-#: public/js/sequences.js:205
+#: public/js/sequences.js:213
 msgid "Delete sequence"
 msgstr ""
 
-#: public/js/sequences.js:212
+#: public/js/sequences.js:220
 msgid "Belongs to the identity column {column}: drop the identity there instead."
 msgstr ""
 
-#: public/js/sequences.js:216
+#: public/js/sequences.js:224
 msgid "Owned by column {column}."
 msgstr ""
 
-#: public/js/sequences.js:219
+#: public/js/sequences.js:227
 msgid "Also drop column defaults using it (CASCADE)"
 msgstr ""
 
@@ -4940,7 +4967,7 @@ msgstr ""
 msgid "UNLOGGED (faster, not crash-safe, not replicated)"
 msgstr ""
 
-#: public/js/tables.js:185 public/js/tables.js:409
+#: public/js/tables.js:185 public/js/tables.js:411
 msgid "Table “{name}” created"
 msgstr ""
 
@@ -5010,79 +5037,79 @@ msgstr ""
 msgid "View {name}"
 msgstr ""
 
-#: public/js/tables.js:335
+#: public/js/tables.js:336
 msgid "Empty table"
 msgstr ""
 
-#: public/js/tables.js:339
+#: public/js/tables.js:340
 msgctxt "verb"
 msgid "Empty"
 msgstr ""
 
-#: public/js/tables.js:341
+#: public/js/tables.js:342
 msgid "Really delete all rows of table “{name}”? This cannot be undone."
 msgstr ""
 
-#: public/js/tables.js:346
+#: public/js/tables.js:348
 msgid "Referenced by {keys}. Without CASCADE the table cannot be emptied; with CASCADE those tables are emptied too."
 msgstr ""
 
-#: public/js/tables.js:351
+#: public/js/tables.js:353
 msgid "Also empty tables referencing it (CASCADE)"
 msgstr ""
 
-#: public/js/tables.js:352
+#: public/js/tables.js:354
 msgid "Restart identity columns and sequences (RESTART IDENTITY)"
 msgstr ""
 
-#: public/js/tables.js:353
+#: public/js/tables.js:355
 msgid "Table “{name}” emptied"
 msgstr ""
 
-#: public/js/tables.js:362
+#: public/js/tables.js:364
 msgid "Delete table"
 msgstr ""
 
-#: public/js/tables.js:366
+#: public/js/tables.js:368
 msgid "Really delete table “{name}” with all its data?"
 msgstr ""
 
-#: public/js/tables.js:370
+#: public/js/tables.js:372
 msgid "Table “{name}” deleted"
 msgstr ""
 
-#: public/js/tables.js:395
+#: public/js/tables.js:397
 msgid "Copy table “{name}”"
 msgstr ""
 
-#: public/js/tables.js:400 public/js/wraparound.js:259
+#: public/js/tables.js:402 public/js/wraparound.js:259
 msgid "Source"
 msgstr ""
 
-#: public/js/tables.js:404
+#: public/js/tables.js:406
 msgid "Copy foreign keys (a reference to the table itself points to the copy)"
 msgstr ""
 
-#: public/js/tables.js:405
+#: public/js/tables.js:407
 msgid "Copy rows"
 msgstr ""
 
-#: public/js/tables.js:408
+#: public/js/tables.js:410
 msgctxt "verb"
 msgid "Copy"
 msgstr ""
 
-#: public/js/tables.js:425
+#: public/js/tables.js:427
 msgid "Really delete?"
 msgstr ""
 
-#: public/js/tables.js:429
+#: public/js/tables.js:431
 msgid "Really delete {n} table with all its data?"
 msgid_plural "Really delete {n} tables with all their data?"
 msgstr[0] ""
 msgstr[1] ""
 
-#: public/js/tables.js:433
+#: public/js/tables.js:435
 msgid "{n} table deleted"
 msgid_plural "{n} tables deleted"
 msgstr[0] ""
@@ -5513,11 +5540,11 @@ msgstr ""
 msgid "Delete type"
 msgstr ""
 
-#: public/js/types.js:494
+#: public/js/types.js:495
 msgid "Columns using it (dropped with CASCADE):"
 msgstr ""
 
-#: public/js/types.js:500
+#: public/js/types.js:501
 msgid "Also drop columns and objects using it (CASCADE)"
 msgstr ""
 

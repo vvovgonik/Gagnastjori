@@ -10,7 +10,8 @@ use Gagnastjori::Exception;
 use Gagnastjori::Service::DDL::Util
     qw(check_name check_optional_name check_comment check_bigint check_bool check_choice qualified literal invalid);
 use Gagnastjori::Service::DDL::View;
-use Gagnastjori::Service::PgResults qw(query_checked_p);
+use Gagnastjori::Service::DDL::Visible qw(visible_schemas);
+use Gagnastjori::Service::PgResults    qw(query_checked_p);
 
 # Sequences: CREATE / ALTER / DROP SEQUENCE, COMMENT ON SEQUENCE and the
 # actions restart (ALTER SEQUENCE ... RESTART) and setval.
@@ -136,29 +137,32 @@ sub action ($class, $dbh, $action, $target, $options) {
         'SELECT pg_catalog.setval(' . $dbh->quote($sequence) . "::pg_catalog.regclass, $value, " . ($is_called ? 'true' : 'false') . ')');
 }
 
-sub properties_p ($class, $database, $target) {
+sub properties_p ($class, $database, $target, $visible) {
     my ($schema, $name) = $VIEW->target($target);
     return query_checked_p($database, $SQL_PROPERTIES, $schema, $name)->then(sub ($results) {
         my $row = $results->hash;
         Gagnastjori::Exception->throw(404, 'Sequence not found', 'detail' => qq{"$schema"."$name" is not a sequence}) if !$row;
         my $dependency = delete $row->{'dependency'} // '';
         my ($table, $column) = (delete $row->{'owned_by_table'}, delete $row->{'owned_by_column'});
-        $row->{'owned_by'} = defined $table     ? {'table' => $table, 'column' => $column} : undef;
-        $row->{'identity'} = $dependency eq 'i' ? \1                                       : \0;
-        $row->{'cycle'}    = $row->{'cycle'}    ? \1                                       : \0;
+        my $hidden = defined $table && !$visible->({'schema' => $schema, 'object' => $table});
+        $row->{'hidden'}   = {'owned_by' => $hidden ? 1 : 0};
+        $row->{'owned_by'} = defined $table && !$hidden ? {'table' => $table, 'column' => $column} : undef;
+        $row->{'identity'} = $dependency eq 'i'         ? \1                                       : \0;
+        $row->{'cycle'}    = $row->{'cycle'}            ? \1                                       : \0;
         return $row;
     });
 }
 
 # Choices of the dialogs; with ?schema=... also the columns of its tables
 # (candidates for OWNED BY)
-sub options_p ($class, $database, $query = {}) {
+sub options_p ($class, $database, $query, $visible) {
     my %options = ('data_types' => [@DATA_TYPES]);
     return query_checked_p($database, $SQL_SCHEMAS)->then(sub ($results) {
-        $options{'schemas'} = $results->hash->{'schemas'};
+        $options{'schemas'} = visible_schemas($results->hash->{'schemas'}, $visible);
         my $schema = check_optional_name('schema', $query->{'schema'}) // return;
         return query_checked_p($database, $SQL_COLUMNS, $schema)->then(sub ($columns) {
-            $options{'columns'} = [map { +{'table' => $_->{'table'}, 'column' => $_->{'column'}} } @{$columns->hashes->to_array}];
+            my @shown = grep { $visible->({'schema' => $schema, 'object' => $_->{'table'}}) } @{$columns->hashes->to_array};
+            $options{'columns'} = [map { +{'table' => $_->{'table'}, 'column' => $_->{'column'}} } @shown];
         });
     })->then(sub { return \%options; });
 }

@@ -320,6 +320,20 @@ sub _setup_permission_helpers ($self) {
         },
     );
 
+    # The same as a function for names from the catalog (lists, dependencies):
+    # {schema}, {schema, object} or {dbname} => whether it is visible. What has
+    # no known place (a part is undef, e.g. a cast) only administrators see.
+    $self->helper(
+        'visible_places' => sub ($c) {
+            my %visible;
+            return sub ($place) {
+                return $c->current_user->{'is_admin'} if grep { !defined } values %{$place};
+                my $key = join "\0", map { ($_, $place->{$_}) } sort keys %{$place};
+                return $visible{$key} //= $c->visible($place) ? 1 : 0;
+            };
+        },
+    );
+
     # Renders 404 for a target the user may not see (it does not exist for
     # the user) and returns false; $target is complete (permission_target)
     $self->helper(
