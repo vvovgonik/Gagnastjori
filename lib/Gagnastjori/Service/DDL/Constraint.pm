@@ -57,7 +57,7 @@ sub label ($class, $target) {
 sub actions ($class) { return ('validate'); }
 
 # The table a new foreign key refers to, unless it is its own
-sub references ($class, $action, $input) {
+sub references ($class, $action, $input, $target) {
     return if $action ne 'create' || ($input->{'type'} // q{}) ne 'foreign_key';
     my %table = ('schema' => $input->{'ref_schema'} // $input->{'schema'}, 'name' => $input->{'ref_table'});
     return if ($table{'schema'} // q{}) eq ($input->{'schema'} // q{}) && ($table{'name'} // q{}) eq ($input->{'table'} // q{});

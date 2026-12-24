@@ -1034,7 +1034,17 @@ msgstr "Deinem Konto fehlt die Berechtigung {permission}. Wende dich an einen Ad
 msgid "With the new name or place, your account would gain the permission {permission} on the object or something in it. Ask an administrator."
 msgstr "Mit dem neuen Namen oder Ort bekäme dein Konto die Berechtigung {permission} für das Objekt oder etwas darin. Wende dich an einen Administrator."
 
-#: public/js/api.js:62
+#: public/js/api.js:36
+msgid "An object that is not visible to you prevents this."
+msgstr "Ein für Sie nicht sichtbares Objekt verhindert das."
+
+#: public/js/api.js:37 public/js/ddl.js:56
+msgid "{n} object not visible to you"
+msgid_plural "{n} objects not visible to you"
+msgstr[0] "{n} für Sie nicht sichtbares Objekt"
+msgstr[1] "{n} für Sie nicht sichtbare Objekte"
+
+#: public/js/api.js:65
 msgid "Server not reachable"
 msgstr "Server nicht erreichbar"
 
@@ -1371,12 +1381,6 @@ msgstr "Andere Verbindungen vorher beenden (WITH FORCE)"
 #: public/js/databases.js:195
 msgid "Database “{name}” deleted"
 msgstr "Datenbank „{name}“ gelöscht"
-
-#: public/js/ddl.js:56
-msgid "{n} object not visible to you"
-msgid_plural "{n} objects not visible to you"
-msgstr[0] "{n} für Sie nicht sichtbares Objekt"
-msgstr[1] "{n} für Sie nicht sichtbare Objekte"
 
 #: public/js/ddl.js:61
 msgid "Refers to an object that is not visible to you."

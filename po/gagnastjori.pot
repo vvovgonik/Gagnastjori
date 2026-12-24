@@ -1029,7 +1029,17 @@ msgstr ""
 msgid "With the new name or place, your account would gain the permission {permission} on the object or something in it. Ask an administrator."
 msgstr ""
 
-#: public/js/api.js:62
+#: public/js/api.js:36
+msgid "An object that is not visible to you prevents this."
+msgstr ""
+
+#: public/js/api.js:37 public/js/ddl.js:56
+msgid "{n} object not visible to you"
+msgid_plural "{n} objects not visible to you"
+msgstr[0] ""
+msgstr[1] ""
+
+#: public/js/api.js:65
 msgid "Server not reachable"
 msgstr ""
 
@@ -1366,12 +1376,6 @@ msgstr ""
 #: public/js/databases.js:195
 msgid "Database “{name}” deleted"
 msgstr ""
-
-#: public/js/ddl.js:56
-msgid "{n} object not visible to you"
-msgid_plural "{n} objects not visible to you"
-msgstr[0] ""
-msgstr[1] ""
 
 #: public/js/ddl.js:61
 msgid "Refers to an object that is not visible to you."

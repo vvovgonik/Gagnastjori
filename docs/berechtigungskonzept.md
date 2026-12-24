@@ -569,7 +569,13 @@ Benutzers) und niemals Passwörter.
    Constraint- und Trigger-Definitionen, Monitor) laufen durch dieselbe
    Sichtbarkeit (`visible_places`, `Service::DDL::Visible`): Unsichtbares wird
    nicht genannt, in Abhängigkeitslisten aber gezählt, weil `CASCADE` es
-   trotzdem löscht. SQL-Texte von Benutzern (View-Abfragen, Defaults, laufende
+   trotzdem löscht. Die Tabelle, der eine Sequenz zugeordnet wird, muss
+   sichtbar sein (#34). Auch Fehlermeldungen von PostgreSQL zu DDL nennen
+   andere Objekte, im `detail` (abhängige Objekte), im `hint` und in der
+   Meldung selbst, in der Sprache des Servers. `Visible::hide_names_p` sucht
+   deshalb nach den Namen aus dem Katalog statt nach dem Wortlaut (#33):
+   Zeilen mit unsichtbaren Namen entfallen und werden gezählt, eine solche
+   Meldung wird ersetzt, auch im Abfrageverlauf. SQL-Texte von Benutzern (View-Abfragen, Defaults, laufende
    Abfragen) werden nicht durchsucht.
    Umbenennen/Verschieben prüft auch den neuen Ort. Maintenance über ein Schema läuft nur auf den erlaubten Tabellen,
    eine explizite Liste scheitert an der ersten verbotenen.

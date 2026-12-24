@@ -10,7 +10,8 @@ use Exporter qw(import);
 
 use Gagnastjori::Service::PgResults qw(query_checked_p);
 
-our @EXPORT_OK = qw(visible_schemas visible_rows keep_visible is_hidden hide_definition dependents_p dependent_views_p);
+our @EXPORT_OK =
+    qw(visible_schemas visible_rows keep_visible is_hidden hide_definition dependents_p dependent_views_p hide_names_p hide_message);
 
 # Names from the catalog in the answers of the DDL dialogs and the object
 # tree, limited to what the user may see (#8).
@@ -77,6 +78,47 @@ my $SQL_DEPENDENTS = <<~'SQL';
    ORDER BY 1
   SQL
 
+# Objects and schemas whose name occurs in the text $1, with the place that
+# decides (as for the dependents)
+my $SQL_NAMED = <<~'SQL';
+  SELECT DISTINCT o.dbname, o.schema, o.object, o.name
+    FROM (
+      SELECT datname AS dbname, NULL::name AS schema, NULL::name AS object, datname AS name FROM pg_catalog.pg_database
+      UNION ALL
+      SELECT NULL, nspname, NULL, nspname FROM pg_catalog.pg_namespace
+      UNION ALL
+      SELECT NULL, n.nspname, i.object, i.name
+        FROM (
+          SELECT c.relnamespace AS namespace, COALESCE(t.relname, c.relname) AS object, c.relname AS name
+            FROM pg_catalog.pg_class c
+            LEFT JOIN pg_catalog.pg_index ix ON ix.indexrelid = c.oid
+            LEFT JOIN pg_catalog.pg_class t ON t.oid = ix.indrelid
+          UNION ALL
+          SELECT t.typnamespace, t.typname, t.typname FROM pg_catalog.pg_type t
+           WHERE NOT EXISTS (SELECT FROM pg_catalog.pg_type element WHERE element.typarray = t.oid)
+          UNION ALL
+          SELECT t.typnamespace, t.typname, con.conname
+            FROM pg_catalog.pg_constraint con
+            JOIN pg_catalog.pg_type t ON t.oid = con.contypid
+          UNION ALL
+          SELECT c.relnamespace, c.relname, st.stxname
+            FROM pg_catalog.pg_statistic_ext st
+            JOIN pg_catalog.pg_class c ON c.oid = st.stxrelid
+          UNION ALL
+          SELECT pronamespace, proname, proname FROM pg_catalog.pg_proc
+          UNION ALL
+          SELECT oprnamespace, oprname, oprname FROM pg_catalog.pg_operator
+          UNION ALL
+          SELECT opcnamespace, opcname, opcname FROM pg_catalog.pg_opclass
+          UNION ALL
+          SELECT opfnamespace, opfname, opfname FROM pg_catalog.pg_opfamily
+        ) i
+        JOIN pg_catalog.pg_namespace n ON n.oid = i.namespace
+    ) o
+   WHERE o.schema IS DISTINCT FROM 'information_schema' AND o.schema IS DISTINCT FROM 'pg_catalog'
+     AND (pg_catalog.strpos($1, o.name::text) > 0 OR pg_catalog.strpos($1, pg_catalog.replace(o.name::text, '"', '""')) > 0)
+  SQL
+
 sub visible_schemas ($names, $visible) {
     return [grep { $visible->({'schema' => $_}) } @{$names}];
 }
@@ -122,6 +164,67 @@ sub dependent_views_p ($database, $oid) {
     return query_checked_p($database, $SQL_DEPENDENT_VIEWS, $oid)->then(sub ($results) {
         return $results->hashes->to_array;
     });
+}
+
+# Promise; removes what names a hidden object from the message fields of a
+# PostgreSQL error ({error, detail, hint}, #33). The texts come in the server's
+# language, so the names are looked for, not the wording. A detail has a line
+# per object: those lines are counted in "hidden", the message is replaced.
+# $sql: the statements of the request; a bare name used there is no news.
+sub hide_names_p ($database, $info, $sql, $visible) {
+    my $text = join "\n", grep { defined } @{$info}{qw(error detail hint)};
+    return query_checked_p($database, $SQL_NAMED, $text)->then(sub ($results) {
+        my @hidden = grep { !$visible->(_place_of($_)) } @{$results->hashes->to_array};
+        my $names  = sub ($part) {
+            return scalar grep { _is_named($part, $_, $sql) } @hidden;
+        };
+        if (defined $info->{'detail'}) {
+            my @lines = split m/\n/x, $info->{'detail'};
+            my @kept  = grep { !$names->($_) } @lines;
+            $info->{'hidden'}{'detail'} = @lines - @kept if @kept < @lines;
+            $info->{'detail'} = @kept ? join("\n", @kept) : undef;
+        }
+        $info->{'hint'} = undef if defined $info->{'hint'} && $names->($info->{'hint'});
+        hide_message($info) if $names->($info->{'error'});
+        return $info;
+    });
+}
+
+sub hide_message ($info) {
+    $info->{'hidden'}{'error'} = 1;
+    $info->{'error'} = 'An object that is not visible to you prevents this';
+    return;
+}
+
+sub _place_of ($row) {
+    return {'dbname' => $row->{'dbname'}} if defined $row->{'dbname'};
+    return {'schema' => $row->{'schema'}, defined $row->{'object'} ? ('object' => $row->{'object'}) : ()};
+}
+
+# Whether the line names the object. Behind another qualifier (schema or
+# table) it is something else, without one it may be what $sql names.
+sub _is_named ($line, $row, $sql) {
+    for my $part (grep { length } split m/\n/x, $row->{'name'}) {
+        my $quoted  = $part =~ s/"/""/grx;
+        my $pattern = join q{|}, map { _whole_word($_) } $part, $quoted;
+        while ($line =~ m/$pattern/gx) {
+            my $before = substr $line, 0, $-[0];
+            my ($qualifier) = $before =~ m/("(?:[^"]|"")+"|[\w\$]+)[.]"?\z/x;
+            if (defined $qualifier) {
+                $qualifier = $qualifier =~ s/\A"|"\z//grx =~ s/""/"/grx;
+                return 1 if defined $row->{'object'} && $qualifier eq $row->{'schema'};
+            } else {
+                return 1 if !defined $row->{'object'} || $sql !~ m/$pattern/x;
+            }
+        }
+    }
+    return 0;
+}
+
+sub _whole_word ($name) {
+    my $start = $name =~ m/\A[\w\$]/x ? '(?<![\w$])' : q{};
+    my $end   = $name =~ m/[\w\$]\z/x ? '(?![\w$])'  : q{};
+    return $start . quotemeta($name) . $end;
 }
 
 1;

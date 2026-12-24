@@ -10,7 +10,7 @@
 
 import { authHeaders, handleUnauthorized } from './auth.js';
 import { showError } from './toast.js';
-import { t } from './i18n.js';
+import { t, tn } from './i18n.js';
 
 export class ApiError extends Error {
   constructor(status, body) {
@@ -32,6 +32,9 @@ export class ApiError extends Error {
       this.message = t('Permission denied');
       this.detail = t('With the new name or place, your account would gain the permission {permission} on the object or something in it. Ask an administrator.', { permission: body.gained_permission });
     }
+    const { error, detail } = body?.hidden ?? {}; // names of objects left out of a PostgreSQL message
+    if (error) this.message = t('An object that is not visible to you prevents this.');
+    if (detail) this.detail = [this.detail, tn('{n} object not visible to you', '{n} objects not visible to you', detail)].filter(Boolean).join('\n');
   }
 }
 
