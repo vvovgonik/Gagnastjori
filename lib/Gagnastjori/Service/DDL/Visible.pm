@@ -169,15 +169,20 @@ sub dependent_views_p ($database, $oid) {
 # Promise; removes what names a hidden object from the message fields of a
 # PostgreSQL error ({error, detail, hint}, #33). The texts come in the server's
 # language, so the names are looked for, not the wording. A detail has a line
-# per object: those lines are counted in "hidden", the message is replaced.
-# $sql: the statements of the request; a bare name used there is no news.
-sub hide_names_p ($database, $info, $sql, $visible) {
+# per object: those lines are counted in "hidden". If the message itself names
+# one, a general one replaces the whole text (the detail can tell its values).
+# $known: text of the request, statements and values; what it names is no news.
+sub hide_names_p ($database, $info, $known, $visible) {
     my $text = join "\n", grep { defined } @{$info}{qw(error detail hint)};
     return query_checked_p($database, $SQL_NAMED, $text)->then(sub ($results) {
         my @hidden = grep { !$visible->(_place_of($_)) } @{$results->hashes->to_array};
         my $names  = sub ($part) {
-            return scalar grep { _is_named($part, $_, $sql) } @hidden;
+            return scalar grep { _is_named($part, $_, $known) } @hidden;
         };
+        if ($names->($info->{'error'})) {
+            hide_message($info);
+            return $info;
+        }
         if (defined $info->{'detail'}) {
             my @lines = split m/\n/x, $info->{'detail'};
             my @kept  = grep { !$names->($_) } @lines;
@@ -185,12 +190,12 @@ sub hide_names_p ($database, $info, $sql, $visible) {
             $info->{'detail'} = @kept ? join("\n", @kept) : undef;
         }
         $info->{'hint'} = undef if defined $info->{'hint'} && $names->($info->{'hint'});
-        hide_message($info) if $names->($info->{'error'});
         return $info;
     });
 }
 
 sub hide_message ($info) {
+    delete @{$info}{qw(detail hint)};
     $info->{'hidden'}{'error'} = 1;
     $info->{'error'} = 'An object that is not visible to you prevents this';
     return;
@@ -202,19 +207,21 @@ sub _place_of ($row) {
 }
 
 # Whether the line names the object. Behind another qualifier (schema or
-# table) it is something else, without one it may be what $sql names.
-sub _is_named ($line, $row, $sql) {
+# table) it is something else. What $known has the same way does not count.
+sub _is_named ($line, $row, $known) {
     for my $part (grep { length } split m/\n/x, $row->{'name'}) {
         my $quoted  = $part =~ s/"/""/grx;
         my $pattern = join q{|}, map { _whole_word($_) } $part, $quoted;
         while ($line =~ m/$pattern/gx) {
-            my $before = substr $line, 0, $-[0];
-            my ($qualifier) = $before =~ m/("(?:[^"]|"")+"|[\w\$]+)[.]"?\z/x;
+            my ($start, $end) = ($-[0], $+[0]);
+            my ($qualifier) = substr($line, 0, $start) =~ m/("(?:[^"]|"")+"|[\w\$]+)[.]"?\z/x;
             if (defined $qualifier) {
+                $start     = rindex $line, $qualifier, $start - length($qualifier) - 1;
                 $qualifier = $qualifier =~ s/\A"|"\z//grx =~ s/""/"/grx;
-                return 1 if defined $row->{'object'} && $qualifier eq $row->{'schema'};
-            } else {
-                return 1 if !defined $row->{'object'} || $sql !~ m/$pattern/x;
+                next     if !defined $row->{'object'} || $qualifier ne $row->{'schema'};
+                return 1 if index($known, substr $line, $start, $end - $start) < 0;
+            } elsif ($known !~ m/$pattern/x) {
+                return 1;
             }
         }
     }

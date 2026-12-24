@@ -12,11 +12,9 @@ use Mojo::Util   qw(steady_time);
 use Scalar::Util qw(blessed);
 
 use Gagnastjori::Exception;
-use Gagnastjori::Plugin::Errors;
 use Gagnastjori::Service::DDL           qw(ddl_kind);
 use Gagnastjori::Service::DDL::RunsText qw(called_functions_p called_runs_text_p);
 use Gagnastjori::Service::DDL::Util     qw(calls_in_expressions);
-use Gagnastjori::Service::DDL::Visible  qw(hide_message hide_names_p);
 use Gagnastjori::Service::PgResults     qw(query_checked_p);
 
 # Create, change and drop database objects (see Gagnastjori::Service::DDL).
@@ -277,37 +275,15 @@ sub _build_and_run ($self, $kind, $database, $build, $json, $action, $target) {
         }
         $self->render('json' => {'sql' => \@shown, 'executed' => \1, 'duration_ms' => $duration_ms});
     })->catch(sub ($err) {
-        my $info        = Gagnastjori::Plugin::Errors::pg_error_info($err, $database); # before ROLLBACK resets it
         my $duration_ms = _ms($started);
-        $info->{$_} = $redact->($info->{$_}) for grep { defined $info->{$_} } qw(error detail hint);
-        $info->{'statement'} = $current + 1 if @sql > 1 && !$checking;
-        my $done = $in_transaction ? $database->query_p('ROLLBACK')->catch(sub { }) : Mojo::Promise->resolve;
-        my $own  = blessed $err && $err->isa('Gagnastjori::Exception');
-        $done->then(sub { return $own ? undef : $self->_hide_names_p($database, $info, join "\n", @sql); })->then(sub {
+        $self->visible_error_p($err, $database, 'known' => \@sql, 'rollback' => $in_transaction)->then(sub ($info) {
+            $info->{$_} = $redact->($info->{$_}) for grep { defined $info->{$_} } qw(error detail hint);
+            $info->{'statement'} = $current + 1 if @sql > 1 && !$checking;
             $self->_remember($database, \@shown, $duration_ms, $info->{'error'});
             my $status = delete $info->{'status'};
             my $error  = delete $info->{'error'};
             $self->reply->json_error($status, $error, %{$info}, 'sql' => \@shown);
         });
-    });
-}
-
-# Messages of PostgreSQL name other objects, e.g. those that prevent a DROP:
-# none the user may not see (#33). Without a SQLSTATE the text is not about
-# objects (connection lost). If the names cannot be checked, none is shown.
-sub _hide_names_p ($self, $database, $info, $sql) {
-    my %server = ('dbname' => undef, 'schema' => undef, 'object' => undef, 'kind' => undef);
-    return Mojo::Promise->resolve(undef)
-        if !defined $info->{'sqlstate'} || $self->permitted('tree.browse', \%server, 'throughout' => 1);
-
-    # Routes of the server work in the maintenance database
-    my $places  = $self->visible_places;
-    my $dbname  = $database->dbh->{'pg_db'};
-    my $visible = sub ($place) { return $places->({'dbname' => $dbname, %{$place}}); };
-    return hide_names_p($database, $info, $sql, $visible)->catch(sub ($err) {
-        $self->app->log->warn("Could not check the names in a DDL error: $err");
-        delete @{$info}{qw(detail hint)};
-        hide_message($info);
     });
 }
 

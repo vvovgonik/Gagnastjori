@@ -96,7 +96,7 @@ $app->servers->assign($server, $group, $app->server_credentials->default_of($ser
 $app->groups->add_member($group, $app->users->add('carol', $app->passwords->hash('carol-password-123')));
 $app->users->add('anna', $app->passwords->hash('anna-password-123'), 'is_admin' => 1);
 my %database = ('server_id' => $server, 'dbname' => $testdb);
-$app->groups->set_rule($group, $_,            'allow', {'server_id' => $server}) for qw(tree.browse monitor.view role.manage ddl.alter);
+$app->groups->set_rule($group, $_,            'allow', {'server_id' => $server}) for qw(tree.browse monitor.view monitor.cancel monitor.terminate role.manage ddl.alter);
 $app->groups->set_rule($group, 'tree.browse', 'deny',  {'server_id' => $server, 'dbname' => $hiddendb});
 $app->groups->set_rule($group, 'tree.browse', 'deny',  {%database, 'schema' => 'hr'});
 $app->groups->set_rule($group, 'tree.browse', 'deny',  {%database, 'schema' => 'sales', 'object' => 'secret_*'});
@@ -281,6 +281,18 @@ subtest 'monitor' => sub {
     ok !$pids{$holder{$hiddendb}->pid}, 'none of the hidden database';
     %pids = map { $_->{'pid'} => 1 } @{json_of($anna, "$base/wraparound")->{'transactions'}};
     ok $pids{$holder{$hiddendb}->pid}, 'all for an administrator';
+
+    # What the monitor does not list cannot be signalled either (#10)
+    my $signal = sub ($client, $dbname, $terminate) {
+        my %csrf = ('X-CSRF-Token' => json_of($client, '/api/me')->{'csrf_token'});
+        return $client->post_ok("$base/pids/" . $holder{$dbname}->pid . '/cancel' => \%csrf => 'json' => {'terminate' => $terminate});
+    };
+    for my $terminate (\0, \1) {
+        $signal->($carol, $hiddendb, $terminate)->status_is(404)->json_is('/error' => 'Backend not found');
+    }
+    is $holder{$hiddendb}->query('SELECT 1')->array->[0], 1, 'the hidden backend was not terminated';
+    $signal->($carol, $testdb,   \0)->status_is(200, 'visible database');
+    $signal->($anna,  $hiddendb, \0)->status_is(200, 'administrator');
     $_->query('ROLLBACK') for values %holder;
 
     # A slow VACUUM of a visible and of a hidden table

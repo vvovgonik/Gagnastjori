@@ -11,7 +11,6 @@ use Mojo::Promise;
 use Mojo::Util qw(encode steady_time);
 
 use Gagnastjori::Exception;
-use Gagnastjori::Plugin::Errors;
 use Gagnastjori::Service::Maintenance  qw(maintenance_options maintenance_sql reindex_sql rewrite_sql @COMMANDS);
 use Gagnastjori::Service::Notices      qw(collect_notices);
 use Gagnastjori::Service::VacuumStatus qw(table_status parse_reloptions @SETTINGS);
@@ -293,15 +292,17 @@ sub _execute_p ($self, $database, $sql, $run_id, $answer, $after = undef) {
             );
         });
     })->catch(sub ($err) {
-        my $info = Gagnastjori::Plugin::Errors::pg_error_info($err, $database);
         $stop->();
-        $self->_remember($sql, _ms($started), $info->{'error'});
-        my $status = delete $info->{'status'};
-        my $error  = delete $info->{'error'};
-        return $self->reply->json_error(
-            $status, $error, %{$info}, 'sql' => [$sql], 'notices' => \@notices,
-            'notices_collected' => $collected,
-        );
+        my $duration_ms = _ms($started);
+        return $self->visible_error_p($err, $database, 'known' => [$sql])->then(sub ($info) {
+            $self->_remember($sql, $duration_ms, $info->{'error'});
+            my $status = delete $info->{'status'};
+            my $error  = delete $info->{'error'};
+            return $self->reply->json_error(
+                $status, $error, %{$info}, 'sql' => [$sql], 'notices' => \@notices,
+                'notices_collected' => $collected,
+            );
+        });
     })->finally(sub {
         $self->connmgr->unregister_run($self->session_id, $run_id) if defined $run_id;
     });
