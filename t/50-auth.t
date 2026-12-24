@@ -144,6 +144,72 @@ subtest 'deleted user loses access' => sub {
     $test3->get_ok('/api/me')->status_is(401);
 };
 
+# Another client with the cookies of $client, as if they had been copied
+sub copy_of ($client) {
+    my $copy = Test::Mojo->new($client->app);
+    $copy->ua->cookie_jar->add(@{$client->ua->cookie_jar->all});
+    return $copy;
+}
+
+# The cookie alone does not make a session: it must not have been ended (#7)
+subtest 'a copied cookie is worthless after logout' => sub {
+    my $client = Test::Mojo->new($app);
+    login_ok($client, 'bob', 'bob-password-123')->status_is(200);
+    my $token = $client->tx->res->json('/csrf_token');
+    my $copy  = copy_of($client);
+    $copy->get_ok('/api/me')->status_is(200, 'valid before');
+    my $late  = copy_of($client);
+    my $other = Test::Mojo->new($app);
+    login_ok($other, 'bob', 'bob-password-123')->status_is(200);
+
+    $client->post_ok('/api/logout' => {'X-CSRF-Token' => $token})->status_is(204);
+    @logouts = ();
+    $late->get_ok('/')->status_is(200);    # renews the cookie, not the session
+    $late->get_ok('/api/me')->status_is(401, 'copy ended')->json_is('/error' => 'Authentication required');
+    is scalar @logouts, 1, 'connections of the ended session released';
+    $copy->post_ok('/api/test/protected' => {'X-CSRF-Token' => $token})->status_is(401, 'also with the CSRF token');
+    $other->get_ok('/api/me')->status_is(200, 'other session of the user goes on');
+};
+
+subtest 'sessions end with the password and when disabled' => sub {
+    my $id     = $app->users->add('gina', $app->passwords->hash('gina-password-12'));
+    my $client = Test::Mojo->new($app);
+    login_ok($client, 'gina', 'gina-password-12')->status_is(200);
+    $app->users->set_password_hash($id, $app->passwords->hash('gina-password-12'));
+    $client->get_ok('/api/me')->status_is(200, 'new hash of the same password (login)');
+    $app->users->change_password($id, $app->passwords->hash('gina-password-34'));
+    $client->get_ok('/api/me')->status_is(401, 'password changed');
+
+    login_ok($client, 'gina', 'gina-password-34')->status_is(200);
+    $app->users->set_disabled($id, 1);
+    $app->users->set_disabled($id, 0);
+    $client->get_ok('/api/me')->status_is(401, 'stays ended when enabled again');
+    login_ok($client, 'gina', 'gina-password-34')->status_is(200);
+    $app->users->set_disabled($id, 0);
+    $client->get_ok('/api/me')->status_is(200, 'enabling an enabled user changes nothing');
+};
+
+subtest 'list of sessions' => sub {
+    my $sessions = $app->login_sessions;
+    my $user     = $app->users->find($bob);
+    my ($now, $max) = (time, $sessions->expiration);
+    is $max, 8 * 3600, 'configured session_expiration';
+    ok $sessions->start('s1', $user, $now), 'started';
+    ok $sessions->is_open('s1', $bob, $now), 'open';
+    ok !$sessions->is_open('s1', $alice, $now), 'not for another user';
+    ok !$sessions->is_open('s2', $bob,   $now), 'unknown';
+    ok !$sessions->is_open(undef, $bob, $now),  'without id';
+    ok $sessions->is_open('s1', $bob, $now + $max - 60),     'used again';
+    ok $sessions->is_open('s1', $bob, $now + 2 * $max - 90), 'as long as it is used';
+    ok !$sessions->is_open('s1', $bob, $now + 4 * $max),     'expired';
+
+    $sessions->start('s3', $user, $now + 4 * $max);
+    is $app->sqlite->db->query(q{SELECT count(*) FROM login_sessions WHERE session_id = 's1'})->array->[0], 0, 'expired ones removed';
+    $app->sqlite->db->delete('login_sessions', {'session_id' => 's3'});
+    ok !$sessions->start('s4', {%{$user}, 'password_hash' => 'old'}, $now), 'password changed during the login';
+    ok !$sessions->is_open('s4', $bob, $now), 'not started';
+};
+
 subtest 'brute-force throttling' => sub {
     $app->login_failures->clear;
     my $test4 = Test::Mojo->new($app);
@@ -181,6 +247,13 @@ subtest 'throttle per client address, shared and bounded' => sub {
     login_ok($worker_b, 'erin', "wrong-$_")->status_is(401) for 4 .. 5;
     login_ok($worker_b, 'erin', 'erin-password-12')->status_is(429, 'failures of both workers count');
     login_ok($worker_a, 'erin', 'erin-password-12')->status_is(429, 'in both');
+
+    # Sessions too: one process ends what the other started
+    $worker_a->app->login_failures->clear;
+    login_ok($worker_a, 'erin', 'erin-password-12')->status_is(200);
+    my $erin = $worker_a->tx->res->json('/id');
+    $worker_b->app->users->change_password($erin, $worker_b->app->passwords->hash('erin-password-34'));
+    $worker_a->get_ok('/api/me')->status_is(401, 'session ended by another process');
 };
 
 subtest 'X-Forwarded-For without proxy support is logged' => sub {

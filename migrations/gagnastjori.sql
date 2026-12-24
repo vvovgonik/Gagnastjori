@@ -473,3 +473,20 @@ CREATE INDEX login_failures_at_idx      ON login_failures (at);
 
 -- 11 down
 DROP TABLE IF EXISTS login_failures;
+
+-- 12 up
+-- Login sessions, shared by all worker processes and the command line. A
+-- session cookie is only valid with its row: logout, a new password and
+-- disabling the user delete it. created_at, seen_at: seconds since the epoch.
+CREATE TABLE login_sessions (
+  session_id TEXT    PRIMARY KEY,
+  user_id    INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  created_at INTEGER NOT NULL,
+  seen_at    INTEGER NOT NULL
+);
+
+CREATE INDEX login_sessions_user_idx ON login_sessions (user_id);
+CREATE INDEX login_sessions_seen_idx ON login_sessions (seen_at);
+
+-- 12 down
+DROP TABLE IF EXISTS login_sessions;

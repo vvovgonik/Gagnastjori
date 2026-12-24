@@ -19,11 +19,11 @@ subtest 'database file is created with migrations and restrictive permissions' =
     ok -e $file, 'file created';
     is sprintf('%04o', (stat $file)[2] & oct 777),          '0600', 'file mode 0600';
     is sprintf('%04o', (stat $file->dirname)[2] & oct 777), '0700', 'directory mode 0700';
-    is $test->app->sqlite->migrations->name('gagnastjori')->active, 11, 'migrated to the latest version';
+    is $test->app->sqlite->migrations->name('gagnastjori')->active, 12, 'migrated to the latest version';
     my @tables = map { s/\A"main"\."(.+)"\z/$1/rx } @{$test->app->sqlite->db->tables};
     is_deeply [sort grep { !m/^sqlite_/x } @tables],
         [
-        qw(ai_settings audit_log erd_layouts groups login_failures mojo_migrations permissions query_history server_access server_credentials servers user_groups users),
+        qw(ai_settings audit_log erd_layouts groups login_failures login_sessions mojo_migrations permissions query_history server_access server_credentials servers user_groups users),
         ],
         'tables';
 

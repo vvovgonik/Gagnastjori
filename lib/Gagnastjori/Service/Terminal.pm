@@ -29,6 +29,12 @@ has 'history_dir';             # absolute; psql history per app user, none if un
 has 'psqlrc';                  # absolute path of a psqlrc for every terminal, none if unset
 has 'lang'             => 'C.UTF-8';
 has 'application_name' => 'Gagnastjori psql';
+
+# Whether a login session goes on: ($session_id, $user_id) → bool
+has 'session_open' => sub {
+    return sub ($session_id, $user_id) { return 1; };
+};
+
 has 'search_path'      => sub { [File::Spec->path]; };
 
 my %SANDBOXES = map { $_ => 1 } qw(none bwrap);
@@ -257,6 +263,14 @@ sub sweep ($self, $now = steady_time) {
     return scalar @idle;
 }
 
+# End terminals whose login session was ended by another process (command
+# line, other worker); in this one, close_session and close_user do it at once.
+sub sweep_sessions ($self) {
+    my @ended = grep { !$self->session_open->($_->session_id, $_->user_id) } values %{$self->{'terminals'} // {}};
+    $_->stop('logout') for @ended;
+    return scalar @ended;
+}
+
 sub count ($self) { return scalar keys %{$self->{'terminals'} // {}}; }
 
 # Passfile (0600 in the private temporary directory, removed with it when
@@ -308,11 +322,12 @@ sub _pgpass_quote ($value) {
 sub _start_sweeper ($self) {
     return if $self->{'sweeper'};
     weaken(my $weak = $self);
-    my $interval = $self->idle_timeout < 60 ? 1 : 30;
+    my $interval = $self->idle_timeout < 60 ? 1 : 10;
     $self->{'sweeper'} = Mojo::IOLoop->recurring(
         $interval => sub ($loop) {
             return unless $weak;
             $weak->sweep;
+            $weak->sweep_sessions;
             $loop->remove(delete $weak->{'sweeper'}) unless %{$weak->{'terminals'} // {}};
             return;
         },

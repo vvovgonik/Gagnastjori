@@ -18,6 +18,7 @@ use Gagnastjori::Model::AuditLog;
 use Gagnastjori::Model::ErdLayouts;
 use Gagnastjori::Model::Groups;
 use Gagnastjori::Model::LoginFailures;
+use Gagnastjori::Model::LoginSessions;
 use Gagnastjori::Model::QueryHistory;
 use Gagnastjori::Model::ServerCredentials;
 use Gagnastjori::Model::Servers;
@@ -201,6 +202,7 @@ sub _setup_app_db ($self, $app_db) {
     my $groups      = Gagnastjori::Model::Groups->new('sqlite' => $sqlite);
     my $audit_log   = Gagnastjori::Model::AuditLog->new('sqlite' => $sqlite);
     my $failures    = Gagnastjori::Model::LoginFailures->new('sqlite' => $sqlite);
+    my $sessions    = Gagnastjori::Model::LoginSessions->new('sqlite' => $sqlite, 'expiration' => $self->config->{'session_expiration'});
     my $authz       = Gagnastjori::Service::Authz->new('groups' => $groups);
 
     $self->helper('sqlite'             => sub ($c) { return $sqlite; });
@@ -213,6 +215,7 @@ sub _setup_app_db ($self, $app_db) {
     $self->helper('groups'             => sub ($c) { return $groups; });
     $self->helper('audit_log'          => sub ($c) { return $audit_log; });
     $self->helper('login_failures'     => sub ($c) { return $failures; });
+    $self->helper('login_sessions'     => sub ($c) { return $sessions; });
     $self->helper('authz'              => sub ($c) { return $authz; });
     $self->_setup_permission_helpers;
     $self->_setup_server_helpers;
@@ -482,11 +485,13 @@ sub _setup_terminals ($self, $options) {
         my $file = path($options{$name});
         $options{$name} = ($file->is_abs ? $file : $self->home->child($options{$name}))->to_string;
     }
+    my $sessions  = $self->login_sessions;
     my $terminals = Gagnastjori::Service::Terminal->new(
         %options,
-        'enabled' => $enabled,
-        'connmgr' => $self->connmgr,
-        'log'     => $self->log,
+        'enabled'      => $enabled,
+        'connmgr'      => $self->connmgr,
+        'log'          => $self->log,
+        'session_open' => sub ($session_id, $user_id) { $sessions->is_open($session_id, $user_id); },
     )->validate;
     $self->helper('terminals'        => sub ($c) { return $terminals; });
     $self->helper('terminal_enabled' => sub ($c) { return $enabled; });
