@@ -367,7 +367,8 @@ sub _defined_views ($kind, $name, $action, $target, $json) {
 # and their rows readable (data.read, 403): otherwise the view would show
 # what the user may not see (issue #149). Views on visible views are fine,
 # whatever those read. Functions it calls must be visible (#150): their
-# bodies are not checked, writing one needs query.run (_check_code). Runs
+# bodies are not checked, writing one needs query.run (_check_code). So does
+# calling a function that runs SQL given as text (#5, kind 'code'). Runs
 # inside the transaction, so a rejection rolls the view back.
 sub _check_view_sources_p ($self, $kind, $database, $views) {
     my $chain = Mojo::Promise->resolve;
@@ -381,21 +382,27 @@ sub _check_view_sources_p ($self, $kind, $database, $views) {
 }
 
 sub _check_view_source ($self, $source) {
+    my $name = qq{"$source->{'schema'}"."$source->{'name'}"};
+    return $self->_require_for_view('query.run', {'kind' => undef}, "which a view calling $name needs") if $source->{'kind'} eq 'code';
 
     # kind => undef: the rights of the source, not those of the view kind
     my %place  = ('schema' => $source->{'schema'}, 'object' => $source->{'name'}, 'kind' => undef);
     my $target = $self->permission_target(\%place);
     if (defined(my $error = $self->authz->hidden($self->current_user, $self->permission_rules, $target))) {
-        my $name = join q{.}, grep { defined } @{$target}{qw(dbname schema object)};
-        Gagnastjori::Exception->throw(404, $error, 'detail' => qq{"$name" does not exist or is not visible});
+        my $path = join q{.}, grep { defined } @{$target}{qw(dbname schema object)};
+        Gagnastjori::Exception->throw(404, $error, 'detail' => qq{"$path" does not exist or is not visible});
     }
-    return if ($source->{'kind'} // q{}) eq 'function';
-    return if $self->permitted('data.read', \%place);
-    $self->log_denied('data.read', \%place);
+    return if $source->{'kind'} eq 'function';
+    return $self->_require_for_view('data.read', \%place, "on $name, which the view reads");
+}
+
+# require_permission for a check inside the transaction: throws, so the
+# statements are rolled back
+sub _require_for_view ($self, $capability, $place, $reason) {
+    return if $self->permitted($capability, $place);
+    $self->log_denied($capability, $place);
     return Gagnastjori::Exception->throw(
-        403, 'Permission denied',
-        'detail'     => qq{Your account lacks the permission data.read on "$source->{'schema'}"."$source->{'name'}", which the view reads},
-        'permission' => 'data.read',
+        403, 'Permission denied', 'detail' => "Your account lacks the permission $capability $reason", 'permission' => $capability,
     );
 }
 
