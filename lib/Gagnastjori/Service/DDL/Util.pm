@@ -97,8 +97,11 @@ sub check_locale ($field, $value) {
 # which runs every statement of the text.
 my %OPENING = (')' => '(', ']' => '[');
 
-# Names called in the expressions checked since calls_in_expressions started
+# Functions called in the expressions checked since calls_in_expressions started
 my @called;
+
+# A word or quoted name (sql_lexer), not another token
+my $NAME = qr/\A["\w[:^ascii:]]/x;
 
 sub check_expression ($field, $value) {
     invalid($field, 'must be text')                            if !defined $value || ref $value;
@@ -107,15 +110,15 @@ sub check_expression ($field, $value) {
     invalid($field, 'is required')                             if $value !~ m/\S/x;
     my $not_single = 'must be a single expression (no ";" or comments)';
     my @open;
-    my @recent     = (q{}) x 3;        # the last tokens without spaces, latest first
+    my @recent     = (q{}) x 5;        # the last tokens without spaces, latest first
     my $next_token = sql_lexer($value);
 
     while (my ($type, $text, undef, $closed) = $next_token->()) {
         invalid($field, $not_single)                 if $type eq 'comment';
         invalid($field, 'has an unterminated quote') if !$closed;
         next if $type eq 'space';
-        push @called, _called_name($field, $text, @recent);
-        @recent = ($text, @recent[0, 1]);
+        push @called, _called_function($field, $text, @recent);
+        @recent = ($text, @recent[0 .. 3]);
         next if $type ne 'char';
         invalid($field, $not_single) if $text eq ';' || ($text eq ',' && !@open);
         push @open, $text if $text eq '(' || $text eq '[';
@@ -125,26 +128,41 @@ sub check_expression ($field, $value) {
     return $value;
 }
 
-# The function name if the token is the parenthesis of a call: a word or quoted
-# name before it, in the spellings PostgreSQL may look up. Unquoted names are
-# folded to lower case: ASCII letters always, others depending on the encoding.
-# U&"..." can spell any name with escapes and is not accepted as one.
-sub _called_name ($field, $text, @recent) {
-    my $escaped = $recent[0] =~ m/\A"/x && $recent[1] eq q{&} && lc $recent[2] eq 'u';
-    invalid($field, 'must not call a function by a name written as U&"..."') if $escaped && ($text eq '(' || lc $text eq 'uescape');
-    return if $text ne '(' || $recent[0] !~ m/\A["\w[:^ascii:]]/x;
-    return $recent[0] =~ s/\A"|"\z//gxr =~ s/""/"/gxr if $recent[0] =~ m/\A"/x;
-    return ($recent[0] =~ tr/A-Z/a-z/r, lc $recent[0]);
+# The function if the token is the parenthesis of a call: a word or quoted name
+# before it, after a schema or not, as [schema or undef, name] in the spellings
+# PostgreSQL may look up.
+sub _called_function ($field, $text, @recent) {
+    my $is_escaped = sub ($index) { $recent[$index] =~ m/\A"/x && $recent[$index + 1] eq q{&} && lc $recent[$index + 2] eq 'u'; };
+    invalid($field, 'must not call a function by a name written as U&"..."')
+        if ($text eq '(' && ($is_escaped->(0) || ($recent[1] eq q{.} && $is_escaped->(2)))) ||
+        (lc $text eq 'uescape' && $is_escaped->(0));
+    return if $text ne '(' || $recent[0] !~ $NAME;
+    my @names = _spellings($recent[0]);
+    return map { [undef, $_] } @names                                       if $recent[1] ne q{.};
+    invalid($field, 'must call functions as name(...) or schema.name(...)') if $recent[2] !~ $NAME;
+    my @functions;
+    for my $schema (_spellings($recent[2])) {
+        push @functions, map { [$schema, $_] } @names;
+    }
+    return @functions;
 }
 
-# Runs a (synchronous) builder and returns the names of the functions called
-# in the expressions it passed to check_expression. Collected there, so no
-# kind can leave one out.
+# Names PostgreSQL may read from a name in SQL. Unquoted ones are folded to
+# lower case: ASCII letters always, others depending on the encoding.
+# (U&"..." can spell any name with escapes and is not accepted.)
+sub _spellings ($name) {
+    return $name =~ s/\A"|"\z//gxr =~ s/""/"/gxr if $name =~ m/\A"/x;
+    return ($name =~ tr/A-Z/a-z/r, lc $name);
+}
+
+# Runs a (synchronous) builder and returns the functions called in the
+# expressions it passed to check_expression, as [schema or undef, name].
+# Collected there, so no kind can leave one out.
 sub calls_in_expressions ($build) {
     @called = ();
     $build->();
     my %seen;
-    return [grep { !$seen{$_}++ } splice @called];
+    return [grep { !$seen{join "\0", $_->[0] // q{}, $_->[1]}++ } splice @called];
 }
 
 # Query of a view: exactly one SELECT / WITH / VALUES / TABLE statement

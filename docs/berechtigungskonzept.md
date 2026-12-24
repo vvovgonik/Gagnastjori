@@ -290,6 +290,13 @@ C-Symbole hat. Im Zweifel wird abgelehnt: auch `ts_rewrite` mit drei Argumenten
 braucht in einem Ausdruck `query.run`, und ein Funktionsname in der Schreibweise
 `U&"…"` ist ungültig (422).
 
+Funktionen, die ein Ausdruck aufruft, müssen wie bei Views sichtbar sein (404,
+#23). Ohne Schema zählt jede Funktion dieses Namens im `search_path`, außer sie
+gehört einer Erweiterung und überlädt eine eingebaute (`citext`: `replace` …).
+Geprüft wird vor jeder Anweisung, weil ein Ausdruck den `search_path` für die
+nächste ändern kann (`set_config`). Nur Aufrufe mit Namen werden erkannt,
+Operatoren, Casts und die Schreibweise `zeile.funktion` nicht.
+
 Andere Ausdrücke und View-Abfragen brauchen kein `query.run`. DBD::Pg schickt DDL mit
 `PQexec`, das alle Anweisungen eines Textes ausführt; dass es bei einer bleibt,
 stellt allein die Prüfung vor dem Senden sicher (`check_expression`,

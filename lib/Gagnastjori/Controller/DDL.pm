@@ -14,7 +14,7 @@ use Scalar::Util qw(blessed);
 use Gagnastjori::Exception;
 use Gagnastjori::Plugin::Errors;
 use Gagnastjori::Service::DDL           qw(ddl_kind);
-use Gagnastjori::Service::DDL::RunsText qw(called_runs_text_p);
+use Gagnastjori::Service::DDL::RunsText qw(called_functions_p called_runs_text_p);
 use Gagnastjori::Service::DDL::Util     qw(calls_in_expressions);
 use Gagnastjori::Service::PgResults     qw(query_checked_p);
 
@@ -229,16 +229,17 @@ sub _build_and_run ($self, $kind, $database, $build, $json, $action, $target) {
         if @views && !$in_transaction;
     my $chain    = $in_transaction ? query_checked_p($database, 'BEGIN') : Mojo::Promise->resolve;
     my $current  = 0;
-    my $checking = 1;
-
-    # Before the first statement: it may already run an expression
-    $chain = $chain->then(sub { $self->_check_called_p($database, $called); });
+    my $checking = 0;
 
     # Expressions of the user go to PostgreSQL verbatim (? is a jsonb operator)
     my $dbh = $database->dbh;
     $dbh->{'pg_placeholder_dollaronly'} = 1;
     $dbh->{'pg_placeholder_nocolons'}   = 1;
     for my $index (0 .. $#sql) {
+
+        # Before the statement, as it may run an expression at once; before each
+        # one, as an expression can change the search_path for the next
+        $chain = $chain->then(sub { $checking = 1; $self->_check_called_p($database, $called); });
         $chain = $chain->then(sub {
             $checking = 0;
             $current  = $index;
@@ -393,13 +394,19 @@ sub _check_view_sources_p ($self, $kind, $database, $view) {
     });
 }
 
-# A function that runs SQL given as text could read in an expression (default,
-# CHECK, USING, ...) what the user may not see. Calling one needs query.run,
-# as in a view (#20, #5).
-sub _check_called_p ($self, $database, $names) {
-    return Mojo::Promise->resolve if !@{$names} || $self->permitted('query.run', {'kind' => undef});
-    return called_runs_text_p($database, $names)->then(sub ($function) {
-        $self->_require_or_throw('query.run', {'kind' => undef}, qq{which an expression calling "$function" needs}) if defined $function;
+# Functions called in an expression (default, CHECK, USING, ...) must be
+# visible, and one that runs SQL given as text needs query.run, as in a view
+# (#23, #20): it could read what the user may not see. Only calls by name are
+# found, not operators and casts.
+sub _check_called_p ($self, $database, $calls) {
+    return Mojo::Promise->resolve if !@{$calls};
+    return called_functions_p($database, $calls)->then(sub ($functions) {
+        $self->_visible_or_throw({'schema' => $_->{'schema'}, 'object' => $_->{'name'}, 'kind' => undef}) for @{$functions};
+        return if $self->permitted('query.run', {'kind' => undef});
+        return called_runs_text_p($database, $calls)->then(sub ($function) {
+            return if !defined $function;
+            $self->_require_or_throw('query.run', {'kind' => undef}, qq{which an expression calling "$function" needs});
+        });
     });
 }
 
@@ -408,14 +415,17 @@ sub _check_view_source ($self, $source) {
     return $self->_require_or_throw('query.run', {'kind' => undef}, "which a view calling $name needs") if $source->{'kind'} eq 'code';
 
     # kind => undef: the rights of the source, not those of the view kind
-    my %place  = ('schema' => $source->{'schema'}, 'object' => $source->{'name'}, 'kind' => undef);
-    my $target = $self->permission_target(\%place);
-    if (defined(my $error = $self->authz->hidden($self->current_user, $self->permission_rules, $target))) {
-        my $path = join q{.}, grep { defined } @{$target}{qw(dbname schema object)};
-        Gagnastjori::Exception->throw(404, $error, 'detail' => qq{"$path" does not exist or is not visible});
-    }
+    my %place = ('schema' => $source->{'schema'}, 'object' => $source->{'name'}, 'kind' => undef);
+    $self->_visible_or_throw(\%place);
     return if $source->{'kind'} eq 'function';
     return $self->_require_or_throw('data.read', \%place, "on $name, which the view reads");
+}
+
+sub _visible_or_throw ($self, $place) {
+    my $target = $self->permission_target($place);
+    my $error  = $self->authz->hidden($self->current_user, $self->permission_rules, $target) // return;
+    my $path   = join q{.}, grep { defined } @{$target}{qw(dbname schema object)};
+    return Gagnastjori::Exception->throw(404, $error, 'detail' => qq{"$path" does not exist or is not visible});
 }
 
 # require_permission for a check in the promise chain of the statements: throws,
