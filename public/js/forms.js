@@ -17,6 +17,7 @@ const FIELD_ERRORS = {
   'is required (1 to 100 characters, no control characters)': t('Required: 1 to 100 characters, no control characters'),
   'must be text of at most 500 characters': t('Text of at most 500 characters'),
   'Password is required': t('Password is required'),
+  'is required again when host, port or ssl_mode changes': t('Enter it again: host, port or SSL mode changed'),
   'must be a list of group ids': t('Choose groups from the list'),
   'unknown capability': t('Unknown permission'),
   'effect must be allow or deny': t('Choose allow or deny'),

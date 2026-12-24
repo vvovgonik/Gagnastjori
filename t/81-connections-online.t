@@ -55,6 +55,12 @@ subtest 'test stored profile' => sub {
     $test->post_ok('/api/admin/servers/test' => $headers => 'json' => {'id' => $id, 'username' => 'gagnastjori_no_such_role'})
         ->status_is(400, 'override applied')
         ->json_like('/detail' => qr/gagnastjori_no_such_role/);
+
+    $app->set_credential_password($app->server_credentials->default_of($id)->{'id'}, 'stored');
+    my %moved = ('id' => $id, 'ssl_mode' => 'allow');
+    $test->post_ok('/api/admin/servers/test' => $headers => 'json' => \%moved)->status_is(422, 'not with changed parameters');
+    $test->post_ok('/api/admin/servers/test' => $headers => 'json' => {%moved, 'password' => $url->password})
+        ->status_is(200, 'with the password given again');
 };
 
 subtest 'wrong credentials give structured errors' => sub {

@@ -195,6 +195,9 @@ Regeln:
   Profil-Liste zeigt Name, Host, Port, Datenbank). `GET /api/connections`
   wird für Nicht-Admins zur reinen Lese-Liste; `POST/PUT/DELETE
   /connections` und `/connections/test` wandern nach `/api/admin/servers`.
+- Ein gespeichertes Passwort geht nur an den Server, für den es eingegeben
+  wurde: Ändern sich Host, Port oder SSL-Modus, müssen alle Passwörter des
+  Profils neu eingegeben oder entfernt werden, auch beim Verbindungstest (#12).
 - Ist ein Benutzer über mehrere Gruppen auf demselben Profil berechtigt, hat
   jede Zuordnung eine **Priorität**; die höchste gewinnt. Kein stilles
   Mischen von Rechten zweier PG-Rollen. Bei gleicher Priorität gewinnt die

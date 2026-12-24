@@ -43,7 +43,7 @@ msgid "Administration"
 msgstr "Verwaltung"
 
 #: public/js/admin.js:96 public/js/admin.js:508 public/js/admin.js:715
-#: public/js/ai.js:230 public/js/connections.js:290 public/js/databases.js:160
+#: public/js/ai.js:230 public/js/connections.js:314 public/js/databases.js:160
 #: public/js/ddl.js:389 public/js/functions.js:187 public/js/objects.js:630
 #: public/js/roles.js:174 public/js/rowedit.js:219 public/js/sequences.js:155
 #: public/js/structure.js:159 public/js/tables.js:311 public/js/triggers.js:139
@@ -51,7 +51,7 @@ msgstr "Verwaltung"
 msgid "Save"
 msgstr "Speichern"
 
-#: public/js/admin.js:112 public/js/admin.js:230 public/js/connections.js:273
+#: public/js/admin.js:112 public/js/admin.js:230 public/js/connections.js:297
 #: public/js/ddl.js:367
 msgid "Please check your input."
 msgstr "Bitte Eingaben prüfen."
@@ -59,7 +59,7 @@ msgstr "Bitte Eingaben prüfen."
 #: public/js/admin.js:125 public/js/admin.js:506 public/js/admin.js:713
 #: public/js/ai-explain.js:66 public/js/ai-fix.js:36
 #: public/js/ai-optimize.js:84 public/js/ai-sql-panel.js:77 public/js/ai.js:64
-#: public/js/ai.js:228 public/js/connections.js:289 public/js/ddl.js:387
+#: public/js/ai.js:228 public/js/connections.js:313 public/js/ddl.js:387
 #: public/js/ddl.js:499 public/js/dialog.js:132 public/js/erd.js:1155
 #: public/js/erd.js:1304 public/js/erd.js:1382
 #: public/js/maintenance-progress.js:111 public/js/monitor.js:352
@@ -148,6 +148,7 @@ msgid "User “{name}” created"
 msgstr "Benutzer „{name}“ angelegt"
 
 #: public/js/admin.js:245 public/js/admin.js:646 public/js/connections.js:175
+#: public/js/connections.js:218
 msgid "unchanged"
 msgstr "unverändert"
 
@@ -210,7 +211,7 @@ msgid "Members"
 msgstr "Mitglieder"
 
 #: public/js/admin.js:317 public/js/admin.js:327 public/js/admin.js:406
-#: public/js/admin.js:425 public/js/admin.js:652 public/js/connections.js:189
+#: public/js/admin.js:425 public/js/admin.js:652 public/js/connections.js:202
 #: public/js/databases.js:45 public/js/databases.js:107
 #: public/js/functions.js:133 public/js/objects.js:592 public/js/objects.js:616
 #: public/js/roles.js:85 public/js/roles.js:135 public/js/sequences.js:75
@@ -265,7 +266,7 @@ msgstr "Benutzer sehen einen Server nur über die ihm zugeordneten Gruppen und v
 msgid "Groups (login, priority)"
 msgstr "Gruppen (Login, Priorität)"
 
-#: public/js/admin.js:406 public/js/connections.js:190
+#: public/js/admin.js:406 public/js/connections.js:203
 msgid "Host"
 msgstr "Host"
 
@@ -423,7 +424,7 @@ msgstr "z. B. readonly, dba"
 msgid "PostgreSQL role"
 msgstr "PostgreSQL-Rolle"
 
-#: public/js/admin.js:654 public/js/connections.js:194
+#: public/js/admin.js:654 public/js/connections.js:207
 msgid "Stored encrypted and never displayed."
 msgstr "Wird verschlüsselt gespeichert und nie angezeigt."
 
@@ -942,7 +943,7 @@ msgstr "Datenhinweis"
 msgid "I have read the data notice and agree"
 msgstr "Ich habe den Datenhinweis gelesen und stimme zu"
 
-#: public/js/ai.js:212 public/js/connections.js:90 public/js/connections.js:288
+#: public/js/ai.js:212 public/js/connections.js:90 public/js/connections.js:312
 msgid "Test connection"
 msgstr "Verbindung testen"
 
@@ -1129,7 +1130,7 @@ msgid "verify-full – verify certificate and host name"
 msgstr "verify-full – Zertifikat + Hostname prüfen"
 
 #: public/js/connections.js:55 public/js/connections.js:56
-#: public/js/connections.js:283
+#: public/js/connections.js:307
 msgid "Add server"
 msgstr "Server hinzufügen"
 
@@ -1187,43 +1188,51 @@ msgstr "Server „{name}“ ({host}) wirklich löschen? Seine Logins und Gruppen
 msgid "Server “{name}” deleted"
 msgstr "Server „{name}“ gelöscht"
 
-#: public/js/connections.js:190
+#: public/js/connections.js:194
+msgid "The server has further logins. Enter their passwords again, too, or remove them before in Administration → Servers."
+msgstr "Der Server hat weitere Zugangsdaten. Auch deren Passwörter neu eingeben oder sie vorher unter Verwaltung → Server entfernen."
+
+#: public/js/connections.js:195
+msgid "Password of {name} ({username})"
+msgstr "Passwort von {name} ({username})"
+
+#: public/js/connections.js:203
 msgid "Host name or IP address"
 msgstr "Hostname oder IP-Adresse"
 
-#: public/js/connections.js:191
+#: public/js/connections.js:204
 msgid "Port"
 msgstr "Port"
 
-#: public/js/connections.js:192
+#: public/js/connections.js:205
 msgid "Maintenance database"
 msgstr "Wartungsdatenbank"
 
-#: public/js/connections.js:193
+#: public/js/connections.js:206
 msgid "Login of the default credential. Further logins and the groups using this server: Administration → Servers"
 msgstr "Login der Standard-Zugangsdaten. Weitere Logins und die Gruppen, die diesen Server nutzen: Verwaltung → Server"
 
-#: public/js/connections.js:196
+#: public/js/connections.js:209
 msgid "Remove stored password"
 msgstr "Gespeichertes Passwort entfernen"
 
-#: public/js/connections.js:198
+#: public/js/connections.js:211
 msgid "SSL mode"
 msgstr "SSL-Modus"
 
-#: public/js/connections.js:243
+#: public/js/connections.js:267
 msgid "Testing connection …"
 msgstr "Verbindung wird getestet …"
 
-#: public/js/connections.js:249
+#: public/js/connections.js:273
 msgid "Connection succeeded ({ms} ms)"
 msgstr "Verbindung erfolgreich ({ms} ms)"
 
-#: public/js/connections.js:267
+#: public/js/connections.js:291
 msgid "Server “{name}” saved"
 msgstr "Server „{name}“ gespeichert"
 
-#: public/js/connections.js:283
+#: public/js/connections.js:307
 msgid "Edit server “{name}”"
 msgstr "Server „{name}“ bearbeiten"
 
@@ -2356,238 +2365,242 @@ msgid "Password is required"
 msgstr "Passwort erforderlich"
 
 #: public/js/forms.js:20
+msgid "Enter it again: host, port or SSL mode changed"
+msgstr "Neu eingeben: Host, Port oder SSL-Modus wurde geändert"
+
+#: public/js/forms.js:21
 msgid "Choose groups from the list"
 msgstr "Gruppen aus der Liste wählen"
 
-#: public/js/forms.js:21
+#: public/js/forms.js:22
 msgid "Unknown permission"
 msgstr "Unbekanntes Recht"
 
-#: public/js/forms.js:22
+#: public/js/forms.js:23
 msgid "Choose allow or deny"
 msgstr "„erlauben“ oder „verweigern“ wählen"
 
-#: public/js/forms.js:23
+#: public/js/forms.js:24
 msgid "Unknown server"
 msgstr "Unbekannter Server"
 
-#: public/js/forms.js:24
+#: public/js/forms.js:25
 msgid "The same permission with the same scope is already in the list"
 msgstr "Dasselbe Recht mit demselben Geltungsbereich steht schon in der Liste"
 
-#: public/js/forms.js:25
+#: public/js/forms.js:26
 msgid "Integer between 1 and 65535"
 msgstr "Ganzzahl zwischen 1 und 65535"
 
-#: public/js/forms.js:26
+#: public/js/forms.js:27
 msgid "Must not contain spaces"
 msgstr "Darf keine Leerzeichen enthalten"
 
-#: public/js/forms.js:27
+#: public/js/forms.js:28
 msgid "Contains control characters"
 msgstr "Enthält Steuerzeichen"
 
-#: public/js/forms.js:28
+#: public/js/forms.js:29
 msgid "Unix socket connections are disabled"
 msgstr "Unix-Socket-Verbindungen sind deaktiviert"
 
-#: public/js/forms.js:29
+#: public/js/forms.js:30
 msgid "At most 63 bytes"
 msgstr "Höchstens 63 Bytes"
 
-#: public/js/forms.js:30
+#: public/js/forms.js:31
 msgid "Must be text"
 msgstr "Muss Text sein"
 
-#: public/js/forms.js:31
+#: public/js/forms.js:32
 msgid "Contains a NUL character"
 msgstr "Enthält ein NUL-Zeichen"
 
-#: public/js/forms.js:32
+#: public/js/forms.js:33
 msgid "The prefix pg_ is reserved for system schemas"
 msgstr "Das Präfix pg_ ist für Systemschemas reserviert"
 
-#: public/js/forms.js:33
+#: public/js/forms.js:34
 msgid "Unknown type"
 msgstr "Unbekannter Typ"
 
-#: public/js/forms.js:34
+#: public/js/forms.js:35
 msgid "Not a valid type name"
 msgstr "Kein gültiger Typname"
 
-#: public/js/forms.js:35
+#: public/js/forms.js:36
 msgid "A number or two numbers like 10,2"
 msgstr "Eine Zahl oder zwei Zahlen wie 10,2"
 
-#: public/js/forms.js:36
+#: public/js/forms.js:37
 msgid "Must be a single expression (no “;” or comments)"
 msgstr "Muss ein einzelner Ausdruck sein (kein „;“ und keine Kommentare)"
 
-#: public/js/forms.js:37
+#: public/js/forms.js:38
 msgid "Unterminated quote"
 msgstr "Nicht geschlossenes Anführungszeichen"
 
-#: public/js/forms.js:38
+#: public/js/forms.js:39
 msgid "Not possible together with identity"
 msgstr "Nicht zusammen mit Identity möglich"
 
-#: public/js/forms.js:39
+#: public/js/forms.js:40
 msgid "Must be an integer"
 msgstr "Muss eine ganze Zahl sein"
 
-#: public/js/forms.js:40
+#: public/js/forms.js:41
 msgid "Must be true or false"
 msgstr "Muss wahr oder falsch sein"
 
-#: public/js/forms.js:41
+#: public/js/forms.js:42
 msgid "Not a valid locale name"
 msgstr "Kein gültiger Locale-Name"
 
-#: public/js/forms.js:42
+#: public/js/forms.js:43
 msgid "Requires the locale provider icu"
 msgstr "Erfordert den Locale-Provider icu"
 
-#: public/js/forms.js:43
+#: public/js/forms.js:44
 msgid "Required for the locale provider icu"
 msgstr "Für den Locale-Provider icu erforderlich"
 
-#: public/js/forms.js:44
+#: public/js/forms.js:45
 msgid "Must be a single statement"
 msgstr "Muss eine einzelne Anweisung sein"
 
-#: public/js/forms.js:45
+#: public/js/forms.js:46
 msgid "Must be a query (SELECT, WITH, VALUES or TABLE)"
 msgstr "Muss eine Abfrage sein (SELECT, WITH, VALUES oder TABLE)"
 
-#: public/js/forms.js:46
+#: public/js/forms.js:47
 msgid "Must be a 64-bit integer"
 msgstr "Muss eine 64-Bit-Ganzzahl sein"
 
-#: public/js/forms.js:47
+#: public/js/forms.js:48
 msgid "Must not be zero"
 msgstr "Darf nicht null sein"
 
-#: public/js/forms.js:48
+#: public/js/forms.js:49
 msgid "Must be at least 1"
 msgstr "Muss mindestens 1 sein"
 
-#: public/js/forms.js:49
+#: public/js/forms.js:50
 msgid "Not a valid version name"
 msgstr "Kein gültiger Versionsname"
 
-#: public/js/forms.js:50
+#: public/js/forms.js:51
 msgid "Extensions cannot be renamed"
 msgstr "Extensions können nicht umbenannt werden"
 
-#: public/js/forms.js:51
+#: public/js/forms.js:52
 msgid "Must be CREATE [OR REPLACE] FUNCTION or PROCEDURE"
 msgstr "Muss CREATE [OR REPLACE] FUNCTION oder PROCEDURE sein"
 
-#: public/js/forms.js:52
+#: public/js/forms.js:53
 msgid "Must be a positive number"
 msgstr "Muss eine positive Zahl sein"
 
-#: public/js/forms.js:53
+#: public/js/forms.js:54
 msgid "Cannot be changed for procedures"
 msgstr "Bei Prozeduren nicht änderbar"
 
-#: public/js/forms.js:54
+#: public/js/forms.js:55
 msgid "Cannot be changed for aggregates"
 msgstr "Bei Aggregatfunktionen nicht änderbar"
 
-#: public/js/forms.js:55
+#: public/js/forms.js:56
 msgid "Not a trigger function (RETURNS trigger, no arguments)"
 msgstr "Keine Triggerfunktion (RETURNS trigger, ohne Argumente)"
 
-#: public/js/forms.js:56
+#: public/js/forms.js:57
 msgid "Choose at least one event"
 msgstr "Mindestens ein Ereignis wählen"
 
-#: public/js/forms.js:57
+#: public/js/forms.js:58
 msgid "INSTEAD OF triggers are row level"
 msgstr "INSTEAD-OF-Trigger gelten pro Zeile"
 
-#: public/js/forms.js:58
+#: public/js/forms.js:59
 msgid "Not possible for INSTEAD OF triggers"
 msgstr "Bei INSTEAD-OF-Triggern nicht möglich"
 
-#: public/js/forms.js:59
+#: public/js/forms.js:60
 msgid "TRUNCATE triggers are statement level"
 msgstr "TRUNCATE-Trigger gelten pro Anweisung"
 
-#: public/js/forms.js:60
+#: public/js/forms.js:61
 msgid "Only with the event UPDATE"
 msgstr "Nur mit dem Ereignis UPDATE"
 
-#: public/js/forms.js:61
+#: public/js/forms.js:62
 msgid "Only for enum types"
 msgstr "Nur für Enum-Typen"
 
-#: public/js/forms.js:62
+#: public/js/forms.js:63
 msgid "Only for composite types"
 msgstr "Nur für Composite-Typen"
 
-#: public/js/forms.js:63
+#: public/js/forms.js:64
 msgid "Either before or after"
 msgstr "Entweder davor oder danach"
 
-#: public/js/forms.js:64
+#: public/js/forms.js:65
 msgid "The prefix pg_ is reserved for predefined roles"
 msgstr "Das Präfix pg_ ist für vordefinierte Rollen reserviert"
 
-#: public/js/forms.js:65
+#: public/js/forms.js:66
 msgid "At most 1000 characters"
 msgstr "Höchstens 1000 Zeichen"
 
-#: public/js/forms.js:66
+#: public/js/forms.js:67
 msgid "Must not look like an MD5 hash"
 msgstr "Darf nicht wie ein MD5-Hash aussehen"
 
-#: public/js/forms.js:67
+#: public/js/forms.js:68
 msgid "A date and time (YYYY-MM-DD HH:MM)"
 msgstr "Datum und Uhrzeit (JJJJ-MM-TT HH:MM)"
 
-#: public/js/forms.js:68 public/js/forms.js:69 public/js/objects.js:178
+#: public/js/forms.js:69 public/js/forms.js:70 public/js/objects.js:178
 msgid "Gagnastjori is connected as this role"
 msgstr "Gagnastjori ist mit dieser Rolle verbunden"
 
-#: public/js/forms.js:70
+#: public/js/forms.js:71
 msgid "Must be a whole number"
 msgstr "Muss eine ganze Zahl sein"
 
-#: public/js/forms.js:71
+#: public/js/forms.js:72
 msgid "Must be a number"
 msgstr "Muss eine Zahl sein"
 
-#: public/js/forms.js:72
+#: public/js/forms.js:73
 msgid "Not an autovacuum parameter of this server"
 msgstr "Kein Autovacuum-Parameter dieses Servers"
 
-#: public/js/forms.js:73
+#: public/js/forms.js:74
 msgid "A number of at least −1 (−1 to 0: share of the rows, above 0: count)"
 msgstr "Eine Zahl ab −1 (−1 bis 0: Anteil der Zeilen, über 0: Anzahl)"
 
-#: public/js/forms.js:78
+#: public/js/forms.js:79
 msgid "The password needs at least {min} characters"
 msgstr "Das Passwort braucht mindestens {min} Zeichen"
 
-#: public/js/forms.js:79
+#: public/js/forms.js:80
 msgid "{permission} cannot be narrowed below the {scope}"
 msgstr "{permission} lässt sich höchstens je {scope} vergeben"
 
-#: public/js/forms.js:80
+#: public/js/forms.js:81
 msgid "{permission} can only be granted for everything"
 msgstr "{permission} lässt sich nur global vergeben"
 
-#: public/js/forms.js:81
+#: public/js/forms.js:82
 msgid "terminal.use can only be granted per server (psql switches databases with \\c; restrict them with REVOKE CONNECT in PostgreSQL)"
 msgstr "terminal.use lässt sich nur je Server vergeben (psql wechselt mit \\c die Datenbank; Datenbanken mit REVOKE CONNECT in PostgreSQL einschränken)"
 
-#: public/js/forms.js:82
+#: public/js/forms.js:83
 msgid "Must be from {min} to {max}"
 msgstr "Muss zwischen {min} und {max} liegen"
 
-#: public/js/forms.js:83
+#: public/js/forms.js:84
 msgid "A whole number from {min} to {max}"
 msgstr "Eine ganze Zahl von {min} bis {max}"
 
