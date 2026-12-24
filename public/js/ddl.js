@@ -56,6 +56,13 @@ export function nameList(names, hidden, max = Infinity) {
   return [shown, hidden ? tn('{n} object not visible to you', '{n} objects not visible to you', hidden) : ''].filter(Boolean).join(', ');
 }
 
+/** Messages of the server of an answer or error of maintenance; '' without any. */
+export function noticesText({ notices, hidden }) {
+  const count = hidden?.notices;
+  return [...(notices ?? []), count ? tn('{n} message about objects not visible to you', '{n} messages about objects not visible to you', count) : '']
+    .filter(Boolean).join('\n\n');
+}
+
 /** Definition of a constraint or trigger; null when it names an object the user may not see. */
 export function definitionText(props) {
   return props.hidden?.definition ? t('Refers to an object that is not visible to you.') : props.definition;

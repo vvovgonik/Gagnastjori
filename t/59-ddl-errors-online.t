@@ -66,6 +66,8 @@ $fixture->db->query($_) for split m/;\n/x, <<~"SQL";
   CREATE VIEW sales.broken AS SELECT hr.check_staff() AS id;
   CREATE SCHEMA logs;
   CREATE FUNCTION logs.entry(integer) RETURNS integer LANGUAGE sql IMMUTABLE AS 'SELECT 1';
+  CREATE TABLE logs.open_log (id integer PRIMARY KEY);
+  CREATE TABLE logs.secret_letter (id integer PRIMARY KEY, body text);
   CREATE TABLE logs.secret_log (id integer);
   INSERT INTO logs.secret_log VALUES (1);
   CREATE INDEX ON logs.secret_log (logs.entry(id));
@@ -105,7 +107,7 @@ $app->groups->set_rule($group, 'tree.browse', 'deny', {'server_id' => $server, %
 
 my $base   = "/api/connections/$server";
 my $db_url = "$base/db/$testdb/ddl";
-my @HIDDEN = ('hr\b', qw(secret bonus staff wage pay_stat child gagnastjori_test_hidden));
+my @HIDDEN = ('hr\b', $hiddendb, qw(secret bonus staff wage pay_stat child));
 my $HIDDEN = join q{|}, @HIDDEN;
 
 sub client ($name) {
@@ -209,6 +211,39 @@ subtest 'maintenance' => sub {
     is $error->{'detail'}, undef, 'the detail tells its values';
 };
 
+# VERBOSE tells about every table, its indexes and its TOAST table (#41)
+subtest 'notices of maintenance' => sub {
+    my $maintenance = "$base/db/$testdb/maintenance";
+    my $toast       = join q{|}, @{$fixture->db->query(<<~'SQL')->arrays->flatten};
+      SELECT 'pg_toast_' || oid FROM pg_class WHERE reltoastrelid <> 0 AND relname IN ('bonus', 'secret_letter')
+      SQL
+    my $run = sub ($client, $command, %more) {
+        return $client->post_ok("$maintenance/$command" => 'json' => {'options' => {'verbose' => \1}, %more})->tx->res->json;
+    };
+
+    # Notices of a run that fails in the end
+    my $all    = $run->($anna,  'reindex', 'schema' => 'logs')->{'notices'};
+    my $answer = $run->($carol, 'reindex', 'schema' => 'logs');
+    $carol->status_is(422)->content_unlike(qr/$HIDDEN|$toast/x, 'nothing hidden is named');
+    ok scalar(grep { m/open_log/x } @{$answer->{'notices'}}), 'visible ones are left';
+    ok @{$answer->{'notices'}} < @{$all},                     'others are not';
+    is_deeply $answer->{'hidden'}, {'error' => 1, 'notices' => @{$all} - @{$answer->{'notices'}}}, 'but counted';
+    $fixture->db->query('DROP TABLE logs.secret_log'); # fails in ANALYZE, too
+
+    for my $command (qw(vacuum analyze)) {
+        $answer = $run->($carol, $command);
+        $carol->status_is(200)->content_unlike(qr/$HIDDEN|$toast/x, "$command: nothing hidden is named");
+        ok $answer->{'hidden'}{'notices'} > 0,                            'hidden notices are counted';
+        ok scalar(grep { m/sales[.]customer/x } @{$answer->{'notices'}}), 'the visible ones are left';
+        $answer = $run->($anna, $command);
+        ok scalar(grep { m/hr[.]bonus/x } @{$answer->{'notices'}}), 'administrators see all';
+        is $answer->{'hidden'}, undef, 'none is hidden';
+    }
+    $answer = $run->($carol, 'vacuum', 'tables' => [['sales', 'customer']]);
+    is $answer->{'hidden'}, undef, 'one visible table';
+    ok scalar(@{$answer->{'notices'}}), 'with its notices';
+};
+
 subtest 'unchanged errors' => sub {
     my $error = error_of($anna, 'delete', "$db_url/table", {target('customer')});
     is $error->{'hidden'}, undef, 'administrators see the text as it is';
@@ -227,9 +262,15 @@ subtest 'query history' => sub {
 
 # (last, as it replaces the check for the whole process)
 subtest 'names that cannot be checked' => sub {
-    monkey_patch 'Gagnastjori::Plugin::Errors', 'hide_names_p' => sub { return Mojo::Promise->reject('lost') };
+    my $lost = sub { return Mojo::Promise->reject('lost') };
+    monkey_patch 'Gagnastjori::Plugin::Errors', 'hide_names_p' => $lost, 'hidden_notices_p' => $lost;
     my $error = refused('delete', "$db_url/table", {target('customer')});
     is_deeply [@{$error}{qw(detail hint hidden)}], [undef, undef, {'error' => 1}], 'nothing of the text is shown';
+    $carol->post_ok(
+        "$base/db/$testdb/maintenance/vacuum" => 'json' => {'options' => {'verbose' => \1}, 'tables' => [['sales', 'customer']]},);
+    my $answer = $carol->status_is(200)->tx->res->json;
+    is_deeply $answer->{'notices'}, [], 'and no notice';
+    ok $answer->{'hidden'}{'notices'} > 0, 'they are counted';
 };
 
 undef $_ for $carol, $anna;

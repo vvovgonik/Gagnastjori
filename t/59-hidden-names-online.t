@@ -109,7 +109,7 @@ my $carol  = client('carol');
 my $anna   = client('anna');
 my $base   = "/api/connections/$server";
 my $db_url = "$base/db/$testdb";
-my $HIDDEN = qr/hr\b|secret|bonus|salary|audit|gagnastjori_test_hidden/x;
+my $HIDDEN = qr/hr\b|secret|bonus|salary|audit|$hiddendb/x; # (other tests run at the same time)
 
 sub json_of ($client, $path) { return $client->get_ok($path)->status_is(200)->tx->res->json; }
 

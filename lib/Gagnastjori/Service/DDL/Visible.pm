@@ -11,7 +11,7 @@ use Exporter qw(import);
 use Gagnastjori::Service::PgResults qw(query_checked_p);
 
 our @EXPORT_OK =
-    qw(visible_schemas visible_rows keep_visible is_hidden hide_definition dependents_p dependent_views_p hide_names_p hide_message);
+    qw(visible_schemas visible_rows keep_visible is_hidden hide_definition dependents_p dependent_views_p hide_names_p hide_message hidden_notices_p);
 
 # Names from the catalog in the answers of the DDL dialogs and the object
 # tree, limited to what the user may see (#8).
@@ -78,45 +78,52 @@ my $SQL_DEPENDENTS = <<~'SQL';
    ORDER BY 1
   SQL
 
-# Objects and schemas whose name occurs in the text $1, with the place that
-# decides (as for the dependents)
+# Objects and schemas with the place that decides (as for the dependents; the
+# table for its TOAST table). qualifier: schema the text may put before the
+# name. Names of plain characters are looked up in the words of the text ($2),
+# others in the text itself ($1).
 my $SQL_NAMED = <<~'SQL';
-  SELECT DISTINCT o.dbname, o.schema, o.object, o.name
+  SELECT DISTINCT o.dbname, o.schema, o.object, o.qualifier, o.name
     FROM (
-      SELECT datname AS dbname, NULL::name AS schema, NULL::name AS object, datname AS name FROM pg_catalog.pg_database
+      SELECT datname AS dbname, NULL::name AS schema, NULL::name AS object, NULL::name AS qualifier, datname AS name
+        FROM pg_catalog.pg_database
       UNION ALL
-      SELECT NULL, nspname, NULL, nspname FROM pg_catalog.pg_namespace
+      SELECT NULL, nspname, NULL, NULL, nspname FROM pg_catalog.pg_namespace
       UNION ALL
-      SELECT NULL, n.nspname, i.object, i.name
+      SELECT NULL, place.nspname, i.object, n.nspname, i.name
         FROM (
-          SELECT c.relnamespace AS namespace, COALESCE(t.relname, c.relname) AS object, c.relname AS name
+          SELECT c.relnamespace AS namespace, COALESCE(owner.relnamespace, c.relnamespace) AS place,
+                 COALESCE(owner.relname, t.relname, c.relname) AS object, c.relname AS name
             FROM pg_catalog.pg_class c
             LEFT JOIN pg_catalog.pg_index ix ON ix.indexrelid = c.oid
             LEFT JOIN pg_catalog.pg_class t ON t.oid = ix.indrelid
+            LEFT JOIN pg_catalog.pg_class owner ON owner.reltoastrelid = COALESCE(t.oid, c.oid)
           UNION ALL
-          SELECT t.typnamespace, t.typname, t.typname FROM pg_catalog.pg_type t
+          SELECT t.typnamespace, t.typnamespace, t.typname, t.typname FROM pg_catalog.pg_type t
            WHERE NOT EXISTS (SELECT FROM pg_catalog.pg_type element WHERE element.typarray = t.oid)
           UNION ALL
-          SELECT t.typnamespace, t.typname, con.conname
+          SELECT t.typnamespace, t.typnamespace, t.typname, con.conname
             FROM pg_catalog.pg_constraint con
             JOIN pg_catalog.pg_type t ON t.oid = con.contypid
           UNION ALL
-          SELECT c.relnamespace, c.relname, st.stxname
+          SELECT st.stxnamespace, c.relnamespace, c.relname, st.stxname
             FROM pg_catalog.pg_statistic_ext st
             JOIN pg_catalog.pg_class c ON c.oid = st.stxrelid
           UNION ALL
-          SELECT pronamespace, proname, proname FROM pg_catalog.pg_proc
+          SELECT pronamespace, pronamespace, proname, proname FROM pg_catalog.pg_proc
           UNION ALL
-          SELECT oprnamespace, oprname, oprname FROM pg_catalog.pg_operator
+          SELECT oprnamespace, oprnamespace, oprname, oprname FROM pg_catalog.pg_operator
           UNION ALL
-          SELECT opcnamespace, opcname, opcname FROM pg_catalog.pg_opclass
+          SELECT opcnamespace, opcnamespace, opcname, opcname FROM pg_catalog.pg_opclass
           UNION ALL
-          SELECT opfnamespace, opfname, opfname FROM pg_catalog.pg_opfamily
+          SELECT opfnamespace, opfnamespace, opfname, opfname FROM pg_catalog.pg_opfamily
         ) i
         JOIN pg_catalog.pg_namespace n ON n.oid = i.namespace
+        JOIN pg_catalog.pg_namespace place ON place.oid = i.place
     ) o
    WHERE o.schema IS DISTINCT FROM 'information_schema' AND o.schema IS DISTINCT FROM 'pg_catalog'
-     AND (pg_catalog.strpos($1, o.name::text) > 0 OR pg_catalog.strpos($1, pg_catalog.replace(o.name::text, '"', '""')) > 0)
+     AND CASE WHEN o.name::text COLLATE "C" ~ '^[A-Za-z0-9_$]+$' THEN o.name::text = ANY ($2::text[])
+              ELSE pg_catalog.strpos($1, o.name::text) > 0 OR pg_catalog.strpos($1, pg_catalog.replace(o.name::text, '"', '""')) > 0 END
   SQL
 
 sub visible_schemas ($names, $visible) {
@@ -174,11 +181,7 @@ sub dependent_views_p ($database, $oid) {
 # $known: text of the request, statements and values; what it names is no news.
 sub hide_names_p ($database, $info, $known, $visible) {
     my $text = join "\n", grep { defined } @{$info}{qw(error detail hint)};
-    return query_checked_p($database, $SQL_NAMED, $text)->then(sub ($results) {
-        my @hidden = grep { !$visible->(_place_of($_)) } @{$results->hashes->to_array};
-        my $names  = sub ($part) {
-            return scalar grep { _is_named($part, $_, $known) } @hidden;
-        };
+    return _names_hidden_p($database, $text, $known, $visible)->then(sub ($names) {
         if ($names->($info->{'error'})) {
             hide_message($info);
             return $info;
@@ -201,31 +204,80 @@ sub hide_message ($info) {
     return;
 }
 
+# Promise of a list with a true value for each notice that names a hidden
+# object (VERBOSE names the table, its indexes or its TOAST table, #41)
+sub hidden_notices_p ($database, $notices, $known, $visible) {
+    return _names_hidden_p($database, join("\n", @{$notices}), $known, $visible)->then(sub ($names) {
+        return [map { $names->($_) } @{$notices}];
+    });
+}
+
+# Promise of a function that tells whether a part of $text names an object the
+# user may not see
+sub _names_hidden_p ($database, $text, $known, $visible) {
+    return query_checked_p($database, $SQL_NAMED, $text, _words($text))->then(sub ($results) {
+        return _name_finder([grep { !$visible->(_place_of($_)) } @{$results->hashes->to_array}], $known);
+    });
+}
+
 sub _place_of ($row) {
     return {'dbname' => $row->{'dbname'}} if defined $row->{'dbname'};
     return {'schema' => $row->{'schema'}, defined $row->{'object'} ? ('object' => $row->{'object'}) : ()};
 }
 
-# Whether the line names the object. Behind another qualifier (schema or
-# table) it is something else. What $known has the same way does not count.
-sub _is_named ($line, $row, $known) {
-    for my $part (grep { length } split m/\n/x, $row->{'name'}) {
-        my $quoted  = $part =~ s/"/""/grx;
-        my $pattern = join q{|}, map { _whole_word($_) } $part, $quoted;
-        while ($line =~ m/$pattern/gx) {
-            my ($start, $end) = ($-[0], $+[0]);
-            my ($qualifier) = substr($line, 0, $start) =~ m/("(?:[^"]|"")+"|[\w\$]+)[.]"?\z/x;
-            if (defined $qualifier) {
-                $start     = rindex $line, $qualifier, $start - length($qualifier) - 1;
-                $qualifier = $qualifier =~ s/\A"|"\z//grx =~ s/""/"/grx;
-                next     if !defined $row->{'object'} || $qualifier ne $row->{'schema'};
-                return 1 if index($known, substr $line, $start, $end - $start) < 0;
-            } elsif ($known !~ m/$pattern/x) {
-                return 1;
+sub _words ($text) {
+    my %words = map { $_ => 1 } $text =~ m/[\w\$]+/gx;
+    return [keys %words];
+}
+
+# Function that tells whether a text names one of the objects. There can be
+# thousands of both (notices of a whole database): plain names are looked up
+# by word, the others searched for one by one only if the text has any of them.
+sub _name_finder ($rows, $known) {
+    my %is_known = map { $_ => 1 } @{_words($known)};
+    my (%plain, @other, @literals);
+    for my $row (@{$rows}) {
+        for my $part (grep { length } split m/\n/x, $row->{'name'}) {
+            if ($part =~ m/\A[A-Za-z0-9_\$]+\z/x) {
+                push @{$plain{$part}}, {'row' => $row, 'known' => $is_known{$part}};
+                next;
             }
+            my $quoted  = $part =~ s/"/""/grx;
+            my $pattern = join q{|}, map { _whole_word($_) } $part, $quoted;
+            push @literals, map { quotemeta } $part, $quoted;
+            push @other, {'row' => $row, 'known' => scalar($known =~ m/$pattern/x), 'pattern' => qr/$pattern/x};
         }
     }
-    return 0;
+    my $any_other = join q{|}, @literals;
+    $any_other = qr/$any_other/x;
+    return sub ($text) {
+        for my $word (grep { $plain{$_} } @{_words($text)}) {
+            my $pattern = _whole_word($word);
+            while ($text =~ m/$pattern/gx) {
+                my ($start, $end) = ($-[0], $+[0]);
+                return 1 if grep { _is_named($text, $start, $end, $_, $known) } @{$plain{$word}};
+            }
+        }
+        return 0 if !@other || $text !~ $any_other;
+        for my $entry (@other) {
+            while ($text =~ m/$entry->{'pattern'}/gx) {
+                return 1 if _is_named($text, $-[0], $+[0], $entry, $known);
+            }
+        }
+        return 0;
+    };
+}
+
+# Whether the name found at $start .. $end means the object. Behind another
+# qualifier (schema or table) it is something else. What $known has the same
+# way does not count.
+sub _is_named ($text, $start, $end, $entry, $known) {
+    my ($qualifier) = substr($text, 0, $start) =~ m/("(?:[^"]|"")+"|[\w\$]+)[.]"?\z/x;
+    return !$entry->{'known'} if !defined $qualifier;
+    my $schema = $qualifier =~ s/\A"|"\z//grx =~ s/""/"/grx;
+    return 0 if !defined $entry->{'row'}{'qualifier'} || $schema ne $entry->{'row'}{'qualifier'};
+    my $from = rindex $text, $qualifier, $start - length($qualifier) - 1;
+    return index($known, substr $text, $from, $end - $from) < 0;
 }
 
 sub _whole_word ($name) {
