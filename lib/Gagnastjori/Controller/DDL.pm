@@ -380,13 +380,29 @@ sub _check_copy ($self, $action, $target, $options) {
 # Objects the request names besides its target (kinds with references, #9): the
 # table a foreign key refers to must be visible (404) and its rows readable
 # (data.read, 403), as the key tells which values it holds; the function of a
-# trigger must be visible, as one a view calls.
+# trigger must be visible, as one a view calls. The template of a database is
+# copied with everything in it: it must be visible, and nothing in it may be
+# hidden or unreadable (#32).
 sub _check_references ($self, $kind, $action, $input) {
     return 1 if !$kind->can('references');
     for my $reference (map { $kind->references($action, $_) } ref $input eq 'ARRAY' ? @{$input} : ($input // {})) {
+        if ($reference->{'type'} eq 'database') {
+            return 0 if !$self->_check_template($reference->{'name'});
+            next;
+        }
         my %place = ('schema' => $reference->{'schema'}, 'object' => $reference->{'name'}, 'kind' => undef);
         return 0 if !$self->require_visible($self->permission_target(\%place));
         return 0 if $reference->{'type'} eq 'table' && !$self->require_permission('data.read', \%place);
+    }
+    return 1;
+}
+
+sub _check_template ($self, $dbname) {
+    my %place = ('dbname' => $dbname, 'kind' => undef);
+    return 0 if !$self->require_visible($self->permission_target(\%place));
+    my %options = ('throughout' => 1, 'reason' => qq{on everything in "$dbname", which the new database would contain});
+    for my $capability (qw(tree.browse data.read)) {
+        return 0 if !$self->require_permission($capability, \%place, %options);
     }
     return 1;
 }

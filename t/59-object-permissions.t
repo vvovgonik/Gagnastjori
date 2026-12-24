@@ -234,6 +234,47 @@ subtest 'function of a trigger' => sub {
     is $add->({'schema' => 'pg_catalog', 'name' => 'tsvector_update_trigger'}), 'passed', 'built-in functions are for everyone';
 };
 
+# A new database is a full copy of its template (#32)
+subtest 'template of a database' => sub {
+    my $url    = "/api/connections/$server/ddl/database";
+    my $create = sub (@template) {
+        return outcome('post', $url, 'json' => {'values' => {'name' => 'copy', map { ('template' => $_) } @template}});
+    };
+    my @server = ('dbname' => undef);
+    my @create = (['ddl.create', 'allow', @server], ['tree.browse', 'allow', @server]);
+    my @all    = (@create, ['data.read', 'allow', @server]);
+    my $denied = '403 Permission denied';
+
+    rules(@all, map { ['tree.browse', 'deny', 'dbname' => $_] } qw(hr template1));
+    is $create->('shop'), 'passed',                 'visible and readable database';
+    is $create->('hr'),   '404 Database not found', 'hidden database';
+    is outcome('post', $url, 'json' => {'values' => {'name' => 'copy', 'template' => 'hr'}, 'preview' => \1}), '404 Database not found', 'preview';
+    is $create->(@{$_}),  'passed', 'standard template: ' . ($_->[0] // 'none given') for [], [q{}], ['template0'], ['template1'];
+
+    rules(@create);
+    is $create->('shop'),                     $denied,     'rows not readable';
+    is $client->tx->res->json('/permission'), 'data.read', 'the missing permission is named';
+    is $create->('template1'),                'passed',    'standard template';
+
+    # The copy also contains what is denied inside the template
+    for my $capability (qw(tree.browse data.read)) {
+        for my $scope (['schema' => 'hr'], ['schema' => 'sales', 'object' => 'secret_*'], ['dbname' => 'sh*', 'schema' => 'hr']) {
+            rules(@all, [$capability, 'deny', @{$scope}]);
+            is $create->('shop'),                     $denied,     "$capability denied inside: @{$scope}";
+            is $client->tx->res->json('/permission'), $capability, 'the missing permission is named';
+            unlike $client->tx->res->body, qr/hr|secret/x, 'but not what is denied';
+        }
+        rules(@all, [$capability, 'deny', 'dbname' => 'stock', 'schema' => 'hr']);
+        is $create->('shop'), 'passed', "$capability denied inside another database";
+        rules((grep { $_->[0] ne $capability } @all), ['tree.browse', 'allow', 'schema' => 'sales'], [$capability, 'allow', 'schema' => 'sales']);
+        is $create->('shop'), $denied, "$capability allowed on a part only";
+    }
+
+    my %admin = ('id' => 1, 'is_admin' => 1);
+    ok $app->authz->allowed_throughout(\%admin, [], 'data.read', \%shop), 'administrators copy everything';
+    ok !$app->authz->allowed_throughout({%admin, 'disabled' => 1}, [], 'data.read', \%shop), 'unless disabled';
+};
+
 subtest 'object kinds' => sub {
     rules(['tree.browse', 'allow'], ['ddl.drop', 'allow'], ['ddl.drop', 'deny', 'kind' => 'table']);
     is outcome('delete', "$db_url/ddl/index", 'json' => {'target' => {'schema' => 's', 'name' => 'i'}}), 'passed',                'index';
