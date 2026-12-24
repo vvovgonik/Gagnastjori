@@ -88,6 +88,13 @@ sub label ($class, $target) {
 
 sub actions ($class) { return qw(enable disable); }
 
+# The function of a new trigger; built-in ones are visible to everyone
+sub references ($class, $action, $input) {
+    my $function = $input->{'function'};
+    return if $action ne 'create' || ref $function ne 'HASH' || ($function->{'schema'} // q{}) =~ m/\A(?:pg_catalog|information_schema)\z/x;
+    return {'schema' => $function->{'schema'}, 'name' => $function->{'name'}, 'type' => 'function'};
+}
+
 # The trigger function has to exist and return trigger
 sub validate_p ($class, $database, $action, $input, $target = undef) {
     return Mojo::Promise->resolve if $action ne 'create';

@@ -74,7 +74,7 @@ subtest 'columns' => sub {
         },
         )
         ->status_is(200)
-        ->json_is('/sql/0' => 'ALTER TABLE "public"."orders" ADD COLUMN "Created At" timestamp with time zone NOT NULL DEFAULT now()');
+        ->json_is('/sql/0' => 'ALTER TABLE "public"."orders" ADD COLUMN "Created At" timestamp with time zone NOT NULL DEFAULT (now())');
     $alice->get_ok("$db_url/ddl/column?schema=public&table=orders&name=" . url_escape('Created At'))
         ->status_is(200)
         ->json_is('/type'     => 'timestamp with time zone')
@@ -217,7 +217,9 @@ subtest 'indexes' => sub {
         ->status_is(200)
         ->json_is('/sql' => ['DROP INDEX CONCURRENTLY "public"."customer_email_c"']);
     $alice->delete_ok("$db_url/ddl/index" => $alice_headers => 'json' =>
-            {'target' => {'schema' => 'public', 'name' => 'x'}, 'concurrently' => 1, 'cascade' => 1},)->status_is(422);
+            {'target' => {'schema' => 'public', 'name' => 'customer_pkey'}, 'concurrently' => 1, 'cascade' => 1},)
+        ->status_is(422)
+        ->json_has('/fields/concurrently');
     $alice->get_ok("$db_url/ddl/index/options")->status_is(200)->json_is('/methods/0' => 'btree');
 };
 

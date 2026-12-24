@@ -549,8 +549,13 @@ Benutzers) und niemals Passwörter.
    das SQL nutzt (Spalte, Constraint, Trigger → Tabelle; Index → Name, beim
    Anlegen die Tabelle; Datenbank-DDL → `dbname`; Erweiterung → die Datenbank
    selbst, dazu das angegebene Zielschema), damit kein mitgeschicktes
-   Feld eine Prüfung umlenkt. Umbenennen/Verschieben prüft auch den neuen
-   Ort. Maintenance über ein Schema läuft nur auf den erlaubten Tabellen,
+   Feld eine Prüfung umlenkt. Ein vorhandener Index braucht das Recht auf
+   seinen Namen und auf seine Tabelle (aus dem Katalog,
+   `DDL::Index::owning_table_p`). Worauf ein Statement sonst verweist, wird
+   ebenso geprüft: Zieltabelle eines Fremdschlüssels (sichtbar und
+   `data.read`, denn der Schlüssel verrät vorhandene Werte), auch beim
+   Kopieren einer Tabelle, und die Funktion eines Triggers (sichtbar).
+   Umbenennen/Verschieben prüft auch den neuen Ort. Maintenance über ein Schema läuft nur auf den erlaubten Tabellen,
    eine explizite Liste scheitert an der ersten verbotenen.
 5. **Admin-UI und Audit-Ansicht.**
    Umsetzung: `Controller::Admin` (`/api/admin/users`, `/groups`,

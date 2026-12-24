@@ -73,8 +73,11 @@ sub create ($class, $dbh, $values) {
         invalid('default', 'cannot be combined with identity') if _given($values->{'default'});
         $sql .= ' GENERATED ' . ($identity eq 'always' ? 'ALWAYS' : 'BY DEFAULT') . ' AS IDENTITY';
     }
-    $sql .= ' NOT NULL'                                                     if _flag('not_null', $values->{'not_null'});
-    $sql .= ' DEFAULT ' . check_expression('default', $values->{'default'}) if _given($values->{'default'});
+    $sql .= ' NOT NULL' if _flag('not_null', $values->{'not_null'});
+
+    # In parentheses: what follows a bare default is read as a column
+    # constraint, e.g. a foreign key nobody checked (#18)
+    $sql .= ' DEFAULT (' . check_expression('default', $values->{'default'}) . ')' if _given($values->{'default'});
 
     my @sql     = ($sql);
     my $comment = check_comment('comment', $values->{'comment'});

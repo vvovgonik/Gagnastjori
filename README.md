@@ -129,7 +129,12 @@ bodies are not inspected, which is why writing one needs `query.run`, and so
 does a view calling a function that runs SQL given as text (`query_to_xml`,
 `ts_stat`, `crosstab`, `dblink`, …) or an expression doing so (default,
 `CHECK`, `USING`, index, trigger `WHEN`). Functions an expression calls by name
-must be visible too. Some capabilities cannot be
+must be visible too. The table a new foreign key refers to must be visible
+and its rows readable (`data.read`), because the key tells which values it
+holds; that also applies to the foreign keys of a copied table. The function
+of a new trigger must be visible. An existing index needs the capability on
+its table as well as on its own name, and the index of a hidden table does not
+exist (`404`). Some capabilities cannot be
 narrowed that far: `terminal.use`, `monitor.*`, `serverlog.*` and `role.manage` apply per
 server, `app.admin` and `query.history` only globally; their routes below
 `/db/:dbname` (psql terminal, rolling back prepared transactions, query

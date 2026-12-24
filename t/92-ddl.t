@@ -184,8 +184,8 @@ subtest 'create table' => sub {
         [
         qq{CREATE UNLOGGED TABLE "app"."Order ""1""" (\n} .
             qq{    "id" bigint GENERATED ALWAYS AS IDENTITY,\n} .
-            qq{    "created" timestamp(3) with time zone NOT NULL DEFAULT now(),\n} .
-            qq{    "note" text DEFAULT 'it''s; fine',\n} .
+            qq{    "created" timestamp(3) with time zone NOT NULL DEFAULT (now()),\n} .
+            qq{    "note" text DEFAULT ('it''s; fine'),\n} .
             qq{    PRIMARY KEY ("id", "created")\n} .
             q{) PARTITION BY RANGE ("created") TABLESPACE "fast"},
         'ALTER TABLE "app"."Order ""1""" OWNER TO "bob"',
@@ -266,7 +266,7 @@ subtest 'columns' => sub {
     my $column = ddl_kind('column');
     my %target = ('schema' => 'app', 'table' => 'T 1', 'name' => 'c');
     is_deeply [$column->create($dbh, {%target, '_sql_type' => 'integer', 'not_null' => 1, 'default' => '0', 'comment' => 'x'})],
-        ['ALTER TABLE "app"."T 1" ADD COLUMN "c" integer NOT NULL DEFAULT 0', q{COMMENT ON COLUMN "app"."T 1"."c" IS 'x'}], 'add';
+        ['ALTER TABLE "app"."T 1" ADD COLUMN "c" integer NOT NULL DEFAULT (0)', q{COMMENT ON COLUMN "app"."T 1"."c" IS 'x'}], 'add';
     is_deeply [$column->create($dbh, {%target, '_sql_type' => 'bigint', 'identity' => 'always'})],
         ['ALTER TABLE "app"."T 1" ADD COLUMN "c" bigint GENERATED ALWAYS AS IDENTITY'], 'identity';
     ok error_of(sub { $column->create($dbh, {%target, 'type' => 'int'}); }), 'type must be resolved';
@@ -749,7 +749,7 @@ subtest 'domains' => sub {
             },
         ),
         ],
-        ['CREATE DOMAIN "app"."pos" AS integer DEFAULT 1 NOT NULL CONSTRAINT "positive" CHECK (VALUE > 0) CHECK (VALUE < 100)'], 'create';
+        ['CREATE DOMAIN "app"."pos" AS integer DEFAULT (1) NOT NULL CONSTRAINT "positive" CHECK (VALUE > 0) CHECK (VALUE < 100)'], 'create';
     ok error_of(sub { $domain->create($dbh, {'schema' => 'app', 'name' => 'd', 'type' => 'int'}); })->fields->{'type'},
         'type must be resolved';
     ok error_of(sub {
