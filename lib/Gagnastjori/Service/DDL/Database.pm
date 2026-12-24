@@ -24,6 +24,9 @@ my @ENCODINGS = qw(
 );
 my @PROVIDERS = qw(libc icu);
 
+# On every server: named to everyone
+my %STANDARD_TEMPLATE = map { $_ => 1 } qw(template0 template1);
+
 my $SQL_PROPERTIES = <<~'SQL';
   SELECT d.datname AS name,
          pg_catalog.pg_get_userbyid(d.datdba) AS owner,
@@ -151,7 +154,7 @@ sub prepare ($class, $context, $action, $target, $input) {
     return;
 }
 
-sub properties_p ($class, $database, $target) {
+sub properties_p ($class, $database, $target, $visible) {
     my $name = check_name('name', $target->{'name'});
     return query_checked_p($database, $SQL_PROPERTIES, $name)->then(sub ($results) {
         my $row = $results->hash or
@@ -163,11 +166,11 @@ sub properties_p ($class, $database, $target) {
 }
 
 # Choices for the create dialog
-sub options_p ($class, $database, $query = {}) {
+sub options_p ($class, $database, $query, $visible) {
     return query_checked_p($database, $SQL_OPTIONS)->then(sub ($results) {
         my $row = $results->hash;
         return {
-            'templates'          => $row->{'templates'}   // [],
+            'templates'          => [grep { $STANDARD_TEMPLATE{$_} || $visible->({'dbname' => $_}) } @{$row->{'templates'} // []}],
             'tablespaces'        => $row->{'tablespaces'} // [],
             'locales'            => [_unique('C', 'POSIX', @{$row->{'locales'} // []})],
             'encodings'          => [@ENCODINGS],

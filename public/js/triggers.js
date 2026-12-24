@@ -7,7 +7,7 @@
 
 import { explainButton } from './ai-explain.js';
 import { api } from './api.js';
-import { confirmDropDialog, ddlPath, openObjectDialog } from './ddl.js';
+import { confirmDropDialog, ddlPath, definitionText, openObjectDialog } from './ddl.js';
 import { h } from './dom.js';
 import { t } from './i18n.js';
 import { afterChange } from './structure.js';
@@ -122,12 +122,12 @@ export async function editTrigger({ node, tree, renameOnly = false }) {
             h(
               'span',
               { class: 'ddl-info-sql' },
-              props.definition,
-              explainButton(() => ({ context: context(rel), sql: props.definition, source: 'trigger', name: props.name })),
+              definitionText(props),
+              props.definition ? explainButton(() => ({ context: context(rel), sql: props.definition, source: 'trigger', name: props.name })) : null,
             ),
           ],
           [t('State'), enabledLabel(props.enabled)],
-          [t('Trigger function'), `${props.function.schema}.${props.function.name}()`],
+          ...(props.function ? [[t('Trigger function'), `${props.function.schema}.${props.function.name}()`]] : []),
           ...(props.inherited ? [[t('Note'), t('Cloned from the trigger of the partitioned table.')]] : []),
         ],
     fields: [

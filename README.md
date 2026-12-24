@@ -112,9 +112,10 @@ rules of all groups of a user, the most specific rule wins and deny wins
 over allow at the same level; without a rule a capability is denied.
 
 Databases, schemas and objects without `tree.browse` are **hidden**: the
-object tree, ERD, AI context and maintenance lists leave them out, the
-monitor shows neither sessions nor statistics of hidden databases, and
-requests on them answer `404` (`Database not found`, `Schema not found`,
+object tree, ERD, AI context, maintenance lists and the choices of the DDL
+dialogs leave them out, the monitor shows neither sessions nor statistics of
+hidden databases nor maintenance of hidden tables, and requests on them
+answer `404` (`Database not found`, `Schema not found`,
 `Object not found`) – even with the capability of the request. Objects in
 the request body count as well: DDL targets (columns, constraints and
 triggers by their table, a created index by its table), every table of a
@@ -134,7 +135,11 @@ and its rows readable (`data.read`), because the key tells which values it
 holds; that also applies to the foreign keys of a copied table. The function
 of a new trigger must be visible. An existing index needs the capability on
 its table as well as on its own name, and the index of a hidden table does not
-exist (`404`). Some capabilities cannot be
+exist (`404`). Properties name no hidden object either: dependency lists only
+count them (`hidden: {"<list>": n}`), because `CASCADE` drops them all the
+same, and a constraint or trigger that refers to one has no `definition`
+(`hidden: {"definition": 1}`). SQL written by users (view queries, defaults,
+running queries) is shown as it is. Some capabilities cannot be
 narrowed that far: `terminal.use`, `monitor.*`, `serverlog.*` and `role.manage` apply per
 server, `app.admin` and `query.history` only globally; their routes below
 `/db/:dbname` (psql terminal, rolling back prepared transactions, query
@@ -879,7 +884,8 @@ enough. A `schema` it is put into must be visible and allowed as well.
   start time), `activity` (`pg_stat_activity` without the monitor's own connection,
   incl. wait events, duration, `pg_blocking_pids`), `databases` (`pg_stat_database`
   with cache hit ratio), `totals` and `maintenance` (see below); sessions,
-  statistics and maintenance of hidden databases are left out
+  statistics and maintenance of hidden databases are left out, and so are
+  autovacuum workers and maintenance on hidden tables
 - `POST /api/connections/:id/pids/:pid/cancel` – `pg_cancel_backend`, with
   `{"terminate": true}` `pg_terminate_backend`; missing privileges `403`,
   unknown pid `404`
@@ -940,7 +946,8 @@ with VACUUM (FREEZE).
   databases: [{datname, is_template, allow_connections, xid_age, mxid_age,
   xid: {age, level, remaining, share, thresholds}, mxid: {...}, level}],
   transactions, prepared, slots, vacuums}` (a list is `null` without the
-  privilege to read it; at most 50 entries each, the oldest first)
+  privilege to read it; at most 50 entries each, the oldest first; without
+  hidden databases and tables, `level` is the worst of the listed databases)
 - `GET /api/connections/:id/db/:dbname/maintenance/frozen` → `{settings,
   tables: [{schema, name, kind, xid_age, mxid_age, size_bytes, last_vacuum,
   last_autovacuum, xid, mxid, level}]}` (a lower `autovacuum_freeze_max_age`

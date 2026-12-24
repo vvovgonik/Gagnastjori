@@ -34,14 +34,15 @@ our @EXPORT_OK = qw(ddl_kind ddl_kinds);
 #   create($dbh, \%values)        → list of SQL statements
 #   alter($dbh, \%target, \%changes)
 #   drop($dbh, \%target, \%options)
-#   properties_p($database, \%target) → promise of a hash (edit/drop dialogs)
+#   properties_p($database, \%target, $visible) → promise of a hash (edit/drop
+#                                 dialogs)
 #   label(\%target)               → name for logs
 #
 # Optional:
 #   level                         'server' for objects of the whole server
 #                                 (run on the maintenance database), default
 #                                 'database'
-#   options_p($database, \%query) → promise of choices for the dialogs
+#   options_p($database, \%query, $visible) → promise of choices for the dialogs
 #                                 (query: parameters of GET .../options)
 #   prepare(\%context, $action, \%target, \%input) before execution
 #                                 (context: connmgr, user_id, server_id)
@@ -56,6 +57,10 @@ our @EXPORT_OK = qw(ddl_kind ddl_kinds);
 #   view_sources_p($database, \%view)  views whose query the request writes,
 #                                 the statement that does so, and what the
 #                                 query reads: checked right after the statement
+#
+# $visible tells whether the user may see a place ({schema}, {schema, object},
+# {dbname}): names from the catalog that end up in an answer go through it
+# (Gagnastjori::Service::DDL::Visible).
 #
 # Builders only produce SQL: identifiers are quoted with quote_identifier,
 # literals (comments) with quote - DDL statements take no bind parameters.

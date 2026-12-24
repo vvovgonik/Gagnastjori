@@ -14,7 +14,7 @@ import { cspNonce } from './csp.js';
 import { openDialog } from './dialog.js';
 import { h } from './dom.js';
 import { fieldRow, showFieldErrors, statusBox } from './forms.js';
-import { t } from './i18n.js';
+import { t, tn } from './i18n.js';
 import { showToast } from './toast.js';
 import { getTabs, hasAction, runAction } from './workspace.js';
 
@@ -41,6 +41,24 @@ export function urlEscape(text) {
 /** Tree node id from its parts, e.g. nodeId('conn', 1, 'db', 'app', 'schema', 'public'). */
 export function nodeId(...parts) {
   return parts.map(urlEscape).join('/');
+}
+
+/**
+ * Names for a message or info line: at most max of them, then how many more
+ * the user may not see (the server counts those, but does not name them).
+ * @param {string[]} names
+ * @param {number|undefined} hidden  props.hidden[list]
+ * @param {number} [max]
+ * @returns {string}  '' without names and hidden objects
+ */
+export function nameList(names, hidden, max = Infinity) {
+  const shown = names.slice(0, max).join(', ') + (names.length > max ? ' …' : '');
+  return [shown, hidden ? tn('{n} object not visible to you', '{n} objects not visible to you', hidden) : ''].filter(Boolean).join(', ');
+}
+
+/** Definition of a constraint or trigger; null when it names an object the user may not see. */
+export function definitionText(props) {
+  return props.hidden?.definition ? t('Refers to an object that is not visible to you.') : props.definition;
 }
 
 /**

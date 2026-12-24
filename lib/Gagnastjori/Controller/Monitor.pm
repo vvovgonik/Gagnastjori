@@ -12,7 +12,7 @@ use Mojo::Promise;
 use Gagnastjori::Exception;
 use Gagnastjori::Plugin::Errors;
 use Gagnastjori::Service::PgResults  qw(query_checked_p);
-use Gagnastjori::Service::Progress   qw(progress_sql progress_entry);
+use Gagnastjori::Service::Progress   qw(autovacuum_places progress_sql progress_entry);
 use Gagnastjori::Service::Wraparound qw(wraparound_state worst_level @WRAPAROUND_SETTINGS $WRAP_LIMIT);
 
 my $MAX_BLOCKERS = 50;
@@ -52,7 +52,6 @@ my %SQL_BLOCKERS = (
        WHERE (a.backend_xid IS NOT NULL OR a.backend_xmin IS NOT NULL)
          AND a.pid <> pg_catalog.pg_backend_pid()
        ORDER BY greatest(pg_catalog.age(a.backend_xid), pg_catalog.age(a.backend_xmin)) DESC NULLS LAST, a.pid
-       LIMIT $1
       SQL
     'prepared' => <<~'SQL',
       SELECT p.gid,
@@ -63,7 +62,6 @@ my %SQL_BLOCKERS = (
              pg_catalog.age(p.transaction) AS xid_age
         FROM pg_catalog.pg_prepared_xacts p
        ORDER BY pg_catalog.age(p.transaction) DESC, p.gid
-       LIMIT $1
       SQL
     'slots' => <<~'SQL',
       SELECT s.slot_name,
@@ -77,7 +75,6 @@ my %SQL_BLOCKERS = (
         FROM pg_catalog.pg_replication_slots s
        WHERE s.xmin IS NOT NULL OR s.catalog_xmin IS NOT NULL
        ORDER BY greatest(pg_catalog.age(s.xmin), pg_catalog.age(s.catalog_xmin)) DESC, s.slot_name
-       LIMIT $1
       SQL
 
     # autovacuum names these runs "autovacuum: VACUUM s.t (to prevent wraparound)"
@@ -89,7 +86,6 @@ my %SQL_BLOCKERS = (
         FROM pg_catalog.pg_stat_activity a
        WHERE a.backend_type = 'autovacuum worker' AND a.query LIKE '%(to prevent wraparound)%'
        ORDER BY a.query_start
-       LIMIT $1
       SQL
 );
 my @BLOCKERS = qw(transactions prepared slots vacuums);
@@ -181,13 +177,7 @@ sub stats ($self) {
     my %stats;
     $self->render_later;
 
-    # Only sessions, statistics and maintenance of the databases the user may
-    # see; sessions without a database (background processes) stay
-    my %visible;
-    my $visible = sub ($row) {
-        my $name = $row->{'datname'} // return 1;
-        return $visible{$name} //= $self->visible({'dbname' => $name});
-    };
+    my $visible = $self->_visible_rows;
 
     return query_checked_p($database, $SQL_SERVER)->then(sub ($results) {
         $stats{'server'} = $results->hash;
@@ -202,7 +192,7 @@ sub stats ($self) {
         # running maintenance (Service::Progress); left out when it fails
         return query_checked_p($database, progress_sql($database->dbh->{'pg_server_version'}))->then(
             sub ($progress) {
-                $stats{'maintenance'} = [grep { $visible->($_) } map { progress_entry($_) } @{$progress->expand->hashes->to_array}];
+                $stats{'maintenance'} = [map { progress_entry($_) } grep { $visible->($_) } @{$progress->expand->hashes->to_array}];
                 return;
             },
             sub ($err) { $stats{'maintenance'} = undef; return; },
@@ -249,6 +239,7 @@ sub cancel ($self) {
 #     transactions, prepared, slots, vacuums (each undef without privilege) }
 sub wraparound ($self) {
     my $database = $self->_database or return;
+    my $visible  = $self->_visible_rows;
     my %answer   = ('limit' => $WRAP_LIMIT);
     $self->render_later;
 
@@ -256,14 +247,19 @@ sub wraparound ($self) {
         $answer{'settings'} = $results->expand->hash->{'settings'} // {};
         return query_checked_p($database, $SQL_WRAPAROUND_DATABASES);
     })->then(sub ($results) {
-        $answer{'databases'} = [map { _wraparound_database($_, $answer{'settings'}) } @{$results->hashes->to_array}];
-        $answer{'level'}     = worst_level(map { $_->{'level'} } @{$answer{'databases'}});
+        $answer{'databases'} =
+            [map { _wraparound_database($_, $answer{'settings'}) } grep { $visible->($_) } @{$results->hashes->to_array}];
+        $answer{'level'} = worst_level(map { $_->{'level'} } @{$answer{'databases'}});
         return;
     });
     for my $name (@BLOCKERS) {
         $chain = $chain->then(sub (@ignored) {
-            return query_checked_p($database, $SQL_BLOCKERS{$name}, $MAX_BLOCKERS)->then(
-                sub ($results) { $answer{$name} = _numbers($results->hashes->to_array); return; },
+            return query_checked_p($database, $SQL_BLOCKERS{$name})->then(
+                sub ($results) {
+                    my @rows = grep { $visible->($_) } @{$results->hashes->to_array};
+                    $answer{$name} = _numbers([@rows > $MAX_BLOCKERS ? @rows[0 .. $MAX_BLOCKERS - 1] : @rows]);
+                    return;
+                },
                 sub ($err) {
                     my $info = Gagnastjori::Plugin::Errors::pg_error_info($err, $database);
                     return Mojo::Promise->reject($err) if ($info->{'sqlstate'} // '') ne '42501';
@@ -340,6 +336,22 @@ sub rollback_prepared ($self) {
     })->catch(sub ($err) {
         $self->_render_signal_error($err, $database);
     });
+}
+
+# Filter for rows about sessions, statistics and maintenance: only those of
+# the databases the user may see (rows without a database, such as background
+# processes, stay), and no table the user may not see - named by the row
+# (Service::Progress) or by the query of an autovacuum worker. What users
+# write in their queries is not looked at.
+sub _visible_rows ($self) {
+    my $visible = $self->visible_places;
+    return sub ($row) {
+        my $dbname = $row->{'datname'} // ($row->{'progress'} // {})->{'datname'} // return 1;
+        return 0 if !$visible->({'dbname' => $dbname});
+        my @places = autovacuum_places($row->{'query'});
+        push @places, {'schema' => $row->{'relation_schema'}, 'object' => $row->{'relation_name'}} if defined $row->{'relation_name'};
+        return !grep { !$visible->({'dbname' => $dbname, %{$_}}) } @places;
+    };
 }
 
 sub _wraparound_database ($row, $settings) {

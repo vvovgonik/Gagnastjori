@@ -32,7 +32,7 @@ import { api } from './api.js';
 import { showContextMenu } from './contextmenu.js';
 import { openDialog } from './dialog.js';
 import { h } from './dom.js';
-import { ddlPath, nodeId } from './ddl.js';
+import { ddlPath, nameList, nodeId } from './ddl.js';
 import {
   bounds,
   boxesInFrame,
@@ -1099,7 +1099,8 @@ class ErdView {
     const inDiagram = this.edges.filter((edge) => edge.from !== edge.to && keys.includes(edge.to)).length;
     const warning = Promise.all(tables.map((table) => api.get(ddl, { query: table, toast: false }))).then((all) => {
       const views = [...new Set(all.flatMap((props) => props.dependent_views))];
-      const outside = all.reduce((sum, props) => sum + props.referencing_foreign_keys.length, 0) - inDiagram;
+      const hiddenViews = all.reduce((sum, props) => sum + props.hidden.dependent_views, 0);
+      const outside = all.reduce((sum, props) => sum + props.referencing_foreign_keys.length + props.hidden.referencing_foreign_keys, 0) - inDiagram;
       const parts = [];
       if (impact.incoming) {
         parts.push(tn(
@@ -1109,7 +1110,7 @@ class ErdView {
         ));
       }
       if (outside > 0) parts.push(tn('{n} further foreign key of a table outside the diagram (dropped with CASCADE).', '{n} further foreign keys of tables outside the diagram (dropped with CASCADE).', outside));
-      if (views.length) parts.push(t('Dependent views (dropped with CASCADE): {views}', { views: views.join(', ') }));
+      if (views.length || hiddenViews) parts.push(t('Dependent views (dropped with CASCADE): {views}', { views: nameList(views, hiddenViews) }));
       return parts.join('\n') || null;
     });
     dropTables({ m: { conn_id: connId, dbname }, tables, notes, warning, onDone: () => this._changed() });
