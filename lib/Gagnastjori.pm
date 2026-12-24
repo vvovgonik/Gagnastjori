@@ -33,7 +33,7 @@ use Gagnastjori::Service::Password;
 use Gagnastjori::Service::Terminal;
 use Gagnastjori::Sessions;
 
-our $VERSION = '1.0.0';
+our $VERSION = '1.1.0';
 
 my $MIN_MASTER_KEY_LENGTH = 32;
 
