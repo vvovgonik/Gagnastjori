@@ -330,6 +330,45 @@ subtest 'materialized views' => sub {
     like definition_of('m_customer'), qr/name/x, 'allowed definition';
 };
 
+# The query of a materialized view runs when it is filled: only after the
+# check, or an error message shows values of a hidden table (issue #21)
+subtest 'materialized views are checked before their query runs' => sub {
+    $fixture->db->query('INSERT INTO hr.staff VALUES (2, 7777)');
+    $fixture->db->query(q{INSERT INTO sales.customer VALUES (1, 'seen')});
+    my $failing = 'SELECT (salary::text || $$x$$)::integer AS a FROM hr.staff';
+    create_ok('matview', 'm_error', $failing, 404)->json_is('/error' => 'Schema not found')->content_unlike(qr/(?:5000|7777)x/x);
+    ok !exists_in_sales('m_error'), 'rolled back';
+
+    my %target = ('schema' => 'sales', 'name' => 'm_customer');
+    my $change = sub (%changes) {
+        return $carol->patch_ok("$base/ddl/matview" => \%headers => 'json' => {'target' => \%target, 'changes' => \%changes});
+    };
+    $change->('definition' => $failing)->status_is(404)->content_unlike(qr/(?:5000|7777)x/x);
+    $change->('definition' => $failing, 'name' => 'm_moved')->status_is(404)->content_unlike(qr/(?:5000|7777)x/x);
+    like definition_of('m_customer'), qr/customer/x, 'old definition kept';
+
+    $carol->post_ok(
+        "$base/ddl/matview" => \%headers => 'json' => {
+            'values' => [
+                {'schema' => 'sales', 'name' => 'm_first',  'definition' => 'SELECT id FROM sales.customer'},
+                {'schema' => 'sales', 'name' => 'm_second', 'definition' => $failing},
+            ],
+        },
+    )->status_is(404)->content_unlike(qr/(?:5000|7777)x/x);
+    ok !exists_in_sales('m_first'), 'the first of several rolled back as well';
+
+    # Visible data: filled as before, and errors of the query are shown
+    create_ok('matview', 'm_filled', 'SELECT name FROM sales.customer', 200);
+    is $fixture->db->query('SELECT name FROM sales.m_filled')->array->[0], 'seen', 'filled';
+    $change->('definition' => 'SELECT name AS n FROM sales.customer', 'name' => 'm_moved')->status_is(200);
+    is $fixture->db->query('SELECT n FROM sales.m_moved')->array->[0], 'seen', 'filled again and renamed';
+    create_ok('matview', 'm_error', 'SELECT name::integer AS a FROM sales.customer', 422)
+        ->json_is('/sqlstate' => '22P02')
+        ->json_like('/error' => qr/seen/x)
+        ->json_is('/statement' => 2);
+    ok !exists_in_sales('m_error'), 'rolled back';
+};
+
 subtest 'preview builds without checking' => sub {
     $carol->post_ok("$base/ddl/view" => \%headers => 'json' =>
             {'preview' => 1, 'values' => {'schema' => 'sales', 'name' => 'v_preview', 'definition' => 'SELECT * FROM hr.staff'}},)

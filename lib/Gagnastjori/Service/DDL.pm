@@ -52,6 +52,10 @@ our @EXPORT_OK = qw(ddl_kind ddl_kinds);
 #                                 (e.g. truncate), POST .../ddl/:kind/action/:action
 #   redact($sql)                  statement as shown, logged and stored
 #                                 (e.g. passwords masked)
+#   defined_views($action, \%object, \%changes), defines_view($sql),
+#   view_sources_p($database, \%view)  views whose query the request writes,
+#                                 the statement that does so, and what the
+#                                 query reads: checked right after the statement
 #
 # Builders only produce SQL: identifiers are quoted with quote_identifier,
 # literals (comments) with quote - DDL statements take no bind parameters.

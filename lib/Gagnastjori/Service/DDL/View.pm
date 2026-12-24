@@ -164,16 +164,21 @@ sub drop ($class, $dbh, $target, $options) {
     return ('DROP VIEW ' . qualified($dbh, $schema, $name) . ($options->{'cascade'} ? ' CASCADE' : ''));
 }
 
-# Views whose query a request writes, as {schema, name} where they are once
-# the statements ran (a rename or move in the same change included).
-# Controller::DDL checks the relations they read (view_sources_p) before
-# the transaction commits: a view must not show what the user may not see.
+# Views whose query a request writes, as {schema, name} where the statement that
+# defines them puts them (defines_view; a rename or move comes later).
+# Controller::DDL checks the relations they read (view_sources_p) right after
+# that statement: a view must not show what the user may not see.
 # $object: values (create) or target (alter); $changes: changes (alter)
 sub defined_views ($class, $action, $object, $changes = undef) {
-    return                                               if ref $object ne 'HASH';
-    return {map { $_ => $object->{$_} } qw(schema name)} if $action eq 'create';
-    return if $action ne 'alter' || ref $changes ne 'HASH' || !exists $changes->{'definition'};
-    return {map { $_ => exists $changes->{$_} ? $changes->{$_} : $object->{$_} } qw(schema name)};
+    return if ref $object ne 'HASH';
+    return if $action ne 'create' && ($action ne 'alter' || ref $changes ne 'HASH' || !exists $changes->{'definition'});
+    return {map { $_ => $object->{$_} } qw(schema name)};
+}
+
+# Whether a statement built here writes the query of a view: one for each of
+# the defined_views, in their order
+sub defines_view ($class, $sql) {
+    return $sql =~ m/\ACREATE[ ](?:OR[ ]REPLACE[ ]|MATERIALIZED[ ])?VIEW[ ]/x;
 }
 
 # Relations the query of a view or materialized view reads directly and
