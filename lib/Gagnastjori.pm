@@ -299,6 +299,7 @@ sub _setup_permission_helpers ($self) {
 
     #   within => 1: also allowed if allowed for something inside the target
     #   (routes whose objects the controller checks itself)
+    #   throughout => 1: only if nothing inside the target is denied
     $self->helper(
         'permitted' => sub ($c, $capability, $extra = {}, %options) {
             my $target = $c->permission_target($extra);
@@ -307,7 +308,7 @@ sub _setup_permission_helpers ($self) {
             # usable if the capability is allowed anywhere
             return scalar grep { $_ eq $capability } @{$c->authz->available($c->current_user, $c->permission_rules)}
                 if !defined $target->{'server_id'} && $c->authz->narrowest_scope($capability) ne 'global';
-            my $check = $options{'within'} ? 'allowed_within' : 'allowed';
+            my $check = $options{'within'} ? 'allowed_within' : $options{'throughout'} ? 'allowed_throughout' : 'allowed';
             return $c->authz->$check($c->current_user, $c->permission_rules, $capability, $target);
         },
     );
@@ -353,13 +354,15 @@ sub _setup_permission_helpers ($self) {
             return $c->require_visible($c->permission_target($visible)) && $c->require_permission($capability, $extra);
         },
     );
+
+    # reason => '...': added to the message, e.g. what the permission is needed on
     $self->helper(
         'require_permission' => sub ($c, $capability, $extra = {}, %options) {
             return 1 if $c->permitted($capability, $extra, %options);
             $c->log_denied($capability, $extra);
             $c->reply->json_error(
                 403, 'Permission denied',
-                'detail'     => "Your account lacks the permission $capability",
+                'detail'     => join(q{ }, "Your account lacks the permission $capability", $options{'reason'} // ()),
                 'permission' => $capability,
             );
             return 0;

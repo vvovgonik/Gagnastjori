@@ -555,6 +555,10 @@ Benutzers) und niemals Passwörter.
    ebenso geprüft: Zieltabelle eines Fremdschlüssels (sichtbar und
    `data.read`, denn der Schlüssel verrät vorhandene Werte), auch beim
    Kopieren einer Tabelle, und die Funktion eines Triggers (sichtbar).
+   Die Vorlage einer neuen Datenbank wird ganz kopiert, und für die Kopie
+   gelten Regeln mit dem alten Namen nicht mehr. Sie braucht deshalb
+   `tree.browse` und `data.read` auf der ganzen Datenbank ohne Verbot darin
+   (`Authz::allowed_throughout`); `template0` und `template1` sind frei (#32).
    Namen aus dem Katalog in Antworten (Auswahllisten, Abhängigkeiten,
    Constraint- und Trigger-Definitionen, Monitor) laufen durch dieselbe
    Sichtbarkeit (`visible_places`, `Service::DDL::Visible`): Unsichtbares wird

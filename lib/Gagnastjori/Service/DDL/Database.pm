@@ -24,7 +24,7 @@ my @ENCODINGS = qw(
 );
 my @PROVIDERS = qw(libc icu);
 
-# On every server: named to everyone
+# On every server: named to everyone and free to use as template
 my %STANDARD_TEMPLATE = map { $_ => 1 } qw(template0 template1);
 
 my $SQL_PROPERTIES = <<~'SQL';
@@ -66,6 +66,14 @@ sub transactional ($class, $request = undef) { return 0; }
 sub level ($class) { return 'server'; }
 
 sub label ($class, $target) { return $target->{'name'} // ''; }
+
+# The template of a new database, which is copied as a whole (a malformed one
+# is refused by create)
+sub references ($class, $action, $input) {
+    my $template = $input->{'template'} // q{};
+    return if $action ne 'create' || ref $template || $template eq q{} || $STANDARD_TEMPLATE{$template};
+    return {'name' => $template, 'type' => 'database'};
+}
 
 # { name, owner?, template?, encoding?, locale_provider?, lc_collate?, lc_ctype?,
 #   icu_locale?, tablespace?, connection_limit?, comment? }

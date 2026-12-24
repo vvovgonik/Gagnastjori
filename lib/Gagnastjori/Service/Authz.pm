@@ -135,7 +135,16 @@ sub allowed ($self, $user, $rules, $capability, $target = {}) {
 sub allowed_within ($self, $user, $rules, $capability, $target = {}) {
     return 1 if $self->allowed($user, $rules, $capability, $target);
     return 0 if !$user || $user->{'disabled'};
-    return _allowed_below($rules, $capability, $target) ? 1 : 0;
+    return _rule_below($rules, $capability, 'allow', $target) ? 1 : 0;
+}
+
+# Like allowed(), but only true if no deny rule exists for something inside
+# the target either: for what takes the target as a whole (e.g. a copy of a
+# database). A narrower allow rule within the denied part does not help.
+sub allowed_throughout ($self, $user, $rules, $capability, $target = {}) {
+    return 0 if !$self->allowed($user, $rules, $capability, $target);
+    return 1 if $user->{'is_admin'};
+    return _rule_below($rules, $capability, 'deny', $target) ? 0 : 1;
 }
 
 # Whether the user may see the target in the object tree (section 5.2: what
@@ -225,14 +234,14 @@ sub _matches ($level, $want, $have) {
     return $want eq $have;
 }
 
-# An allow rule for the capability that is narrower than the target and
-# lies inside it
-sub _allowed_below ($rules, $capability, $target) {
+# A rule for the capability with this effect that is narrower than the target
+# and lies inside it
+sub _rule_below ($rules, $capability, $effect, $target) {
     my @path = grep { defined $target->{$_} } @LEVELS;
     return 0 if @path == @LEVELS;
     my $next = $LEVELS[scalar @path];
     for my $rule (@{$rules}) {
-        next     if $rule->{'capability'} ne $capability || $rule->{'effect'} ne 'allow' || !defined $rule->{$next};
+        next     if $rule->{'capability'} ne $capability || $rule->{'effect'} ne $effect || !defined $rule->{$next};
         return 1 if !grep { !defined $rule->{$_} || !_matches($_, $rule->{$_}, $target->{$_}) } @path;
     }
     return 0;
