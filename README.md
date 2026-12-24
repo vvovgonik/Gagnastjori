@@ -710,7 +710,9 @@ columns, constraints, indexes, comments) plus the partition key and table
 comment, own sequences for `serial` columns, optionally the foreign keys (a
 self reference points to the copy) and the rows (`INSERT … OVERRIDING SYSTEM
 VALUE` without generated columns, sequences set after them) – in one
-transaction. Properties list dependent views and referencing foreign keys.
+transaction. Besides `ddl.action` on the source a copy needs `ddl.create` for
+the new table and, with `data`, `data.read` on the source. Properties list
+dependent views and referencing foreign keys.
 
 Autovacuum per table: changes `autovacuum` `{"name" | "toast.name": value |
 null}` build `ALTER TABLE … SET (…)` and `RESET (…)` (`null` or `""` resets)
