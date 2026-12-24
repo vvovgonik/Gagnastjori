@@ -14,7 +14,7 @@ use Gagnastjori::Exception;
 use Gagnastjori::Service::SQLScript qw(sql_lexer split_statements);
 
 our @EXPORT_OK =
-    qw(check_name check_optional_name check_comment check_int check_bigint check_bool check_choice check_locale check_expression check_query qualified literal invalid);
+    qw(check_name check_optional_name check_comment check_int check_bigint check_bool check_choice check_locale check_expression calls_in_expressions check_query qualified literal invalid);
 
 # Validation and quoting shared by the object kinds of Gagnastjori::Service::DDL.
 # Invalid input dies with a 422 Gagnastjori::Exception naming the field.
@@ -97,6 +97,9 @@ sub check_locale ($field, $value) {
 # which runs every statement of the text.
 my %OPENING = (')' => '(', ']' => '[');
 
+# Names called in the expressions checked since calls_in_expressions started
+my @called;
+
 sub check_expression ($field, $value) {
     invalid($field, 'must be text')                            if !defined $value || ref $value;
     invalid($field, 'must not be longer than 1000 characters') if length $value > 1000;
@@ -104,10 +107,15 @@ sub check_expression ($field, $value) {
     invalid($field, 'is required')                             if $value !~ m/\S/x;
     my $not_single = 'must be a single expression (no ";" or comments)';
     my @open;
+    my @recent     = (q{}) x 3;        # the last tokens without spaces, latest first
     my $next_token = sql_lexer($value);
+
     while (my ($type, $text, undef, $closed) = $next_token->()) {
         invalid($field, $not_single)                 if $type eq 'comment';
         invalid($field, 'has an unterminated quote') if !$closed;
+        next if $type eq 'space';
+        push @called, _called_name($field, $text, @recent);
+        @recent = ($text, @recent[0, 1]);
         next if $type ne 'char';
         invalid($field, $not_single) if $text eq ';' || ($text eq ',' && !@open);
         push @open, $text if $text eq '(' || $text eq '[';
@@ -115,6 +123,28 @@ sub check_expression ($field, $value) {
     }
     invalid($field, $not_single) if @open;
     return $value;
+}
+
+# The function name if the token is the parenthesis of a call: a word or quoted
+# name before it, in the spellings PostgreSQL may look up. Unquoted names are
+# folded to lower case: ASCII letters always, others depending on the encoding.
+# U&"..." can spell any name with escapes and is not accepted as one.
+sub _called_name ($field, $text, @recent) {
+    my $escaped = $recent[0] =~ m/\A"/x && $recent[1] eq q{&} && lc $recent[2] eq 'u';
+    invalid($field, 'must not call a function by a name written as U&"..."') if $escaped && ($text eq '(' || lc $text eq 'uescape');
+    return if $text ne '(' || $recent[0] !~ m/\A["\w[:^ascii:]]/x;
+    return $recent[0] =~ s/\A"|"\z//gxr =~ s/""/"/gxr if $recent[0] =~ m/\A"/x;
+    return ($recent[0] =~ tr/A-Z/a-z/r, lc $recent[0]);
+}
+
+# Runs a (synchronous) builder and returns the names of the functions called
+# in the expressions it passed to check_expression. Collected there, so no
+# kind can leave one out.
+sub calls_in_expressions ($build) {
+    @called = ();
+    $build->();
+    my %seen;
+    return [grep { !$seen{$_}++ } splice @called];
 }
 
 # Query of a view: exactly one SELECT / WITH / VALUES / TABLE statement

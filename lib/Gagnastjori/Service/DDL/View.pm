@@ -9,6 +9,7 @@ use feature 'signatures';
 use Mojo::Promise;
 
 use Gagnastjori::Exception;
+use Gagnastjori::Service::DDL::RunsText qw(runs_text_symbols);
 use Gagnastjori::Service::DDL::Util
     qw(check_name check_optional_name check_comment check_bool check_choice check_query qualified literal invalid);
 use Gagnastjori::Service::PgResults qw(query_checked_p);
@@ -43,32 +44,13 @@ my $SQL_DETAILS = <<~'SQL';
                 ORDER BY 1) AS dependent_views
   SQL
 
-# Functions that run SQL given as text or read a table named by it, by their C
-# symbol: name, schema and other attributes can be changed with ddl.alter.
-# PostgreSQL records no dependency on what they read, and none on built-in
-# functions at all, so they are looked up in the stored query (ev_action).
-my @RUNS_TEXT = (
-    qw(query_to_xml query_to_xmlschema query_to_xml_and_xmlschema cursor_to_xml cursor_to_xmlschema),
-    qw(table_to_xml table_to_xmlschema table_to_xml_and_xmlschema),
-    qw(schema_to_xml schema_to_xmlschema schema_to_xml_and_xmlschema),
-    qw(database_to_xml database_to_xmlschema database_to_xml_and_xmlschema),
-    qw(ts_stat1 ts_stat2 tsquery_rewrite_query),
-
-    # row changes of any table
-    qw(pg_logical_slot_get_changes pg_logical_slot_get_binary_changes),
-    qw(pg_logical_slot_peek_changes pg_logical_slot_peek_binary_changes),
-
-    # extensions tablefunc, xml2, dblink
-    qw(crosstab crosstab_hash connectby_text connectby_text_serial xpath_table),
-    qw(dblink_record dblink_exec dblink_open dblink_send_query),
-    qw(dblink_build_sql_insert dblink_build_sql_update dblink_build_sql_delete),
-);
-
 # Relations the query of a view or materialized view reads directly (the
 # dependencies of its _RETURN rule on pg_class: tables, views, materialized
 # views, sequences, ... except the view itself) and the functions it calls
 # (on pg_proc, without those of pg_catalog and information_schema); as 'code'
-# the functions it calls whose C symbol is in $3. No row: no such view.
+# the functions it calls whose C symbol is in $3 (they leave no dependency on
+# what they read, and built-in functions none on themselves, so they are
+# looked up in the stored query, ev_action). No row: no such view.
 my $SQL_SOURCES = <<~'SQL';
   SELECT COALESCE(
            (SELECT jsonb_agg(jsonb_build_object('schema', s.schema, 'name', s.name, 'kind', s.kind)
@@ -200,7 +182,7 @@ sub defined_views ($class, $action, $object, $changes = undef) {
 # such view (the check must not pass because it looked at the wrong place)
 sub view_sources_p ($class, $database, $view) {
     my ($schema, $name) = @{$view}{qw(schema name)};
-    return query_checked_p($database, $SQL_SOURCES, $schema, $name, \@RUNS_TEXT)->then(sub ($results) {
+    return query_checked_p($database, $SQL_SOURCES, $schema, $name, runs_text_symbols())->then(sub ($results) {
         my $row = $results->expand->hash or
             Gagnastjori::Exception->throw(
             500, 'View definition could not be checked',
