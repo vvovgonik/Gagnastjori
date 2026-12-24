@@ -55,7 +55,7 @@ export function exitText(info) {
     case 'logout':
       return t('psql was ended: signed out.');
     case 'server_changed':
-      return t('psql was ended: the server profile was changed or deleted.');
+      return t('psql was ended: the server profile or your permissions were changed.');
     case 'closed':
       return t('psql was ended.');
     default:

@@ -7,7 +7,8 @@ use utf8;
 use feature 'signatures';
 
 use Mojo::Base -base;
-use Cwd qw(realpath);
+use Carp qw(croak);
+use Cwd  qw(realpath);
 use File::Spec;
 use Mojo::File qw(path tempdir);
 use Mojo::IOLoop;
@@ -35,7 +36,12 @@ has 'session_open' => sub {
     return sub ($session_id, $user_id) { return 1; };
 };
 
-has 'search_path'      => sub { [File::Spec->path]; };
+# Whether the user may use terminals on the server: ($user_id, $server_id) → bool
+has 'permitted' => sub {
+    return sub ($user_id, $server_id) { return 1; };
+};
+
+has 'search_path' => sub { [File::Spec->path]; };
 
 my %SANDBOXES = map { $_ => 1 } qw(none bwrap);
 
@@ -67,16 +73,25 @@ my $SANDBOX_DIR = '/run/gagnastjori';
 
 # Start psql for a server profile (with the credential user_id is assigned) and database on a new
 # pseudo terminal. Returns the running Gagnastjori::Service::Terminal::Process;
-# throws Gagnastjori::Exception (404 server, 400 profile, 429 limit,
-# 503 psql/sandbox missing).
+# throws Gagnastjori::Exception (401 session ended, 403 permission, 404 server,
+# 400 profile, 429 limit, 503 psql/sandbox missing).
 sub open_terminal ($self, %args) {
     my ($session_id, $user_id, $server_id) = @args{qw(session_id user_id server_id)};
+
+    # Checked at the handshake, but the client chooses when to send "start"
+    Gagnastjori::Exception->throw(401, 'Authentication required') unless $self->session_open->($session_id, $user_id);
+    Gagnastjori::Exception->throw(
+        403, 'Permission denied',
+        'detail' => 'Your account lacks the permission terminal.use',
+    ) unless $self->permitted->($user_id, $server_id);
+
     my $running = grep { $_->user_id == $user_id } values %{$self->{'terminals'} // {}};
     Gagnastjori::Exception->throw(
         429, 'Too many open terminals',
         'detail' => 'Limit is ' . $self->max_sessions . ' per user; close a terminal first',
     ) if $running >= $self->max_sessions;
 
+    my $login    = $self->_login_key($user_id, $server_id);
     my $server   = $self->connmgr->resolve($user_id, $server_id);
     my $password = delete $server->{'password'};
     my $dbname   = $args{'dbname'} // $server->{'maintenance_db'};
@@ -95,6 +110,7 @@ sub open_terminal ($self, %args) {
         'session_id' => $session_id,
         'user_id'    => $user_id,
         'server_id'  => $server->{'id'},
+        'login_key'  => $login,
     );
     $process->start($args{'cols'} // 80, $args{'rows'} // 24);
     $self->_empty_passfile_after_connect($process, $files);
@@ -263,12 +279,40 @@ sub sweep ($self, $now = steady_time) {
     return scalar @idle;
 }
 
-# End terminals whose login session was ended by another process (command
-# line, other worker); in this one, close_session and close_user do it at once.
-sub sweep_sessions ($self) {
-    my @ended = grep { !$self->session_open->($_->session_id, $_->user_id) } values %{$self->{'terminals'} // {}};
-    $_->stop('logout') for @ended;
-    return scalar @ended;
+# End terminals that could not be started again like this: another process
+# (command line, other worker) ended the login session, took the permission
+# away or changed the connection. Changes made in this process end them at
+# once (close_session, close_user, close_server).
+sub sweep_access ($self) {
+    my $ended = 0;
+    for my $process (values %{$self->{'terminals'} // {}}) {
+        my $reason = $self->_access_lost($process) // next;
+        $process->stop($reason);
+        $ended++;
+    }
+    return $ended;
+}
+
+# Reason to end the terminal, undef if everything is as it was at the start
+sub _access_lost ($self, $process) {
+    my ($user_id, $server_id) = ($process->user_id, $process->server_id);
+    return 'logout'         if !$self->session_open->($process->session_id, $user_id);
+    return 'server_changed' if !$self->permitted->($user_id, $server_id);
+
+    my $login = eval { $self->_login_key($user_id, $server_id) };
+    if (!defined $login) {
+        my $err = $@;
+        croak $err unless blessed $err && $err->isa('Gagnastjori::Exception'); # not an answer: checked again next time
+        return 'server_changed';                                               # profile not assigned any more, no login
+    }
+    return $login eq $process->login_key ? undef : 'server_changed';
+}
+
+# What the user connects to the server with, to notice changes; throws like
+# ConnMgr#connection
+sub _login_key ($self, $user_id, $server_id) {
+    my $connection = $self->connmgr->connection($user_id, $server_id);
+    return join "\0", map { $_ // q{} } @{$connection}{qw(host port ssl_mode credential_id username encrypted_password)};
 }
 
 sub count ($self) { return scalar keys %{$self->{'terminals'} // {}}; }
@@ -327,7 +371,7 @@ sub _start_sweeper ($self) {
         $interval => sub ($loop) {
             return unless $weak;
             $weak->sweep;
-            $weak->sweep_sessions;
+            $weak->sweep_access;
             $loop->remove(delete $weak->{'sweeper'}) unless %{$weak->{'terminals'} // {}};
             return;
         },
@@ -393,7 +437,9 @@ no shell escape can start a program (no pager either). C<sandbox: none>
 switches all of this off and is logged as a warning.
 
 Terminals end on logout (C<close_session>), when their server profile
-changes (C<close_server>), after C<idle_timeout> seconds without input
+changes (C<close_server>), when the user loses the right to use them
+(C<close_user>; C<sweep_access> for changes made by another process, e.g. on
+the command line), after C<idle_timeout> seconds without input
 (C<sweep>), and when the WebSocket closes.
 
 =cut

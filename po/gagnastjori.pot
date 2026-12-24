@@ -5105,7 +5105,7 @@ msgid "psql was ended: signed out."
 msgstr ""
 
 #: public/js/terminal.js:58
-msgid "psql was ended: the server profile was changed or deleted."
+msgid "psql was ended: the server profile or your permissions were changed."
 msgstr ""
 
 #: public/js/terminal.js:60

@@ -282,8 +282,10 @@ server profile, credential and database (`Gagnastjori::Service::ConnMgr`) and ap
 looked up on every request, so changed assignments apply at once. Pools are
 closed on logout, when a profile, its credentials or assignments change in
 the user interface or API, and after `idle_timeout`. Changes made with the
-`server`, `user` and `group` commands reach running psql terminals only when
-they end.
+`server`, `user` and `group` commands apply to the next request; a query that
+is already running finishes. Running psql terminals are checked every 10
+seconds and end if the user lost `terminal.use` or the profile, or if its
+host, port, SSL mode, login or password changed.
 
 For safety, profiles never inherit credentials from the app process:
 `~/.pgpass`, `PGPASSWORD` & co. are ignored and Unix socket hosts are rejected
@@ -1219,10 +1221,11 @@ How psql is started (`Service::Terminal`):
 - `sandbox: none` starts psql directly with `PAGER=less` (`LESSSECURE=1`).
 
 A terminal ends when its tab or the WebSocket closes, on logout, when its
-server profile is changed or deleted, when the user is disabled, deleted or
-gets a new password (within 10 seconds if done on the command line), and after `idle_timeout` seconds
-without input. psql gets `SIGHUP` (its process group, so commands started
-from it too), `SIGKILL` two seconds later.
+server profile is changed or deleted, when the user is disabled, deleted,
+gets a new password or loses the right to use it (after changes on the
+command line within 10 seconds), and after `idle_timeout` seconds without
+input. psql gets `SIGHUP` (its process group, so commands started from it
+too), `SIGKILL` two seconds later.
 
 **Leftover passfiles.** The temporary directory (`gagnastjori-psql-*` in
 `$TMPDIR`, else `/tmp`; mode `0700`, readable by the application user only)
