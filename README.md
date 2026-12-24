@@ -863,7 +863,10 @@ versions (`pg_extension_update_paths`), `requires`, `required_by` and the
 objects outside the extension that depend on it (described in the server's
 language); `options` the available extensions (versions, `trusted`,
 `requires`) and whether the user is superuser or has `CREATE` on the
-database.
+database. An extension belongs to the whole database: installing, changing and
+removing one needs `ddl.create`, `ddl.alter` or `ddl.drop` on the database (or
+wider; `--kind extension` is possible), a right on a schema or object is not
+enough. A `schema` it is put into must be visible and allowed as well.
 
 ## Monitoring API
 

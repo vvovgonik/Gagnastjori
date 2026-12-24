@@ -547,7 +547,8 @@ Benutzers) und niemals Passwörter.
    Routenebene nur „irgendwo darin erlaubt“; die Controller prüfen jedes
    Objekt aus dem Body exakt. Das Rechte-Ziel stammt nur aus Feldern, die
    das SQL nutzt (Spalte, Constraint, Trigger → Tabelle; Index → Name, beim
-   Anlegen die Tabelle; Datenbank-DDL → `dbname`), damit kein mitgeschicktes
+   Anlegen die Tabelle; Datenbank-DDL → `dbname`; Erweiterung → die Datenbank
+   selbst, dazu das angegebene Zielschema), damit kein mitgeschicktes
    Feld eine Prüfung umlenkt. Umbenennen/Verschieben prüft auch den neuen
    Ort. Maintenance über ein Schema läuft nur auf den erlaubten Tabellen,
    eine explizite Liste scheitert an der ersten verbotenen.

@@ -206,6 +206,47 @@ subtest 'object kinds' => sub {
     ok decide([{'capability' => 'ddl.drop', 'effect' => 'allow', 'kind' => 'index'}], 'ddl.drop', {'kind' => 'index'}), 'kind alone';
 };
 
+# Extensions belong to the database: rights on a part of it are not enough (#6)
+subtest 'extensions' => sub {
+    my $url     = "$db_url/ddl/extension";
+    my $install = sub (%values) { outcome('post', $url, 'json' => {'values' => {'name' => 'citext', %values}}); };
+    my $change  = sub (%changes) { outcome('patch', $url, 'json' => {'target' => {'name' => 'citext'}, 'changes' => \%changes}); };
+    my $remove  = sub (%options) { outcome('delete', $url, 'json' => {'target' => {'name' => 'citext'}, %options}); };
+    my $denied  = '403 Permission denied';
+    my @ddl     = qw(ddl.create ddl.alter ddl.drop);
+
+    for my $scope (['schema' => 'sales'], ['schema' => 'sales', 'object' => 'orders'], ['schema' => 'sales', 'kind' => 'extension'], ['kind' => 'table']) {
+        my $name = "rights with @{$scope}";
+        rules(@browse, map { [$_, 'allow', @{$scope}] } @ddl);
+        is $install->(),                    $denied, "$name: install";
+        is $install->('schema' => 'sales'), $denied, "$name: install into the schema";
+        is outcome('post', $url, 'json' => {'values' => [{'name' => 'citext'}]}), $denied, "$name: install several";
+        is outcome('post', $url, 'json' => {'values' => {'name' => 'citext'}, 'preview' => \1}), $denied, "$name: preview";
+        is $change->('version' => undef),   $denied, "$name: update";
+        is $change->('schema'  => 'sales'), $denied, "$name: move";
+        is $remove->(),                     $denied, "$name: remove";
+        is $remove->('cascade' => \1),      $denied, "$name: remove with CASCADE";
+    }
+    is outcome('get', "$url?name=citext"), 'passed', 'properties stay readable';
+
+    for my $scope ([], ['kind' => 'extension']) {
+        my $name = @{$scope} ? 'rights on extensions of the database' : 'rights on the database';
+        rules(@browse, (map { [$_, 'allow', @{$scope}] } @ddl), ['ddl.create', 'deny', 'schema' => 'audit'], ['ddl.alter', 'deny', 'schema' => 'audit']);
+        is $install->(),                    'passed',               "$name: install";
+        is $install->('schema' => q{}),     'passed',               "$name: install into the default schema";
+        is $install->('schema' => 'sales'), 'passed',               "$name: install into a schema";
+        is $install->('schema' => 'hr'),    '404 Schema not found', "$name: not into a hidden schema";
+        is $install->('schema' => 'audit'), $denied,                "$name: not into a denied schema";
+        is outcome('post', $url, 'json' => {'values' => [{'name' => 'cube'}, {'name' => 'citext', 'schema' => 'hr'}]}), '404 Schema not found',
+            "$name: every one of several";
+        is $change->('version' => undef),   'passed',               "$name: update";
+        is $change->('schema'  => 'sales'), 'passed',               "$name: move";
+        is $change->('schema'  => 'hr'),    '404 Schema not found', "$name: not to a hidden schema";
+        is $change->('schema'  => 'audit'), $denied,                "$name: not to a denied schema";
+        is $remove->('cascade' => \1),      'passed',               "$name: remove";
+    }
+};
+
 subtest 'tables to maintain' => sub {
     rules(@browse, ['maintenance.run', 'allow', 'schema' => 'sales', 'object' => 'orders']);
     my $vacuum = sub (%body) { outcome('post', "$db_url/maintenance/vacuum", 'json' => \%body) };
