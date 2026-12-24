@@ -338,7 +338,9 @@ Benutzer sehen darf.
 
 Laufende Terminals und Pools eines Benutzers werden beendet, wenn ein Admin
 seine Gruppen, Rechte oder Zugangsdaten ändert (wie heute bei
-Profiländerungen).
+Profiländerungen). Bei Änderungen auf der Kommandozeile (anderer Prozess)
+prüft der Webprozess laufende Terminals alle 10 Sekunden und beendet sie, wenn
+`terminal.use`, das Profil oder die Verbindung nicht mehr dieselben sind.
 
 ## 8. Frontend
 

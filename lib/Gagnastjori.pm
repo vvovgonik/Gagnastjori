@@ -485,13 +485,17 @@ sub _setup_terminals ($self, $options) {
         my $file = path($options{$name});
         $options{$name} = ($file->is_abs ? $file : $self->home->child($options{$name}))->to_string;
     }
-    my $sessions  = $self->login_sessions;
+    my ($sessions, $users, $authz) = ($self->login_sessions, $self->users, $self->authz);
     my $terminals = Gagnastjori::Service::Terminal->new(
         %options,
         'enabled'      => $enabled,
         'connmgr'      => $self->connmgr,
         'log'          => $self->log,
         'session_open' => sub ($session_id, $user_id) { $sessions->is_open($session_id, $user_id); },
+        'permitted'    => sub ($user_id, $server_id) {
+            my $user = $users->find($user_id);
+            return $authz->allowed($user, $authz->rules($user), 'terminal.use', {'server_id' => $server_id});
+        },
     )->validate;
     $self->helper('terminals'        => sub ($c) { return $terminals; });
     $self->helper('terminal_enabled' => sub ($c) { return $enabled; });
