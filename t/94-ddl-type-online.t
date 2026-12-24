@@ -96,7 +96,7 @@ subtest 'create' => sub {
         },
         )
         ->status_is(200)
-        ->json_is('/sql' => ['CREATE DOMAIN "public"."posint" AS integer DEFAULT 1 NOT NULL CONSTRAINT "positive" CHECK (VALUE > 0)']);
+        ->json_is('/sql' => ['CREATE DOMAIN "public"."posint" AS integer DEFAULT (1) NOT NULL CONSTRAINT "positive" CHECK (VALUE > 0)']);
     is rows_of(q{SELECT '[1.5,2)'::floatrange @> 1.7::float8})->[0][0], 1, 'range works';
 
     $alice->post_ok(

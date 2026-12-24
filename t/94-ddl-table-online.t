@@ -100,9 +100,9 @@ subtest 'create' => sub {
     $alice->post_ok($table => $alice_headers => 'json' => {'values' => \%create, 'preview' => 1})
         ->status_is(200)
         ->json_is('/executed' => 0)
-        ->json_like('/sql/0' => qr/"at"\ timestamp\(3\)\ with\ time\ zone\ DEFAULT\ now\(\)/x)
+        ->json_like('/sql/0' => qr/"at"\ timestamp\(3\)\ with\ time\ zone\ DEFAULT\ \(now\(\)\)/x)
         ->json_like('/sql/0' => qr/"tags"\ integer\[\]/x)
-        ->json_like('/sql/0' => qr/"mood"\ mood\ DEFAULT\ 'ok'/x);
+        ->json_like('/sql/0' => qr/"mood"\ mood\ DEFAULT\ \('ok'\)/x);
     $alice->post_ok($table => $alice_headers => 'json' => {'values' => \%create})->status_is(200)->json_is('/executed' => 1);
     is_deeply columns_of('public', 'Orders "1"'),
         {

@@ -199,6 +199,41 @@ subtest 'table copy' => sub {
     is $copy->('name' => 'tmp_a', 'data' => \1), 'passed', 'data.read on the source';
 };
 
+# What a statement refers to besides its target (#9)
+subtest 'target of a foreign key' => sub {
+    my $add = sub (%values) {
+        my %key = ('schema' => 'sales', 'table' => 'orders', 'type' => 'foreign_key', 'columns' => ['a'], %values);
+        return outcome('post', "$db_url/ddl/constraint", 'json' => {'values' => \%key});
+    };
+    my $denied = '403 Permission denied';
+    rules(@browse, ['ddl.create', 'allow', 'schema' => 'sales'], ['data.read', 'allow', 'schema' => 'sales', 'object' => 'customer']);
+    is $add->('ref_table' => 'customer'),                            'passed',               'readable table';
+    is $add->('ref_table' => 'customer', 'ref_schema' => 'sales'),   'passed',               'schema given';
+    is $add->('ref_table' => 'secret_pay'),                          '404 Object not found', 'hidden table';
+    is $add->('ref_table' => 'staff', 'ref_schema' => 'hr'),         '404 Schema not found', 'table in a hidden schema';
+    is $add->('ref_table' => 'items'),                               $denied,                'rows not readable: keys would tell its values';
+    is $client->tx->res->json('/permission'),                        'data.read',            'the missing permission is named';
+    is $add->('ref_table' => 'customer', 'ref_schema' => 'public'),  $denied,                'the schema counts';
+    is $add->('ref_table' => 'orders'),                              'passed',               'the table itself';
+    is $add->('type' => 'unique', 'ref_table' => q{}),               'passed',               'other constraints refer to nothing';
+    my @list = map { {'schema' => 'sales', 'table' => 'orders', 'type' => 'foreign_key', 'columns' => ['a'], 'ref_table' => $_} } qw(customer secret_pay);
+    is outcome('post', "$db_url/ddl/constraint", 'json' => {'values' => \@list}), '404 Object not found', 'every one of several';
+    is outcome('post', "$db_url/ddl/constraint", 'json' => {'values' => $list[1], 'preview' => \1}), '404 Object not found', 'preview';
+};
+
+subtest 'function of a trigger' => sub {
+    my $add = sub ($function) {
+        my %trigger = ('schema' => 'sales', 'table' => 'orders', 'name' => 't', 'timing' => 'after', 'events' => ['insert']);
+        return outcome('post', "$db_url/ddl/trigger", 'json' => {'values' => {%trigger, 'function' => $function}});
+    };
+    rules(['tree.browse', 'allow', 'schema' => 'sales'], ['tree.browse', 'deny', 'schema' => 'sales', 'object' => 'secret_*'],
+        ['ddl.create', 'allow', 'schema' => 'sales']);
+    is $add->({'schema' => 'sales', 'name' => 'log_change'}), 'passed',               'visible function';
+    is $add->({'schema' => 'sales', 'name' => 'secret_log'}), '404 Object not found', 'hidden function';
+    is $add->({'schema' => 'hr',    'name' => 'log_change'}), '404 Schema not found', 'function in a hidden schema';
+    is $add->({'schema' => 'pg_catalog', 'name' => 'tsvector_update_trigger'}), 'passed', 'built-in functions are for everyone';
+};
+
 subtest 'object kinds' => sub {
     rules(['tree.browse', 'allow'], ['ddl.drop', 'allow'], ['ddl.drop', 'deny', 'kind' => 'table']);
     is outcome('delete', "$db_url/ddl/index", 'json' => {'target' => {'schema' => 's', 'name' => 'i'}}), 'passed',                'index';

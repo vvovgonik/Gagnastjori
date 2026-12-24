@@ -61,7 +61,8 @@ sub validate_p ($class, $database, $action, $input, $target = undef) {
 sub create ($class, $dbh, $values) {
     my $domain = qualified($dbh, check_name('schema', $values->{'schema'}), check_name('name', $values->{'name'}));
     my $sql    = "CREATE DOMAIN $domain AS " . ($values->{'_sql_type'} // invalid('type', 'is not a known type'));
-    $sql .= ' DEFAULT ' . check_expression('default', $values->{'default'}) if _given($values->{'default'});
+    $sql .= ' DEFAULT (' . check_expression('default', $values->{'default'}) . ')'
+        if _given($values->{'default'}); # see Service::DDL::Column
     $sql .= ' NOT NULL' if _given($values->{'not_null'}) && check_bool('not_null', $values->{'not_null'});
 
     my $constraints = $values->{'constraints'} // [];

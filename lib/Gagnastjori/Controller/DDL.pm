@@ -133,7 +133,9 @@ sub properties ($self) {
     return if !$self->_check_objects('properties', \%target);
     my $database = $self->_database or return;
     $self->render_later;
-    return Mojo::Promise->resolve->then(sub { $kind->properties_p($database, \%target); })->then(sub ($properties) {
+    return $self->_check_related_p($kind, $database, 'properties', \%target)->then(sub {
+        $kind->properties_p($database, \%target);
+    })->then(sub ($properties) {
         $self->render('json' => $properties);
     })->catch(sub ($err) {
         $self->reply->pg_error($err, $database);
@@ -177,6 +179,7 @@ sub _run ($self, $build, $json, $action, $target, $input = undef) {
     return if !$self->_check_objects($action, $target, $input);
     return if !$self->_check_code($action, $input);
     return if !$self->_check_copy($action, $target, $input);
+    return if !$self->_check_references($kind, $action, $input);
     my $database = $self->_database or return;
     $self->render_later;
     my $validated = Mojo::Promise->resolve;
@@ -187,7 +190,9 @@ sub _run ($self, $build, $json, $action, $target, $input = undef) {
     } elsif ($kind->can('validate_p')) {
         $validated = $validated->then(sub { $kind->validate_p($database, $action, $input // {}, $target); });
     }
-    return $validated->then(sub { $self->_build_and_run($kind, $database, $build, $json, $action, $target); })->catch(sub ($err) {
+    return $validated->then(sub { $self->_check_related_p($kind, $database, $action, $target, $input); })->then(sub {
+        $self->_build_and_run($kind, $database, $build, $json, $action, $target);
+    })->catch(sub ($err) {
         $self->reply->pg_error($err, $database);
     });
 }
@@ -370,6 +375,49 @@ sub _check_copy ($self, $action, $target, $options) {
     # kind => undef: a right on the rows, not on a kind of objects
     my ($source) = _permission_targets($kind, $action, $target);
     return $self->require_permission('data.read', {%{$source}, 'kind' => undef});
+}
+
+# Objects the request names besides its target (kinds with references, #9): the
+# table a foreign key refers to must be visible (404) and its rows readable
+# (data.read, 403), as the key tells which values it holds; the function of a
+# trigger must be visible, as one a view calls.
+sub _check_references ($self, $kind, $action, $input) {
+    return 1 if !$kind->can('references');
+    for my $reference (map { $kind->references($action, $_) } ref $input eq 'ARRAY' ? @{$input} : ($input // {})) {
+        my %place = ('schema' => $reference->{'schema'}, 'object' => $reference->{'name'}, 'kind' => undef);
+        return 0 if !$self->require_visible($self->permission_target(\%place));
+        return 0 if $reference->{'type'} eq 'table' && !$self->require_permission('data.read', \%place);
+    }
+    return 1;
+}
+
+# The same for objects only the database knows. Those the user may not see are
+# not named.
+sub _check_related_p ($self, $kind, $database, $action, $target, $input = undef) {
+    if ($kind->can('catalog_references')) {
+        for my $table ($kind->catalog_references($action, $input)) {
+            my %place = ('schema' => $table->{'schema'}, 'object' => $table->{'name'}, 'kind' => undef);
+            Gagnastjori::Exception->throw(
+                404, 'Referenced table not found',
+                'detail' => 'A foreign key refers to a table that is not visible; copy without the foreign keys',
+            ) if !$self->visible(\%place);
+            $self->_require_or_throw('data.read', \%place, qq{on "$table->{'schema'}"."$table->{'name'}", to which a foreign key refers});
+        }
+    }
+    return Mojo::Promise->resolve if !$kind->can('owning_table_p');
+
+    # An index is a part of its table: rights on both are needed, and the index
+    # of a hidden table does not exist
+    return $kind->owning_table_p($database, $action, $target)->then(sub ($table) {
+        return if !defined $table;
+        my %place = ('schema' => $table->{'schema'}, 'object' => $table->{'name'});
+        $kind->throw_missing($target) if !$self->visible(\%place);
+        return                        if $action eq 'properties';
+        return $self->_require_or_throw(
+            $self->stash('perm'), \%place,
+            qq{on "$table->{'schema'}"."$table->{'name'}", the table of the index},
+        );
+    });
 }
 
 # Views whose query the request writes ({schema, name}, kinds with defined_views)

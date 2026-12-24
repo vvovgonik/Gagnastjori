@@ -213,7 +213,10 @@ sub create ($class, $dbh, $values) {
             $definition .= ' GENERATED ' . ($identity eq 'always' ? 'ALWAYS' : 'BY DEFAULT') . ' AS IDENTITY';
         }
         $definition .= ' NOT NULL' if _flag("columns.$index.not_null", $column->{'not_null'});
-        $definition .= ' DEFAULT ' . check_expression("columns.$index.default", $column->{'default'}) if _given($column->{'default'});
+
+        # In parentheses, see Service::DDL::Column
+        $definition .= ' DEFAULT (' . check_expression("columns.$index.default", $column->{'default'}) . ')'
+            if _given($column->{'default'});
         push @definitions, $definition;
         push @primary_key, $quoted if _flag("columns.$index.primary_key", $column->{'primary_key'});
 
@@ -366,6 +369,14 @@ sub _copy ($class, $dbh, $schema, $name, $options) {
         }
     }
     return @sql;
+}
+
+# Tables the statements refer to by what validate_p read from the database:
+# those of the copied foreign keys, as [{schema, name}, ...]
+sub catalog_references ($class, $action, $input) {
+    return if $action ne 'copy' || !_flag('foreign_keys', $input->{'foreign_keys'});
+    return
+        map { {'schema' => $_->{'ref_schema'}, 'name' => $_->{'ref_table'}} } grep { !$_->{'self'} } @{$input->{'_source'}{'foreign_keys'}};
 }
 
 # Read the source table of a copy into $input->{_source}
