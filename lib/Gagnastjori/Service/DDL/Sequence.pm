@@ -77,6 +77,14 @@ sub label ($class, $target) {
 
 sub actions ($class) { return qw(restart setval); }
 
+# The table the sequence belongs to: visible is enough, its rows are not read
+# (a malformed one is refused by _owned_by)
+sub references ($class, $action, $input, $target) {
+    my $owner = $input->{'owned_by'};
+    return if ($action ne 'create' && $action ne 'alter') || ref $owner ne 'HASH';
+    return {'schema' => $target->{'schema'}, 'name' => $owner->{'table'}, 'type' => 'owning_table'};
+}
+
 # { schema, name, data_type?, increment?, minvalue?, maxvalue?, start?, cache?,
 #   cycle?, owned_by?, owner?, comment? }
 sub create ($class, $dbh, $values) {

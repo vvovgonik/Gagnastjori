@@ -69,7 +69,7 @@ sub label ($class, $target) { return $target->{'name'} // ''; }
 
 # The template of a new database, which is copied as a whole (a malformed one
 # is refused by create)
-sub references ($class, $action, $input) {
+sub references ($class, $action, $input, $target) {
     my $template = $input->{'template'} // q{};
     return if $action ne 'create' || ref $template || $template eq q{} || $STANDARD_TEMPLATE{$template};
     return {'name' => $template, 'type' => 'database'};

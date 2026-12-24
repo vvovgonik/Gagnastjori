@@ -144,7 +144,10 @@ its table as well as on its own name, and the index of a hidden table does not
 exist (`404`). Properties name no hidden object either: dependency lists only
 count them (`hidden: {"<list>": n}`), because `CASCADE` drops them all the
 same, and a constraint or trigger that refers to one has no `definition`
-(`hidden: {"definition": 1}`). SQL written by users (view queries, defaults,
+(`hidden: {"definition": 1}`). An error of PostgreSQL in a DDL statement leaves
+out lines of its `detail` that name a hidden object (`hidden: {"detail": n}`),
+and a general message replaces one that does (`hidden: {"error": 1}`); the query
+history stores the same. The table a sequence is assigned to must be visible. SQL written by users (view queries, defaults,
 running queries) is shown as it is. Some capabilities cannot be
 narrowed that far: `terminal.use`, `monitor.*`, `serverlog.*` and `role.manage` apply per
 server, `app.admin` and `query.history` only globally; their routes below

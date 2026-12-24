@@ -327,6 +327,27 @@ subtest 'rename and move' => sub {
     is $app->authz->gained({'id' => 1, 'is_admin' => 1}, [], \%shop, {%shop, 'dbname' => 'x'}), undef, 'nothing to gain for administrators';
 };
 
+# A sequence is dropped with the table it belongs to (#34)
+subtest 'table of a sequence' => sub {
+    my $url    = "$db_url/ddl/sequence";
+    my %target = ('schema' => 'sales', 'name' => 'seq');
+    my $create = sub ($owner) { outcome('post', $url, 'json' => {'values' => {%target, 'owned_by' => $owner}}); };
+    my $alter  = sub ($owner, %more) {
+        return outcome('patch', $url, 'json' => {'target' => \%target, 'changes' => {'owned_by' => $owner, %more}});
+    };
+    rules(@browse, ['ddl.create', 'allow'], ['ddl.alter', 'allow']);
+    for my $case (['create', $create], ['alter', $alter]) {
+        my ($name, $assign) = @{$case};
+        is $assign->({'table' => 'orders', 'column' => 'id'}),     'passed',               "$name: visible table, without data.read";
+        is $assign->({'table' => 'secret_pay', 'column' => 'id'}), '404 Object not found', "$name: hidden table";
+        is $assign->(undef),                                       'passed',               "$name: none";
+    }
+    is $alter->({'table' => 'secret_pay', 'column' => 'id'}, 'schema' => 'public'), '404 Object not found',
+        'the table is in the present schema of the sequence';
+    is outcome('patch', $url, 'json' => {'target' => \%target, 'changes' => {'owned_by' => {'table' => 'secret_pay', 'column' => 'id'}}, 'preview' => \1}),
+        '404 Object not found', 'preview';
+};
+
 subtest 'object kinds' => sub {
     rules(['tree.browse', 'allow'], ['ddl.drop', 'allow'], ['ddl.drop', 'deny', 'kind' => 'table']);
     is outcome('delete', "$db_url/ddl/index", 'json' => {'target' => {'schema' => 's', 'name' => 'i'}}), 'passed',                'index';
