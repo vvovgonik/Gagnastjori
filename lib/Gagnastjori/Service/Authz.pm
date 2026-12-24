@@ -147,6 +147,26 @@ sub allowed_throughout ($self, $user, $rules, $capability, $target = {}) {
     return _rule_below($rules, $capability, 'deny', $target) ? 0 : 1;
 }
 
+# First capability the user would gain if what is at $from were at $to (targets
+# of its present and its new name or place), on it or on something in it; undef
+# if none.
+sub gained ($self, $user, $rules, $from, $to) {
+    return if !$user || $user->{'is_admin'};
+    my @inner = grep { !defined $from->{$_} && !defined $to->{$_} } @LEVELS;
+    for my $capability (@CAPABILITIES) {
+        my @rules  = grep { $_->{'capability'} eq $capability } @{$rules};
+        my %kinds  = map  { ($_->{'kind'} // q{}) => 1 } @rules, $from;
+        my @inside = _places_inside(\@rules, @inner);
+        for my $kind (keys %kinds) {
+            for my $place (@inside) {
+                my ($before, $after) = map { decide(\@rules, $capability, {%{$_}, %{$place}, 'kind' => $kind}) } $from, $to;
+                return $capability if $after && !$before;
+            }
+        }
+    }
+    return;
+}
+
 # Whether the user may see the target in the object tree (section 5.2: what
 # cannot be seen cannot be used in any other way either)
 sub visible ($self, $user, $rules, $target) {
@@ -245,6 +265,21 @@ sub _rule_below ($rules, $capability, $effect, $target) {
         return 1 if !grep { !defined $rule->{$_} || !_matches($_, $rule->{$_}, $target->{$_}) } @path;
     }
     return 0;
+}
+
+# Places on these levels (the target itself, what is in it, ...) that stand for
+# all there can be. The names that exist are not known here, but to the rules
+# only these differ: the names they mention, one name per prefix (a name
+# matches all shorter prefixes of its longest one too) and any other name.
+sub _places_inside ($rules, @levels) {
+    my $level  = shift @levels // return {};
+    my %names  = ("\0" => 1, map { (s/[*]\z/\0/rx => 1) } map { $_->{$level} // () } @{$rules});
+    my @places = ({});
+    for my $name (keys %names) {
+        my @matching = grep { defined $_->{$level} && _matches($level, $_->{$level}, $name) } @{$rules};
+        push @places, map { +{$level => $name, %{$_}} } _places_inside(\@matching, @levels);
+    }
+    return @places;
 }
 
 sub _denied_everywhere ($rules, $capability) {

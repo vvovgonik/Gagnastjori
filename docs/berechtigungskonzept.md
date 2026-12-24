@@ -559,6 +559,12 @@ Benutzers) und niemals Passwörter.
    gelten Regeln mit dem alten Namen nicht mehr. Sie braucht deshalb
    `tree.browse` und `data.read` auf der ganzen Datenbank ohne Verbot darin
    (`Authz::allowed_throughout`); `template0` und `template1` sind frei (#32).
+   Regeln gelten für Namen. Umbenennen und Verschieben darf dem Benutzer
+   deshalb kein Recht geben, das ihm jetzt fehlt (403, #36), weder am Objekt
+   noch an etwas darin (Datenbank, Schema, Erweiterung). `Authz::gained`
+   vergleicht beide Orte für alle Rechte und alle Namen, die die Regeln
+   unterscheiden, ohne zu wissen, welche Objekte es gibt. Weniger Rechte am
+   neuen Ort sind erlaubt.
    Namen aus dem Katalog in Antworten (Auswahllisten, Abhängigkeiten,
    Constraint- und Trigger-Definitionen, Monitor) laufen durch dieselbe
    Sichtbarkeit (`visible_places`, `Service::DDL::Visible`): Unsichtbares wird

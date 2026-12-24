@@ -1022,7 +1022,7 @@ msgstr "{count} aus dem Cache"
 msgid "Network error"
 msgstr "Netzwerkfehler"
 
-#: public/js/api.js:29
+#: public/js/api.js:29 public/js/api.js:32
 msgid "Permission denied"
 msgstr "Keine Berechtigung"
 
@@ -1030,7 +1030,11 @@ msgstr "Keine Berechtigung"
 msgid "Your account lacks the permission {permission}. Ask an administrator."
 msgstr "Deinem Konto fehlt die Berechtigung {permission}. Wende dich an einen Administrator."
 
-#: public/js/api.js:59
+#: public/js/api.js:33
+msgid "With the new name or place, your account would gain the permission {permission} on the object or something in it. Ask an administrator."
+msgstr "Mit dem neuen Namen oder Ort bekäme dein Konto die Berechtigung {permission} für das Objekt oder etwas darin. Wende dich an einen Administrator."
+
+#: public/js/api.js:62
 msgid "Server not reachable"
 msgstr "Server nicht erreichbar"
 

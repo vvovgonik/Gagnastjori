@@ -275,6 +275,58 @@ subtest 'template of a database' => sub {
     ok !$app->authz->allowed_throughout({%admin, 'disabled' => 1}, [], 'data.read', \%shop), 'unless disabled';
 };
 
+# Rules go by names: a new name or place must not give rights the user lacks
+# at the old one, on the object or on anything in it (#36)
+subtest 'rename and move' => sub {
+    my @server = ('dbname' => undef);
+    my @all    = map { [$_, 'allow', @server] } qw(tree.browse data.read ddl.alter);
+    my $denied = '403 Permission denied';
+    my $change = sub ($kind, $target, $changes, %more) {
+        my $url = $kind eq 'database' ? "/api/connections/$server/ddl/database" : "$db_url/ddl/$kind";
+        return outcome('patch', $url, 'json' => {'target' => $target, 'changes' => $changes, %more});
+    };
+    my %orders = ('schema' => 'sales', 'name' => 'orders');
+
+    for my $capability (qw(data.read data.write ddl.drop maintenance.run)) {
+        rules(@all, [$capability, 'allow', @server], [$capability, 'deny', 'schema' => 'sales', 'object' => 'orders']);
+        for my $kind (qw(table view matview function sequence type domain index)) {
+            is $change->($kind, \%orders, {'name' => 'x'}), $denied, "$kind: new name would give $capability";
+        }
+        is $client->tx->res->json('/gained_permission'), $capability, 'the permission is named';
+        is $change->('table', \%orders, {'schema' => 'public'}),          $denied,  'move to another schema';
+        is $change->('table', \%orders, {'name' => 'x', 'comment' => 'c'}, 'preview' => \1), $denied, 'preview';
+        is $change->('table', \%orders, {'comment' => 'c'}),              'passed', 'other changes';
+        is $change->('table', \%orders, {'name' => 'orders'}),            'passed', 'same name';
+        is $change->('table', {%orders, 'name' => 'x'}, {'name' => 'y'}), 'passed', 'same rights';
+        is $change->('table', {%orders, 'name' => 'x'}, {'name' => 'orders'}), 'passed', 'fewer rights';
+        is $change->('column', {'schema' => 'sales', 'table' => 'orders', 'name' => 'a'}, {'name' => 'b'}), 'passed', 'column of the table';
+    }
+    rules(@all, ['ddl.drop', 'allow', 'schema' => 'sales', 'object' => 'tmp_*']);
+    is $change->('table', \%orders, {'name' => 'tmp_x'}), $denied, 'an allow rule for the new name';
+    rules(@all, ['ddl.drop', 'allow'], ['ddl.drop', 'deny', 'schema' => 'sales', 'object' => 'orders', 'kind' => 'column']);
+    is $change->('table', \%orders, {'name' => 'x'}), $denied, 'a rule for an object kind';
+
+    # What is inside keeps its name, but not the names above it
+    for my $rule (
+        ['tree.browse', 'deny', 'schema' => 'hr'], ['data.read', 'deny', 'schema' => 'hr', 'object' => 'staff'],
+        ['data.read', 'deny', 'schema' => 'h*', 'object' => 's*'], ['data.write', 'allow', 'dbname' => 'x', 'schema' => 'hr'],
+    ) {
+        rules(@all, $rule);
+        is $change->('database', {'name' => 'shop'}, {'name' => 'x'}), $denied, "database: @{$rule}";
+        is $client->tx->res->json('/gained_permission'), $rule->[0], 'the permission is named';
+        unlike $client->tx->res->body, qr/hr|staff/x, 'but not what is in it';
+        is $change->('database', {'name' => 'stock'}, {'name' => 'y'}), 'passed', 'database without such rules';
+    }
+    rules(@all, ['data.read', 'deny', 'schema' => 'sales', 'object' => 'secret_*']);
+    is $change->('schema', {'name' => 'sales'}, {'name' => 'x'}),  $denied,  'schema with a denied table';
+    is $change->('schema', {'name' => 'public'}, {'name' => 'x'}), 'passed', 'schema without';
+    rules(@all, map { ['data.read', 'deny', 'dbname' => $_, 'schema' => 'hr'] } qw(shop shop_*));
+    is $change->('database', {'name' => 'shop'}, {'name' => 'shop_old'}), 'passed', 'the same rule holds at the new name';
+    is $change->('database', {'name' => 'shop'}, {'name' => 'old'}),      $denied,  'but not everywhere';
+
+    is $app->authz->gained({'id' => 1, 'is_admin' => 1}, [], \%shop, {%shop, 'dbname' => 'x'}), undef, 'nothing to gain for administrators';
+};
+
 subtest 'object kinds' => sub {
     rules(['tree.browse', 'allow'], ['ddl.drop', 'allow'], ['ddl.drop', 'deny', 'kind' => 'table']);
     is outcome('delete', "$db_url/ddl/index", 'json' => {'target' => {'schema' => 's', 'name' => 'i'}}), 'passed',                'index';

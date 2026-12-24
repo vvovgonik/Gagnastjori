@@ -13,8 +13,9 @@ has 'status' => 500;
 has 'error'  => sub ($self) { return $self->message; };
 
 # provider_status, retry_after, category: answers of an AI provider;
-# permission: the capability a 403 lacks
-my @FIELDS = qw(detail position sqlstate hint fields provider_status retry_after category permission);
+# permission: the capability a 403 lacks; gained_permission: the one a rename or
+# move would give
+my @FIELDS = qw(detail position sqlstate hint fields provider_status retry_after category permission gained_permission);
 has [@FIELDS];
 
 # Names of the API error fields besides status and error

@@ -136,7 +136,10 @@ holds; that also applies to the foreign keys of a copied table. The function
 of a new trigger must be visible. The template of a new database must be
 visible and `tree.browse` and `data.read` allowed on all of it, without a deny
 rule for a schema or object inside, because the copy contains everything
-(`template0` and `template1` are free to use). An existing index needs the capability on
+(`template0` and `template1` are free to use). A new name or schema must not
+give the user a permission they lack now (`403` with `gained_permission`), on the object or on anything
+in a renamed database or schema or a moved extension, because rules go by names.
+An existing index needs the capability on
 its table as well as on its own name, and the index of a hidden table does not
 exist (`404`). Properties name no hidden object either: dependency lists only
 count them (`hidden: {"<list>": n}`), because `CASCADE` drops them all the

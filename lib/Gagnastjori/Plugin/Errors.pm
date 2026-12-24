@@ -58,7 +58,9 @@ sub _json_error ($c, $status, $error, %extra) {
         'position' => $extra{'position'},
     );
     for my $key (
-        qw(sqlstate hint fields statement duration_ms sql notices notices_collected provider_status retry_after category permission))
+        qw(sqlstate hint fields statement duration_ms sql notices notices_collected provider_status retry_after category permission
+        gained_permission)
+        )
     {
         $body{$key} = $extra{$key} if defined $extra{$key};
     }
