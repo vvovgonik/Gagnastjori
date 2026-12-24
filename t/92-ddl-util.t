@@ -134,17 +134,23 @@ subtest 'check_expression follows the lexer of PostgreSQL' => sub {
 
 subtest 'functions called in expressions' => sub {
     my $called = sub (@expressions) {
-        return calls_in_expressions(sub { check_expression('e', $_) for @expressions; });
+        my $calls = calls_in_expressions(sub { check_expression('e', $_) for @expressions; });
+        return [map { defined $_->[0] ? "$_->[0]|$_->[1]" : $_->[1] } @{$calls}];
     };
-    is_deeply $called->('1 + a'),                               [],                    'none';
-    is_deeply $called->("Lower (a) || s.b(\n1)", 'lower(c)'),   [qw(lower b)],         'folded, each once, from every expression';
-    is_deeply $called->(q{"Odd ""x"(1) || "a b" ( 2 )}),        ['Odd "x', 'a b'],     'quoted';
-    is_deeply $called->('ÄB(1)'),                               ['Äb', 'äb'],          'both foldings of other letters';
-    is_deeply $called->('€x(1)'),                               ['€x'],                'any other character starts a name';
-    is_deeply $called->(q{'f(1)' || $$g(1)$$ || h || "i(1)"}),  [],                    'text and names are no calls';
-    is_deeply $called->(q{U&"\0061" = 1 AND (b) > 0}),          ['and'],               'escaped name of a column';
+    is_deeply $called->('1 + a'), [], 'none';
+    is_deeply $called->("Lower (a) || s.b(\n1)", 'lower(c)'), [qw(lower s|b)], 'folded, each once, from every expression';
+    is_deeply $called->('b(1) + s.b(1) + "S" . b(1)'),        [qw(b s|b S|b)], 'with and without schema';
+    is_deeply $called->('db.s.b(1)'),                         ['s|b'],         'with the database';
+    is_deeply $called->(q{"Odd ""x"(1) || "a.b"."a b" ( 2 )}), ['Odd "x', 'a.b|a b'], 'quoted';
+    is_deeply $called->('ÄB(1)'), ['Äb', 'äb'], 'both foldings of other letters';
+    is_deeply $called->('Ä.Ö(1)'), ['Ä|Ö', 'Ä|ö', 'ä|Ö', 'ä|ö'], 'also in the schema';
+    is_deeply $called->('€x(1)'), ['€x'], 'any other character starts a name';
+    is_deeply $called->(q{'f(1)' || $$g(1)$$ || h || "i(1)"}), [],      'text and names are no calls';
+    is_deeply $called->(q{U&"\0061" = 1 AND (b) > 0}),         ['and'], 'escaped name of a column';
+    is_deeply $called->(q{U&"\0061".b = 1 AND f(1)}),          ['f'],   'escaped name of a table';
     is error_of(sub { check_expression('e', $_); }), 'must not call a function by a name written as U&"..."', $_
-        for q{U&"\0061"(1)}, q{u&"\0061" (1)}, q{U&"!0061" UESCAPE '!' (1)};
+        for q{U&"\0061"(1)}, q{u&"\0061" (1)}, q{U&"!0061" UESCAPE '!' (1)}, q{U&"\0061".b(1)}, q{U&"!0061" UESCAPE '!' .b(1)};
+    is error_of(sub { check_expression('e', q{(s).b(1)}); }), 'must call functions as name(...) or schema.name(...)', 'no name before';
     is error_of(sub { $called->('f(1)', ';'); }), 'must be a single expression (no ";" or comments)', 'error of the builder passed on';
     is_deeply $called->('g(1)'), ['g'], 'nothing left from the failed one';
 };

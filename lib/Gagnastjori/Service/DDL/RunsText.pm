@@ -10,7 +10,10 @@ use Exporter qw(import);
 
 use Gagnastjori::Service::PgResults qw(query_checked_p);
 
-our @EXPORT_OK = qw(runs_text_symbols called_runs_text_p);
+our @EXPORT_OK = qw(runs_text_symbols called_runs_text_p called_functions_p);
+
+# What the functions called in views and expressions do and where they are,
+# for the permission checks of Controller::DDL.
 
 # Functions that run SQL given as text or read a table named by it, by their C
 # symbol: name, schema and other attributes can be changed with ddl.alter.
@@ -45,14 +48,43 @@ my $SQL_CALLED = <<~'SQL';
    LIMIT 1
   SQL
 
+# Without a schema, a name means the functions in the search_path; which of
+# them depends on the arguments, so all count. Not those of an extension that
+# overload a built-in function (citext: replace, ...), or its use would depend
+# on where the extension is.
+my $SQL_FUNCTIONS = <<~'SQL';
+  SELECT DISTINCT n.nspname AS schema, p.proname AS name
+    FROM unnest($1::pg_catalog.name[], $2::pg_catalog.name[]) AS c(schema, name)
+    JOIN pg_catalog.pg_proc p ON p.proname = c.name
+    JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+   WHERE n.nspname NOT IN ('pg_catalog', 'information_schema')
+     AND (n.nspname = c.schema
+          OR c.schema IS NULL AND n.nspname = ANY (pg_catalog.current_schemas(true))
+             AND NOT (EXISTS (SELECT 1 FROM pg_catalog.pg_depend d
+                               WHERE d.classid = 'pg_catalog.pg_proc'::pg_catalog.regclass AND d.objid = p.oid AND d.deptype = 'e')
+                      AND EXISTS (SELECT 1 FROM pg_catalog.pg_proc b
+                                   WHERE b.proname = p.proname AND b.pronamespace = 'pg_catalog'::pg_catalog.regnamespace)))
+   ORDER BY 1, 2
+  SQL
+
 sub runs_text_symbols () { return [@RUNS_TEXT]; }
 
-# Promise of the name of a function that runs text among the called names
+# Promise of the name of a function that runs text among the called functions
 # (see calls_in_expressions), or undef. The schema is not looked at: which
 # function a name means is only known when PostgreSQL has parsed the call.
-sub called_runs_text_p ($database, $names) {
-    return query_checked_p($database, $SQL_CALLED, $names, \@RUNS_TEXT)->then(sub ($results) {
+sub called_runs_text_p ($database, $calls) {
+    return query_checked_p($database, $SQL_CALLED, [map { $_->[1] } @{$calls}], \@RUNS_TEXT)->then(sub ($results) {
         return ($results->hash // {})->{'name'};
+    });
+}
+
+# Promise of the functions the calls (see calls_in_expressions) may mean at this
+# moment, without built-in ones: [{schema, name}, ...]
+sub called_functions_p ($database, $calls) {
+    my @schemas = map { $_->[0] } @{$calls};
+    my @names   = map { $_->[1] } @{$calls};
+    return query_checked_p($database, $SQL_FUNCTIONS, \@schemas, \@names)->then(sub ($results) {
+        $results->hashes->to_array;
     });
 }
 
@@ -64,6 +96,6 @@ __END__
 
 =head1 NAME
 
-Gagnastjori::Service::DDL::RunsText - Functions that run SQL given as text
+Gagnastjori::Service::DDL::RunsText - Functions that run SQL given as text, and what calls mean
 
 =cut

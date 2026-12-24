@@ -7,7 +7,8 @@
 # see (#150) or, without query.run, functions that run SQL given as text (#5).
 # Rejected statements are rolled back.
 # Expressions (defaults, CHECK, USING, ...) must not call such functions either
-# (#20); they are refused before a statement runs.
+# (#20) nor functions in hidden schemas (#23); they are refused before a
+# statement runs.
 
 use v5.40;
 use utf8;
@@ -283,6 +284,94 @@ subtest 'expressions that run text' => sub {
     $app->groups->set_rule($group, 'query.run', 'allow', \%database);
     $change->('default' => $xml)->status_is(200, 'allowed with query.run');
     $app->groups->remove_rule($group, 'query.run', \%database);
+};
+
+# Functions the user may not see, in expressions as in views (issue #23)
+subtest 'expressions that call hidden functions' => sub {
+    $fixture->db->query($_) for split m/;\n/x, <<~"SQL";
+      CREATE TABLE sales.stock (id integer, name text);
+      INSERT INTO sales.stock VALUES (1, 'x');
+      ALTER TABLE sales.stock OWNER TO "$role";
+      CREATE FUNCTION hr.total() RETURNS numeric LANGUAGE sql IMMUTABLE AS 'SELECT 5000 + count(*) FROM hr.staff';
+      CREATE FUNCTION hr."Odd.Name"() RETURNS numeric LANGUAGE sql IMMUTABLE AS 'SELECT 5000.0';
+      CREATE FUNCTION hr.replace(text) RETURNS text LANGUAGE sql IMMUTABLE AS 'SELECT 5000::text';
+      CREATE FUNCTION sales.secret_total() RETURNS numeric LANGUAGE sql IMMUTABLE AS 'SELECT 5000.0';
+      CREATE FUNCTION sales.log_stock() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RETURN NEW; END'
+      SQL
+    my %stock  = ('schema' => 'sales', 'table' => 'stock');
+    my $create = sub ($kind, %values) {
+        return $carol->post_ok("$base/ddl/$kind" => \%headers => 'json' => {'values' => \%values});
+    };
+    my $number = 0;
+    my $column = sub ($default) {
+        return $create->('column', %stock, 'name' => 'c' . ++$number, 'type' => 'text', 'default' => $default);
+    };
+    my $change = sub (%changes) {
+        return $carol->patch_ok(
+            "$base/ddl/column" => \%headers => 'json' => {'target' => {%stock, 'name' => 'name'}, 'changes' => \%changes});
+    };
+    my $refused = sub ($what, $error = 'Schema not found') {
+        $carol->status_is(404, $what)->json_is('/error' => $error)->content_unlike(qr/500\d/x);
+    };
+
+    my %calls = (
+        'qualified'         => 'hr.total()::text',
+        'spaces, case'      => "HR . Total\n()::text",
+        'quoted'            => q{"hr"."Odd.Name"()::text},
+        'with the database' => qq{"$testdb".hr.total()::text},
+        'cast error'        => q{(hr.total()::text || 'x')::integer::text},
+        'nested'            => q{coalesce(NULL, lower(hr.total()::text))},
+    );
+    for my $what (sort keys %calls) {
+        $column->($calls{$what});
+        $refused->($what);
+    }
+    $column->('sales.secret_total()::text');
+    $refused->('hidden by its name', 'Object not found');
+    $column->(q{U&"h\\0072".total()::text})->status_is(422)->json_has('/fields/default');
+
+    $change->('type' => 'text', 'using' => 'hr.total()::text');
+    $refused->('USING');
+    $create->('constraint', %stock, 'type' => 'check', 'expression' => 'id < hr.total()');
+    $refused->('CHECK');
+    $create->('index', %stock, 'name' => 'x_index', 'keys' => [{'expression' => 'id + hr.total()'}]);
+    $refused->('index');
+    $create->(
+        'trigger', %stock, 'name' => 'x_trigger', 'timing' => 'before', 'events' => ['insert'],
+        'when' => 'NEW.id > hr.total()', 'function' => {'schema' => 'sales', 'name' => 'log_stock'},
+    );
+    $refused->('trigger WHEN');
+    $create->('domain', 'schema' => 'sales', 'name' => 'x_domain', 'type' => 'numeric', 'default' => 'hr.total()');
+    $refused->('domain');
+
+    # An unqualified name is looked up in the search_path, which an expression
+    # can change for the next statement
+    $change->('type' => 'text', 'using' => q{set_config('search_path', 'hr', false)}, 'default' => 'total()::text');
+    $refused->('search_path changed by the statement before');
+    $column->('total()::text')->status_is(422, 'not in the search_path')->json_is('/sqlstate' => '42883');
+
+    $fixture->db->query(qq{ALTER ROLE "$role" IN DATABASE "$testdb" SET search_path = sales, hr});
+    $app->connmgr->invalidate_server($server);
+    $column->('total()::text');
+    $refused->('found in the search_path');
+    $column->(q{replace('a'::text)});
+    $refused->('overload of a built-in function');
+SKIP: {
+        skip 'extension citext not available', 2 if !eval { $fixture->db->query('CREATE EXTENSION citext SCHEMA hr'); 1 };
+        $fixture->db->query('DROP FUNCTION hr.replace(text)');
+        $column->(q{replace('abc', 'b', 'x')})->status_is(200, 'an extension in a hidden schema does not block built-in functions');
+    }
+
+    is_deeply $fixture->db->query('SELECT id, name FROM sales.stock')->hashes->to_array, [{'id' => 1, 'name' => 'x'}], 'table unchanged';
+    $column->('sales.answer()::text')->status_is(200, 'visible function');
+    $column->('answer()::text')->status_is(200, 'visible function in the search_path');
+
+    $app->groups->set_rule($group, 'query.run', 'allow', \%database);
+    $column->('hr.total()::text');
+    $refused->('hidden also with query.run, as in a view');
+    $app->groups->remove_rule($group, 'query.run', \%database);
+    $fixture->db->query(qq{ALTER ROLE "$role" IN DATABASE "$testdb" RESET search_path});
+    $app->connmgr->invalidate_server($server);
 };
 
 subtest 'several views at once' => sub {
