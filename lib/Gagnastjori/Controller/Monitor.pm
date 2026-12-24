@@ -135,6 +135,9 @@ my $SQL_ACTIVITY = <<~'SQL';
    ORDER BY (a.state = 'active') DESC, a.query_start NULLS LAST, a.pid
   SQL
 
+# One session with what _visible_rows looks at
+my $SQL_BACKEND = 'SELECT a.pid, a.datname, a.query FROM pg_catalog.pg_stat_activity a WHERE a.pid = $1';
+
 my $SQL_DATABASES = <<~'SQL';
   SELECT d.datname,
          d.numbackends,
@@ -219,7 +222,9 @@ sub cancel ($self) {
 
     $self->render_later;
     my $function = $terminate ? 'pg_terminate_backend' : 'pg_cancel_backend';
-    return $self->signal_p($database, $pid, $terminate)->then(sub ($signalled) {
+    return $self->_visible_backend_p($database, $pid)->then(sub ($backend) {
+        return $backend ? $self->signal_p($database, $backend, $terminate) : 0;
+    })->then(sub ($signalled) {
         Gagnastjori::Exception->throw(404, 'Backend not found', 'detail' => "No PostgreSQL backend with pid $pid")
             unless $signalled;
         $self->app->log->info(
@@ -378,11 +383,24 @@ sub _numbers ($rows) {
     return $rows;
 }
 
+# Promise of the backend {pid, datname, query} if the monitor lists it to the
+# user, otherwise undef: another one is not to be signalled either (#10)
+sub _visible_backend_p ($self, $database, $pid) {
+    my $visible = $self->_visible_rows;
+    return query_checked_p($database, $SQL_BACKEND, $pid)->then(sub ($results) {
+        my $backend = $results->hash;
+        return $backend && $visible->($backend) ? $backend : undef;
+    });
+}
+
 # Resolves true if the backend was signalled; rejects on missing privileges.
-sub signal_p ($self, $database, $pid, $terminate) {
+# The pid can belong to another backend by now: still the same database?
+sub signal_p ($self, $database, $backend, $terminate) {
     my $function = $terminate ? 'pg_terminate_backend' : 'pg_cancel_backend';
-    return query_checked_p($database, "SELECT pg_catalog.$function(\$1::int)", $pid)->then(sub ($results) {
-        return $results->array->[0] ? 1 : 0;
+    my $sql =
+        "SELECT pg_catalog.$function(a.pid) FROM pg_catalog.pg_stat_activity a" . ' WHERE a.pid = $1 AND a.datname IS NOT DISTINCT FROM $2';
+    return query_checked_p($database, $sql, @{$backend}{qw(pid datname)})->then(sub ($results) {
+        return ($results->array // [])->[0] ? 1 : 0;
     });
 }
 
@@ -454,6 +472,7 @@ Gagnastjori::Controller::Monitor - Live server statistics and backend signals
 C<stats> combines C<pg_stat_activity> (without the monitor's own
 connection), C<pg_stat_database> (with cache hit ratio) and server facts.
 C<cancel> calls C<pg_cancel_backend> or, with C<terminate>,
-C<pg_terminate_backend>; missing privileges answer 403, unknown pids 404.
+C<pg_terminate_backend>; missing privileges answer 403, unknown pids and
+sessions C<stats> does not list to the user 404.
 
 =cut

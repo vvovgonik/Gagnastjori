@@ -144,11 +144,12 @@ its table as well as on its own name, and the index of a hidden table does not
 exist (`404`). Properties name no hidden object either: dependency lists only
 count them (`hidden: {"<list>": n}`), because `CASCADE` drops them all the
 same, and a constraint or trigger that refers to one has no `definition`
-(`hidden: {"definition": 1}`). An error of PostgreSQL in a DDL statement leaves
+(`hidden: {"definition": 1}`). An error of PostgreSQL in a DDL statement,
+in the data grid or in maintenance leaves
 out lines of its `detail` that name a hidden object (`hidden: {"detail": n}`),
-and a general message replaces one that does (`hidden: {"error": 1}`); the query
-history stores the same. The table a sequence is assigned to must be visible. SQL written by users (view queries, defaults,
-running queries) is shown as it is. Some capabilities cannot be
+and a general message replaces a text whose message does (`hidden: {"error": 1}`);
+the query history stores the same. The table a sequence is assigned to must be visible.
+SQL written by users (view queries, defaults, running queries) is shown as it is. Some capabilities cannot be
 narrowed that far: `terminal.use`, `monitor.*`, `serverlog.*` and `role.manage` apply per
 server, `app.admin` and `query.history` only globally; their routes below
 `/db/:dbname` (psql terminal, rolling back prepared transactions, query
@@ -897,7 +898,8 @@ enough. A `schema` it is put into must be visible and allowed as well.
   autovacuum workers and maintenance on hidden tables
 - `POST /api/connections/:id/pids/:pid/cancel` – `pg_cancel_backend`, with
   `{"terminate": true}` `pg_terminate_backend`; missing privileges `403`,
-  unknown pid `404`
+  unknown pid `404`, as for a session the monitor does not list to the user
+  (hidden database, autovacuum worker on a hidden table)
 - `POST /api/connections/:id/db/:dbname/query/cancel` with `{"run_id": "..."}` cancels a
   running query tool request of the same session (the request passes `run_id`)
 
