@@ -10,6 +10,8 @@ use Mojo::Base -base;
 use Crypt::Argon2 qw(argon2id_pass argon2_verify argon2_needs_rehash);
 use Crypt::PRNG   qw(random_bytes);
 use Encode        qw(encode);
+use Mojo::IOLoop;
+use Mojo::Promise;
 
 # Argon2id parameters (OWASP recommendation: m >= 19 MiB, t >= 2, p = 1).
 has 't_cost'      => 3;
@@ -18,6 +20,13 @@ has 'parallelism' => 1;
 has 'tag_length'  => 32;
 has 'salt_length' => 16;
 has 'min_length'  => 12;
+
+# Checks at the same time (each needs m_cost of memory) and those waiting
+has 'max_parallel' => 2;
+has 'max_waiting'  => 50;
+
+has '_running' => 0;
+has '_waiting' => sub { []; };
 
 # Hash of a random password, used to spend the same time on unknown
 # usernames as on known ones (prevents user enumeration via timing).
@@ -39,6 +48,32 @@ sub verify ($self, $encoded, $password) {
 sub verify_dummy ($self, $password) {
     argon2_verify($self->_dummy_hash, _bytes($password // ''));
     return 0;
+}
+
+# Checks a password in a subprocess, so that the only worker goes on meanwhile.
+# Promise of (true if correct, new hash if $encoded has outdated parameters);
+# rejected if too many are waiting. $encoded undef (unknown user): never correct.
+sub check_p ($self, $encoded, $password) {
+    if ($self->_running >= $self->max_parallel) {
+        return Mojo::Promise->reject('Too many password checks at the same time') if @{$self->_waiting} >= $self->max_waiting;
+        push @{$self->_waiting}, my $turn = Mojo::Promise->new;
+        return $turn->then(sub { return $self->_check_p($encoded, $password); });
+    }
+    $self->_running($self->_running + 1);
+    return $self->_check_p($encoded, $password);
+}
+
+sub _check_p ($self, $encoded, $password) {
+    my $hash = $encoded // $self->_dummy_hash; # created here, not in every subprocess
+    return Mojo::IOLoop->subprocess->run_p(sub (@ignored) {
+        my $is_correct = $self->verify($hash, $password) && defined $encoded;
+        return ($is_correct ? 1 : 0, $is_correct && $self->needs_rehash($hash) ? $self->hash($password) : undef);
+    })->finally(sub {
+
+        # The next one takes over the place
+        my $next = shift @{$self->_waiting};
+        $next ? $next->resolve : $self->_running($self->_running - 1);
+    });
 }
 
 # True if $encoded was created with weaker or different parameters.

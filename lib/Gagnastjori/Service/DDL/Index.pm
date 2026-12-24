@@ -6,6 +6,8 @@ use v5.40;
 use utf8;
 use feature 'signatures';
 
+use Mojo::Promise;
+
 use Gagnastjori::Exception;
 use Gagnastjori::Service::DDL::Util
     qw(check_name check_optional_name check_comment check_bool check_choice check_expression qualified literal invalid);
@@ -38,6 +40,16 @@ my $SQL_PROPERTIES = <<~'SQL';
     JOIN pg_catalog.pg_class tc ON tc.oid = x.indrelid
     JOIN pg_catalog.pg_am am ON am.oid = ic.relam
     LEFT JOIN pg_catalog.pg_tablespace t ON t.oid = ic.reltablespace
+   WHERE n.nspname = $1 AND ic.relname = $2 AND ic.relkind IN ('i', 'I')
+  SQL
+
+my $SQL_TABLE = <<~'SQL';
+  SELECT tn.nspname AS schema, tc.relname AS name
+    FROM pg_catalog.pg_class ic
+    JOIN pg_catalog.pg_namespace n ON n.oid = ic.relnamespace
+    JOIN pg_catalog.pg_index x ON x.indexrelid = ic.oid
+    JOIN pg_catalog.pg_class tc ON tc.oid = x.indrelid
+    JOIN pg_catalog.pg_namespace tn ON tn.oid = tc.relnamespace
    WHERE n.nspname = $1 AND ic.relname = $2 AND ic.relkind IN ('i', 'I')
   SQL
 
@@ -150,27 +162,42 @@ sub action ($class, $dbh, $action, $target, $options) {
     return ('REINDEX INDEX ' . (_flag('concurrently', $options->{'concurrently'}) ? 'CONCURRENTLY ' : '') . $index);
 }
 
-sub properties_p ($class, $database, $target) {
-    my @names = map { check_name($_, ref $target eq 'HASH' ? $target->{$_} : undef) } qw(schema name);
-    return query_checked_p($database, $SQL_PROPERTIES, @names)->then(sub ($results) {
-        my $row = $results->hash or
-            Gagnastjori::Exception->throw(404, 'Index not found', 'detail' => qq{"$names[0]"."$names[1]" does not exist});
+# Promise of the table {schema, name} of an existing index, undef if the
+# request names it (then PostgreSQL checks that they belong together)
+sub owning_table_p ($class, $database, $action, $target) {
+    return Mojo::Promise->resolve(undef) if $action eq 'create' || $action eq 'cluster_on' || $action eq 'without_cluster';
+    return query_checked_p($database, $SQL_TABLE, _names($target))->then(sub ($results) {
+        return $results->hash // $class->throw_missing($target);
+    });
+}
+
+sub throw_missing ($class, $target) {
+    my ($schema, $name) = _names($target);
+    return Gagnastjori::Exception->throw(404, 'Index not found', 'detail' => qq{"$schema"."$name" does not exist});
+}
+
+sub properties_p ($class, $database, $target, $visible) {
+    return query_checked_p($database, $SQL_PROPERTIES, _names($target))->then(sub ($results) {
+        my $row = $results->hash // $class->throw_missing($target);
         $row->{$_} = $row->{$_} ? \1 : \0 for qw(is_unique is_primary is_valid is_leftover is_clustered);
         $row->{'size_bytes'} += 0;
         return $row;
     });
 }
 
-sub options_p ($class, $database, $query = {}) {
+sub options_p ($class, $database, $query, $visible) {
     return query_checked_p($database, $SQL_OPTIONS)->then(sub ($results) {
         return {'methods' => [@METHODS], 'tablespaces' => $results->hash->{'tablespaces'}};
     });
 }
 
-sub _target ($dbh, $target) {
+sub _names ($target) {
     invalid('target', 'must be an object') if ref $target ne 'HASH';
-    my $schema = check_name('schema', $target->{'schema'});
-    my $name   = check_name('name',   $target->{'name'});
+    return (check_name('schema', $target->{'schema'}), check_name('name', $target->{'name'}));
+}
+
+sub _target ($dbh, $target) {
+    my ($schema, $name) = _names($target);
     return (qualified($dbh, $schema, $name), $schema, $name);
 }
 

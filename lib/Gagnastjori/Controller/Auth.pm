@@ -15,6 +15,11 @@ use Gagnastjori::Service::Authz;
 # Warned once per process that the client address is the proxy's
 my $proxy_warned = 0;
 
+# Cookie of a browser that has logged in, with the id of the user, only sent to
+# the login: attacks on the account from elsewhere do not lock it out
+my $KNOWN_COOKIE  = 'gagnastjori_known';
+my $KNOWN_SECONDS = 90 * 24 * 3600;
+
 my %SAFE_METHODS = map { $_ => 1 } qw(GET HEAD OPTIONS);
 
 # POST /api/login  { "username": "...", "password": "..." }
@@ -32,37 +37,63 @@ sub login ($self) {
         unless _is_nonempty_string($username) && _is_nonempty_string($password);
 
     # Brute-force protection (Model::LoginFailures): per user name and
-    # client address, and per client address
+    # client address, per client address, and per user name
     my $address  = $self->_client_address;
     my $failures = $self->login_failures;
-    if (my $retry_after = $failures->retry_after($username, $address)) {
+    my $user     = $self->users->find_by_username($username);
+    my $is_known = $user && ($self->signed_cookie($KNOWN_COOKIE) // q{}) eq $user->{'id'};
+    if (my $retry_after = $failures->retry_after($username, $address, time, $is_known)) {
         $self->res->headers->header('Retry-After' => $retry_after);
         return $self->reply->json_error(429, 'Too many failed login attempts', 'detail' => 'Try again later');
     }
 
-    my $passwords = $self->passwords;
-    my $user      = $self->users->find_by_username($username);
-    my $ok        = $user ? $passwords->verify($user->{'password_hash'}, $password) : $passwords->verify_dummy($password);
+    # Counted before the check, as others can arrive while it runs
+    my $attempt = $failures->add($username, $address);
+    $self->render_later;
+    return $self->passwords->check_p($user ? $user->{'password_hash'} : undef, $password)->then(
+        sub ($is_correct, $new_hash) {
+            if (!$is_correct) {
+                $self->app->log->info('Failed login for "' . _printable($username) . qq{" from $address});
+                return $self->reply->json_error(401, 'Invalid username or password');
+            }
+            $failures->forget($username, $address);
+            return $self->_start_session($user, $new_hash);
+        },
+        sub ($err) {
+            $failures->remove($attempt);
+            $self->app->log->warn("Password not checked: $err");
+            $self->res->headers->header('Retry-After' => 5);
+            return $self->reply->json_error(503, 'Too many logins at the moment', 'detail' => 'Try again later');
+        },
+    );
+}
 
-    unless ($ok) {
-        $failures->add($username, $address);
-        $self->app->log->info('Failed login for "' . _printable($username) . '" from ' . $self->tx->remote_address);
-        return $self->reply->json_error(401, 'Invalid username or password');
-    }
-
-    $failures->forget($username, $address);
+# The password was correct; $new_hash: replaces one with outdated parameters
+sub _start_session ($self, $user, $new_hash) {
     if ($user->{'disabled'}) {
         $self->app->log->info(qq{Login of disabled user "$user->{'username'}" rejected});
         return $self->reply->json_error(403, 'Account disabled', 'detail' => 'Ask an administrator to enable it');
     }
-    $self->users->set_password_hash($user->{'id'}, $passwords->hash($password))
-        if $passwords->needs_rehash($user->{'password_hash'});
 
     # Fresh session: new id and CSRF token on every login
+    my $session_id = encode_b64u(random_bytes(32));
+    return $self->reply->json_error(401, 'Invalid username or password') # changed since it was checked
+        unless $self->login_sessions->start($session_id, $user);
+    $self->users->set_password_hash($user->{'id'}, $new_hash) if defined $new_hash;
+    $self->signed_cookie(
+        $KNOWN_COOKIE => $user->{'id'}, {
+            'path'     => $self->url_for('login')->path->to_string,
+            'max_age'  => $KNOWN_SECONDS,
+            'httponly' => 1,
+            'samesite' => 'Strict',
+            'secure'   => $self->app->sessions->secure_for($self),
+        },
+    );
+
     my $session = $self->session;
     %{$session} = ();
     $session->{'user_id'}    = $user->{'id'};
-    $session->{'session_id'} = encode_b64u(random_bytes(32));
+    $session->{'session_id'} = $session_id;
     $session->{'csrf_token'} = encode_b64u(random_bytes(32));
     $session->{'login_at'}   = time;
 
@@ -73,6 +104,7 @@ sub login ($self) {
 # POST /api/logout
 sub logout ($self) {
     my $session_id = $self->session('session_id');
+    $self->login_sessions->end($session_id);
     $self->app->plugins->emit_hook('after_logout' => $self, $session_id);
     $self->session('expires' => 1);
     return $self->rendered(204);
@@ -83,22 +115,22 @@ sub current ($self) {
     return $self->render('json' => $self->_me_json($self->current_user));
 }
 
-# under: requires a logged-in, enabled user, for state-changing requests a
+# under: requires an enabled user with an open login session (the cookie alone
+# is not enough, see Model::LoginSessions), for state-changing requests a
 # matching X-CSRF-Token header, and the permission the matched route names
 # in its "perm" default (routes without one are denied).
 sub require_login ($self) {
-    my $user_id = $self->session('user_id');
-    my $user    = defined $user_id ? $self->users->find($user_id) : undef;
+    my $user_id    = $self->session('user_id');
+    my $session_id = $self->session('session_id');
+    my $user       = defined $user_id ? $self->users->find($user_id) : undef;
+    my $is_open    = $user && !$user->{'disabled'} && $self->login_sessions->is_open($session_id, $user_id);
 
-    if ($user && $user->{'disabled'} && $self->session('session_id')) {
+    unless ($is_open) {
 
-        # Disabled meanwhile: end the session and its connections
-        $self->app->plugins->emit_hook('after_logout' => $self, $self->session('session_id'));
-        $user = undef;
-    }
-
-    unless ($user && $self->session('session_id')) {
-        $self->session('expires' => 1) if defined $user_id; # user deleted or disabled meanwhile
+        # Ended elsewhere (logout, new password, user disabled or deleted, also
+        # by another process): release what this one still holds
+        $self->app->plugins->emit_hook('after_logout' => $self, $session_id) if defined $session_id;
+        $self->session('expires' => 1)                                       if defined $user_id;
         $self->reply->json_error(401, 'Authentication required');
         return;
     }
@@ -189,6 +221,7 @@ sub _me_json ($self, $user) {
         'permissions' => [grep { $available{$_} } Gagnastjori::Service::Authz->capabilities],
         'id'          => $user->{'id'},
         'username'    => $user->{'username'},
+        'version'     => $self->app->VERSION,
         'csrf_token'  => $self->session('csrf_token'),
         'locale'      => $user->{'locale'},
         'theme'       => $user->{'theme'},
@@ -237,7 +270,8 @@ Gagnastjori::Controller::Auth - Login, logout and API authentication
 
 Sessions are encrypted, signed cookies (C<SameSite=Strict>, C<HttpOnly>)
 holding C<user_id>, a random C<session_id> (key for per-session database
-connections) and a C<csrf_token>.
+connections) and a C<csrf_token>. A cookie is valid only as long as its session
+is listed in L<Gagnastjori::Model::LoginSessions>.
 
 State-changing API requests (anything but GET/HEAD/OPTIONS) must send
 C<X-CSRF-Token> with the token returned by C</api/login> and C</api/me>.

@@ -12,7 +12,8 @@ use Gagnastjori::Exception;
 use Gagnastjori::Service::DDL::Autovacuum qw(autovacuum_parameters autovacuum_limits_p autovacuum_sql reloptions_map);
 use Gagnastjori::Service::DDL::Util
     qw(check_name check_optional_name check_comment check_bool check_choice check_expression literal invalid);
-use Gagnastjori::Service::PgResults qw(query_checked_p);
+use Gagnastjori::Service::DDL::Visible qw(visible_schemas visible_rows keep_visible dependent_views_p);
+use Gagnastjori::Service::PgResults    qw(query_checked_p);
 
 # Tables: CREATE / ALTER / DROP / TRUNCATE TABLE, COMMENT ON TABLE/COLUMN,
 # copies of a table (action "copy").
@@ -60,23 +61,21 @@ my $SQL_PROPERTIES = <<~'SQL';
          c.reltoastrelid <> 0 AS has_toast,
          CASE WHEN c.reltuples < 0 THEN NULL ELSE c.reltuples::bigint END AS estimated_rows,
          pg_catalog.pg_total_relation_size(c.oid) AS total_bytes,
-         (SELECT count(*) FROM pg_catalog.pg_inherits i WHERE i.inhparent = c.oid) AS partitions,
-         ARRAY(SELECT DISTINCT v.oid::pg_catalog.regclass::text
-                 FROM pg_catalog.pg_depend d
-                 JOIN pg_catalog.pg_rewrite r ON r.oid = d.objid
-                 JOIN pg_catalog.pg_class v ON v.oid = r.ev_class
-                WHERE d.classid = 'pg_catalog.pg_rewrite'::pg_catalog.regclass
-                  AND d.refclassid = 'pg_catalog.pg_class'::pg_catalog.regclass
-                  AND d.refobjid = c.oid AND v.oid <> c.oid
-                ORDER BY 1) AS dependent_views,
-         ARRAY(SELECT f.conrelid::pg_catalog.regclass::text || ' (' || f.conname || ')'
-                 FROM pg_catalog.pg_constraint f
-                WHERE f.confrelid = c.oid AND f.contype = 'f' AND f.conrelid <> c.oid
-                ORDER BY 1) AS referencing_foreign_keys
+         (SELECT count(*) FROM pg_catalog.pg_inherits i WHERE i.inhparent = c.oid) AS partitions
     FROM pg_catalog.pg_class c
     JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
     LEFT JOIN pg_catalog.pg_tablespace t ON t.oid = c.reltablespace
    WHERE n.nspname = $1 AND c.relname = $2
+  SQL
+
+# Foreign keys of other tables that refer to the table
+my $SQL_REFERENCING = <<~'SQL';
+  SELECT f.conrelid::pg_catalog.regclass::text || ' (' || f.conname || ')' AS label, n.nspname AS schema, c.relname AS object
+    FROM pg_catalog.pg_constraint f
+    JOIN pg_catalog.pg_class c ON c.oid = f.conrelid
+    JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+   WHERE f.confrelid = $1 AND f.contype = 'f' AND f.conrelid <> $1
+   ORDER BY 1
   SQL
 
 # Source of a copy: the table, its columns and foreign keys
@@ -123,20 +122,23 @@ my $SQL_OPTIONS = <<~'SQL';
                 WHERE nspname !~ '^pg_' AND nspname <> 'information_schema'
                   AND pg_catalog.has_schema_privilege(oid, 'CREATE')
                 ORDER BY 1) AS schemas,
-         ARRAY(SELECT spcname FROM pg_catalog.pg_tablespace ORDER BY 1) AS tablespaces,
-         ARRAY(SELECT pg_catalog.format_type(t.oid, NULL)
-                 FROM pg_catalog.pg_type t
-                 JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
-                WHERE n.nspname !~ '^pg_' AND n.nspname <> 'information_schema'
-                  AND t.typtype IN ('e', 'd', 'c', 'r') AND t.typisdefined
-                  AND (t.typrelid = 0 OR (SELECT c.relkind FROM pg_catalog.pg_class c WHERE c.oid = t.typrelid) = 'c')
-                ORDER BY 1) AS user_types
+         ARRAY(SELECT spcname FROM pg_catalog.pg_tablespace ORDER BY 1) AS tablespaces
+  SQL
+
+my $SQL_USER_TYPES = <<~'SQL';
+  SELECT pg_catalog.format_type(t.oid, NULL) AS label, n.nspname AS schema, t.typname AS object
+    FROM pg_catalog.pg_type t
+    JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+   WHERE n.nspname !~ '^pg_' AND n.nspname <> 'information_schema'
+     AND t.typtype IN ('e', 'd', 'c', 'r') AND t.typisdefined
+     AND (t.typrelid = 0 OR (SELECT c.relkind FROM pg_catalog.pg_class c WHERE c.oid = t.typrelid) = 'c')
+   ORDER BY 1
   SQL
 
 sub transactional ($class, $request = undef) { return 1; }
 
+# One table ({schema, name}); the controller passes each object of a request
 sub label ($class, $target) {
-    return join ', ', map  { $class->label($_) } @{$target->{'tables'}} if ref $target->{'tables'} eq 'ARRAY';
     return join q{.}, grep { defined } @{$target}{qw(schema name)};
 }
 
@@ -213,7 +215,10 @@ sub create ($class, $dbh, $values) {
             $definition .= ' GENERATED ' . ($identity eq 'always' ? 'ALWAYS' : 'BY DEFAULT') . ' AS IDENTITY';
         }
         $definition .= ' NOT NULL' if _flag("columns.$index.not_null", $column->{'not_null'});
-        $definition .= ' DEFAULT ' . check_expression("columns.$index.default", $column->{'default'}) if _given($column->{'default'});
+
+        # In parentheses, see Service::DDL::Column
+        $definition .= ' DEFAULT (' . check_expression("columns.$index.default", $column->{'default'}) . ')'
+            if _given($column->{'default'});
         push @definitions, $definition;
         push @primary_key, $quoted if _flag("columns.$index.primary_key", $column->{'primary_key'});
 
@@ -368,6 +373,14 @@ sub _copy ($class, $dbh, $schema, $name, $options) {
     return @sql;
 }
 
+# Tables the statements refer to by what validate_p read from the database:
+# those of the copied foreign keys, as [{schema, name}, ...]
+sub catalog_references ($class, $action, $input) {
+    return if $action ne 'copy' || !_flag('foreign_keys', $input->{'foreign_keys'});
+    return
+        map { {'schema' => $_->{'ref_schema'}, 'name' => $_->{'ref_table'}} } grep { !$_->{'self'} } @{$input->{'_source'}{'foreign_keys'}};
+}
+
 # Read the source table of a copy into $input->{_source}
 sub _copy_source_p ($class, $database, $input, $target) {
     delete $input->{'_source'}; # never trust a client value
@@ -387,32 +400,42 @@ sub _copy_source_p ($class, $database, $input, $target) {
     });
 }
 
-sub properties_p ($class, $database, $target) {
+sub properties_p ($class, $database, $target, $visible) {
     my ($schema, $name) = _target($target);
+    my ($row, $oid);
     return query_checked_p($database, $SQL_PROPERTIES, $schema, $name)->then(sub ($results) {
-        my $row = $results->hash;
+        $row = $results->hash;
         Gagnastjori::Exception->throw(404, 'Table not found', 'detail' => qq{"$schema"."$name" is not a table})
             if !$row || $row->{'relkind'} !~ m/\A[rp]\z/x;
-        delete $row->{'oid'};
+        $oid = delete $row->{'oid'};
         $row->{'autovacuum'} = reloptions_map(delete $row->{'reloptions'}, delete $row->{'toast_reloptions'});
-        $row->{$_}           = $row->{$_}         ? \1             : \0    for qw(unlogged is_partition has_toast);
-        $row->{$_}           = defined $row->{$_} ? $row->{$_} + 0 : undef for qw(estimated_rows total_bytes partitions);
+        $row->{$_} = $row->{$_}         ? \1             : \0    for qw(unlogged is_partition has_toast);
+        $row->{$_} = defined $row->{$_} ? $row->{$_} + 0 : undef for qw(estimated_rows total_bytes partitions);
+        return dependent_views_p($database, $oid);
+    })->then(sub ($views) {
+        keep_visible($row, 'dependent_views', $views, $visible);
+        return query_checked_p($database, $SQL_REFERENCING, $oid);
+    })->then(sub ($results) {
+        keep_visible($row, 'referencing_foreign_keys', $results->hashes->to_array, $visible);
         return $row;
     });
 }
 
-sub options_p ($class, $database, $query = {}) {
-    my $settings;
+sub options_p ($class, $database, $query, $visible) {
+    my ($settings, @user_types);
     return autovacuum_limits_p($database)->then(sub ($limits) {
         $settings = $limits;
+        return query_checked_p($database, $SQL_USER_TYPES);
+    })->then(sub ($results) {
+        @user_types = map { $_->{'label'} } @{visible_rows($results->hashes->to_array, $visible)};
         return query_checked_p($database, $SQL_OPTIONS);
     })->then(sub ($results) {
         my $row = $results->hash;
         return {
             'autovacuum'        => autovacuum_parameters($database->dbh->{'pg_server_version'}, $settings),
-            'schemas'           => $row->{'schemas'},
+            'schemas'           => visible_schemas($row->{'schemas'}, $visible),
             'tablespaces'       => $row->{'tablespaces'},
-            'types'             => [@COMMON_TYPES, @{$row->{'user_types'}}],
+            'types'             => [@COMMON_TYPES, @user_types],
             'partition_methods' => [@PARTITION_METHODS],
             'identity'          => [@IDENTITY],
         };

@@ -9,7 +9,7 @@
 // (VERBOSE output, skipped tables).
 
 import { api } from './api.js';
-import { databasePath } from './ddl.js';
+import { databasePath, noticesText } from './ddl.js';
 import { openDialog } from './dialog.js';
 import { h } from './dom.js';
 import { statusBox } from './forms.js';
@@ -190,13 +190,13 @@ export async function openMaintenance({ context, command, target, label, onDone,
       sqlBox.textContent = `${answer.sql.join(';\n')};`;
       sqlBox.hidden = false;
       status.show('success', t('Done in {ms} ms.', { ms: answer.duration_ms }), answer.notices_collected ? null : t('The messages of the server could not be collected (another maintenance run is collecting).'));
-      showNotices(answer.notices);
+      showNotices(answer);
       showToast(doneLabels[command](), { type: 'success' });
       onDone?.();
     } catch (err) {
       const message = err.sqlstate === '57014' ? t('Cancelled.') : err.message;
       status.show('error', message, [err.detail, err.hint].filter(Boolean).join('\n') || null);
-      showNotices(err.notices);
+      showNotices(err);
     } finally {
       runId = null;
       run.disabled = notSuperuser;
@@ -205,9 +205,9 @@ export async function openMaintenance({ context, command, target, label, onDone,
     }
   }
 
-  function showNotices(notices) {
-    output.textContent = (notices ?? []).join('\n\n');
-    output.hidden = !notices?.length;
+  function showNotices(answer) {
+    output.textContent = noticesText(answer);
+    output.hidden = !output.textContent;
   }
 
   async function cancelRun() {

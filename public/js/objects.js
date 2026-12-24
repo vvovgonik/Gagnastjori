@@ -47,7 +47,7 @@ import {
   validateDomainConstraint,
 } from './types.js';
 import { createView, dropView, editView, refreshMatview } from './views.js';
-import { closeTabs, confirmDropDialog, databasePath, nodeId, openObjectDialog, roleOptions } from './ddl.js';
+import { closeTabs, confirmDropDialog, databasePath, definitionText, nodeId, openObjectDialog, roleOptions } from './ddl.js';
 import { maintenanceItems, reindexSystemItem } from './maintenance.js';
 import { openIndexOverview } from './index-overview.js';
 import { openMaintenanceStatus } from './maintenance-status.js';
@@ -376,7 +376,7 @@ function decorateIndex(node) {
 function decorateConstraint(node) {
   const m = node.metadata;
   m.badge = CONSTRAINT_LABEL[m.kind] ?? m.kind;
-  m.title = lines(m.definition, m.deferrable && 'DEFERRABLE', !m.validated && 'NOT VALID', m.comment);
+  m.title = lines(definitionText(m), m.deferrable && 'DEFERRABLE', !m.validated && 'NOT VALID', m.comment);
   return node;
 }
 
@@ -385,7 +385,7 @@ function decorateTrigger(node) {
   const disabled = m.enabled === 'disabled';
   m.badge = disabled ? t('off') : m.enabled === 'origin' ? null : m.enabled.toUpperCase(); // REPLICA, ALWAYS
   node.className = disabled ? 'tree-disabled' : '';
-  m.title = lines(m.definition, enabledLabel(m.enabled), m.inherited && t('Cloned from the partitioned table'), m.comment);
+  m.title = lines(definitionText(m), enabledLabel(m.enabled), m.inherited && t('Cloned from the partitioned table'), m.comment);
   return node;
 }
 

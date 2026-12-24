@@ -11,7 +11,8 @@ use Mojo::Promise;
 use Gagnastjori::Exception;
 use Gagnastjori::Service::DDL::Util
     qw(check_name check_optional_name check_comment check_bool check_choice check_expression qualified literal invalid);
-use Gagnastjori::Service::PgResults qw(query_checked_p);
+use Gagnastjori::Service::DDL::Visible qw(hide_definition);
+use Gagnastjori::Service::PgResults    qw(query_checked_p);
 
 # Table constraints: ALTER TABLE ... ADD / RENAME / VALIDATE / DROP
 # CONSTRAINT and COMMENT ON CONSTRAINT.
@@ -33,6 +34,8 @@ my $SQL_PROPERTIES = <<~'SQL';
                           ELSE con.contype::text END AS type,
          pg_catalog.pg_get_constraintdef(con.oid, true) AS definition,
          CASE WHEN con.contype = 'f' THEN con.confrelid::pg_catalog.regclass::text END AS references_table,
+         rn.nspname AS ref_schema,
+         r.relname AS ref_name,
          con.condeferrable AS deferrable,
          con.condeferred AS initially_deferred,
          con.convalidated AS validated,
@@ -40,6 +43,8 @@ my $SQL_PROPERTIES = <<~'SQL';
     FROM pg_catalog.pg_constraint con
     JOIN pg_catalog.pg_class c ON c.oid = con.conrelid
     JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+    LEFT JOIN pg_catalog.pg_class r ON r.oid = con.confrelid
+    LEFT JOIN pg_catalog.pg_namespace rn ON rn.oid = r.relnamespace
    WHERE n.nspname = $1 AND c.relname = $2 AND con.conname = $3
   SQL
 
@@ -50,6 +55,14 @@ sub label ($class, $target) {
 }
 
 sub actions ($class) { return ('validate'); }
+
+# The table a new foreign key refers to, unless it is its own
+sub references ($class, $action, $input, $target) {
+    return if $action ne 'create' || ($input->{'type'} // q{}) ne 'foreign_key';
+    my %table = ('schema' => $input->{'ref_schema'} // $input->{'schema'}, 'name' => $input->{'ref_table'});
+    return if ($table{'schema'} // q{}) eq ($input->{'schema'} // q{}) && ($table{'name'} // q{}) eq ($input->{'table'} // q{});
+    return {%table, 'type' => 'table'};
+}
 
 # { schema, table, name?, type, columns?, expression?, ref_schema?, ref_table?,
 #   ref_columns?, on_delete?, on_update?, deferrable?, initially_deferred?,
@@ -126,7 +139,7 @@ sub action ($class, $dbh, $action, $target, $options) {
     return ("ALTER TABLE $table VALIDATE CONSTRAINT $quoted");
 }
 
-sub properties_p ($class, $database, $target) {
+sub properties_p ($class, $database, $target, $visible) {
     my @names = map { check_name($_, ref $target eq 'HASH' ? $target->{$_} : undef) } qw(schema table name);
     return query_checked_p($database, $SQL_PROPERTIES, @names)->then(sub ($results) {
         my $row = $results->hash or
@@ -134,12 +147,14 @@ sub properties_p ($class, $database, $target) {
             404, 'Constraint not found',
             'detail' => qq{"$names[2]" does not exist on "$names[0]"."$names[1]"},
             );
+        my %referenced = ('schema' => delete $row->{'ref_schema'}, 'object' => delete $row->{'ref_name'});
+        $row->{'references_table'} = undef if hide_definition($row, $visible, \%referenced);
         $row->{$_} = $row->{$_} ? \1 : \0 for qw(deferrable initially_deferred validated);
         return $row;
     });
 }
 
-sub options_p ($class, $database, $query = {}) {
+sub options_p ($class, $database, $query, $visible) {
     return Mojo::Promise->resolve({'types' => [@TYPES], 'referential_actions' => [sort keys %ACTIONS]});
 }
 

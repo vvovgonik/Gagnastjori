@@ -9,9 +9,11 @@ use feature 'signatures';
 use Mojo::Promise;
 
 use Gagnastjori::Exception;
+use Gagnastjori::Service::DDL::RunsText qw(runs_text_symbols);
 use Gagnastjori::Service::DDL::Util
     qw(check_name check_optional_name check_comment check_bool check_choice check_query qualified literal invalid);
-use Gagnastjori::Service::PgResults qw(query_checked_p);
+use Gagnastjori::Service::DDL::Visible qw(visible_schemas keep_visible dependent_views_p);
+use Gagnastjori::Service::PgResults    qw(query_checked_p);
 
 # Views: CREATE [OR REPLACE] VIEW, ALTER VIEW, DROP VIEW, COMMENT ON VIEW.
 # Target: { "schema": "...", "name": "..." }
@@ -31,23 +33,15 @@ my $SQL_RELATION = <<~'SQL';
    WHERE n.nspname = $1 AND c.relname = $2
   SQL
 
-my $SQL_DETAILS = <<~'SQL';
-  SELECT pg_catalog.pg_get_viewdef($1::oid, true) AS definition,
-         ARRAY(SELECT DISTINCT v.oid::pg_catalog.regclass::text
-                 FROM pg_catalog.pg_depend d
-                 JOIN pg_catalog.pg_rewrite r ON r.oid = d.objid
-                 JOIN pg_catalog.pg_class v ON v.oid = r.ev_class
-                WHERE d.classid = 'pg_catalog.pg_rewrite'::pg_catalog.regclass
-                  AND d.refclassid = 'pg_catalog.pg_class'::pg_catalog.regclass
-                  AND d.refobjid = $1::oid AND v.oid <> $1::oid
-                ORDER BY 1) AS dependent_views
-  SQL
+my $SQL_DEFINITION = 'SELECT pg_catalog.pg_get_viewdef($1::oid, true) AS definition';
 
 # Relations the query of a view or materialized view reads directly (the
 # dependencies of its _RETURN rule on pg_class: tables, views, materialized
 # views, sequences, ... except the view itself) and the functions it calls
-# (on pg_proc, without those of pg_catalog and information_schema). No row:
-# no such view.
+# (on pg_proc, without those of pg_catalog and information_schema); as 'code'
+# the functions it calls whose C symbol is in $3 (they leave no dependency on
+# what they read, and built-in functions none on themselves, so they are
+# looked up in the stored query, ev_action). No row: no such view.
 my $SQL_SOURCES = <<~'SQL';
   SELECT COALESCE(
            (SELECT jsonb_agg(jsonb_build_object('schema', s.schema, 'name', s.name, 'kind', s.kind)
@@ -70,7 +64,15 @@ my $SQL_SOURCES = <<~'SQL';
                       JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
                      WHERE r.ev_class = v.oid
                        AND d.refclassid = 'pg_catalog.pg_proc'::pg_catalog.regclass
-                       AND n.nspname NOT IN ('pg_catalog', 'information_schema')) s),
+                       AND n.nspname NOT IN ('pg_catalog', 'information_schema')
+                    UNION
+                    SELECT DISTINCT n.nspname, p.proname, 'code'
+                      FROM pg_catalog.pg_rewrite r
+                     CROSS JOIN LATERAL pg_catalog.regexp_matches(r.ev_action::text, ':(?:funcid|opfuncid) ([0-9]+)', 'g') AS f(ids)
+                      JOIN pg_catalog.pg_proc p ON p.oid = f.ids[1]::pg_catalog.oid
+                      JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+                      JOIN pg_catalog.pg_language l ON l.oid = p.prolang
+                     WHERE r.ev_class = v.oid AND l.lanname IN ('internal', 'c') AND p.prosrc = ANY ($3)) s),
            '[]'::jsonb) AS sources
     FROM pg_catalog.pg_class v
     JOIN pg_catalog.pg_namespace vn ON vn.oid = v.relnamespace
@@ -153,25 +155,30 @@ sub drop ($class, $dbh, $target, $options) {
     return ('DROP VIEW ' . qualified($dbh, $schema, $name) . ($options->{'cascade'} ? ' CASCADE' : ''));
 }
 
-# Views whose query a request writes, as {schema, name} where they are once
-# the statements ran (a rename or move in the same change included).
-# Controller::DDL checks the relations they read (view_sources_p) before
-# the transaction commits: a view must not show what the user may not see.
+# Views whose query a request writes, as {schema, name} where the statement that
+# defines them puts them (defines_view; a rename or move comes later).
+# Controller::DDL checks the relations they read (view_sources_p) right after
+# that statement: a view must not show what the user may not see.
 # $object: values (create) or target (alter); $changes: changes (alter)
 sub defined_views ($class, $action, $object, $changes = undef) {
-    return                                               if ref $object ne 'HASH';
-    return {map { $_ => $object->{$_} } qw(schema name)} if $action eq 'create';
-    return if $action ne 'alter' || ref $changes ne 'HASH' || !exists $changes->{'definition'};
-    return {map { $_ => exists $changes->{$_} ? $changes->{$_} : $object->{$_} } qw(schema name)};
+    return if ref $object ne 'HASH';
+    return if $action ne 'create' && ($action ne 'alter' || ref $changes ne 'HASH' || !exists $changes->{'definition'});
+    return {map { $_ => $object->{$_} } qw(schema name)};
+}
+
+# Whether a statement built here writes the query of a view: one for each of
+# the defined_views, in their order
+sub defines_view ($class, $sql) {
+    return $sql =~ m/\ACREATE[ ](?:OR[ ]REPLACE[ ]|MATERIALIZED[ ])?VIEW[ ]/x;
 }
 
 # Relations the query of a view or materialized view reads directly and
-# functions it calls: promise of [{schema, name, kind => 'relation' or
-# 'function'}, ...]; rejects if there is no such view (the
-# check must not pass because it looked at the wrong place)
+# functions it calls: promise of [{schema, name, kind => 'relation',
+# 'function' or 'code' (runs SQL given as text)}, ...]; rejects if there is no
+# such view (the check must not pass because it looked at the wrong place)
 sub view_sources_p ($class, $database, $view) {
     my ($schema, $name) = @{$view}{qw(schema name)};
-    return query_checked_p($database, $SQL_SOURCES, $schema, $name)->then(sub ($results) {
+    return query_checked_p($database, $SQL_SOURCES, $schema, $name, runs_text_symbols())->then(sub ($results) {
         my $row = $results->expand->hash or
             Gagnastjori::Exception->throw(
             500, 'View definition could not be checked',
@@ -181,13 +188,14 @@ sub view_sources_p ($class, $database, $view) {
     });
 }
 
-sub properties_p ($class, $database, $target) {
-    return $class->relation_properties_p($database, $target, 'v');
+sub properties_p ($class, $database, $target, $visible) {
+    return $class->relation_properties_p($database, $target, $visible, 'v');
 }
 
-sub options_p ($class, $database, $query = {}) {
+sub options_p ($class, $database, $query, $visible) {
     return query_checked_p($database, $SQL_OPTIONS)->then(sub ($results) {
         my $row = $results->hash;
+        $row->{'schemas'} = visible_schemas($row->{'schemas'}, $visible);
         $row->{'server_version_num'} += 0;
         $row->{'check_options'} = [@CHECK_OPTIONS];
         return $row;
@@ -196,7 +204,7 @@ sub options_p ($class, $database, $query = {}) {
 
 # Shared with materialized views: owner, comment, options, definition and
 # the views depending on it; 404 unless the relation has the given kind.
-sub relation_properties_p ($class, $database, $target, $relkind, $extra_sql = undef) {
+sub relation_properties_p ($class, $database, $target, $visible, $relkind, $extra_sql = undef) {
     my ($schema, $name) = _target($target);
     my %properties;
     return query_checked_p($database, $SQL_RELATION, $schema, $name)->then(sub ($results) {
@@ -211,11 +219,12 @@ sub relation_properties_p ($class, $database, $target, $relkind, $extra_sql = un
             'oid'     => $row->{'oid'},
             %{_option_json(parse_options($row->{'reloptions'}))},
         );
-        return query_checked_p($database, $SQL_DETAILS, $row->{'oid'});
+        return query_checked_p($database, $SQL_DEFINITION, $row->{'oid'});
     })->then(sub ($results) {
-        my $row = $results->hash;
-        $properties{'definition'}      = $row->{'definition'} =~ s/;\s*\z//xr;
-        $properties{'dependent_views'} = $row->{'dependent_views'};
+        $properties{'definition'} = $results->hash->{'definition'} =~ s/;\s*\z//xr;
+        return dependent_views_p($database, $properties{'oid'});
+    })->then(sub ($views) {
+        keep_visible(\%properties, 'dependent_views', $views, $visible);
         return $extra_sql ? query_checked_p($database, $extra_sql, delete $properties{'oid'}) : undef;
     })->then(
         sub ($results = undef) {

@@ -7,7 +7,7 @@
 // Overloads share a name; the identity arguments tell them apart.
 
 import { api } from './api.js';
-import { confirmDropDialog, ddlPath, nodeId, openObjectDialog, roleOptions, sqlEditorField } from './ddl.js';
+import { confirmDropDialog, ddlPath, nameList, nodeId, openObjectDialog, roleOptions, sqlEditorField } from './ddl.js';
 import { t } from './i18n.js';
 import { getTree, hasAction, runAction } from './workspace.js';
 
@@ -162,7 +162,7 @@ export async function editRoutine({ node, renameOnly = false }) {
       { name: 'comment', label: t('Comment'), type: 'textarea' },
     );
   }
-  const dependents = props.dependents.slice(0, MAX_SHOWN).join(', ') + (props.dependents.length > MAX_SHOWN ? ' …' : '');
+  const dependents = nameList(props.dependents, props.hidden.dependents, MAX_SHOWN);
   const info = renameOnly ?
     [] :
     [
@@ -205,9 +205,8 @@ export function dropRoutine({ node }) {
     target,
     message: t('Really delete “{name}”?', { name: `${m.schema}.${node.label}` }),
     warning: api.get(ddlPath(ctx, 'function'), { query: target, toast: false }).then((props) => {
-      if (!props.dependents.length) return null;
-      const shown = props.dependents.slice(0, MAX_SHOWN).join(', ');
-      return `${t('Depending on it (dropped with CASCADE):')} ${shown}${props.dependents.length > MAX_SHOWN ? ' …' : ''}`;
+      const shown = nameList(props.dependents, props.hidden.dependents, MAX_SHOWN);
+      return shown ? `${t('Depending on it (dropped with CASCADE):')} ${shown}` : null;
     }),
     successMessage: t('“{name}” deleted', { name: m.name }),
     onDone: () => showRoutines(m, m.schema, folderOf(m.kind)),

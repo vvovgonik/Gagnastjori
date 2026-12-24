@@ -33,8 +33,9 @@ use Gagnastjori::Service::DDL qw(ddl_kinds);
 #          → { entries: [{id, at, user_id, username, action, capability, target}], has_more }
 #
 # The last enabled administrator can neither lose that role nor be disabled
-# or deleted. Changes of groups, rights and roles end the connections and
-# terminals of the users concerned and are audited.
+# or deleted. Changes of groups, rights, roles and passwords end the
+# connections and terminals of the users concerned and are audited. A new
+# password, disabling and deleting also end the login sessions (Model::Users).
 
 my $MAX_NAME        = 64;
 my $MAX_GROUP_NAME  = 100;
@@ -59,7 +60,8 @@ sub create_user ($self) {
     $fields{'username'} = 'is required (1 to 64 characters, no control characters)' if !_name($username, $MAX_NAME);
     $fields{'username'} //= 'already exists' if $self->users->find_by_username($username);
     my $policy = $self->passwords->check_policy($json->{'password'});
-    $fields{'password'} = $policy if $policy;
+    $fields{'password'} = $policy                 if $policy;
+    $fields{'is_admin'} = 'must be true or false' if exists $json->{'is_admin'} && !_boolean($json->{'is_admin'});
     my @group_ids = $self->_group_ids($json->{'group_ids'} // [], \%fields);
     return $self->_invalid(\%fields) if %fields;
 
@@ -91,8 +93,12 @@ sub update_user ($self) {
 
     my $users = $self->users;
     if (exists $json->{'password'}) {
-        $users->set_password_hash($user->{'id'}, $self->passwords->hash($json->{'password'}));
+
+        # The own session goes on, all others of the user end
+        my $keep = $user->{'id'} == $self->current_user->{'id'} ? $self->session_id : undef;
+        $users->change_password($user->{'id'}, $self->passwords->hash($json->{'password'}), $keep);
         $self->audit('admin.user_password', {'user' => $user->{'username'}});
+        $self->rights_changed($user->{'id'});
     }
     if (exists $json->{'is_admin'} && ($json->{'is_admin'} ? 1 : 0) != $user->{'is_admin'}) {
         $users->set_admin($user->{'id'}, $json->{'is_admin'});
@@ -102,8 +108,6 @@ sub update_user ($self) {
     if (exists $json->{'disabled'} && ($json->{'disabled'} ? 1 : 0) != $user->{'disabled'}) {
         $users->set_disabled($user->{'id'}, $json->{'disabled'});
         $self->audit($json->{'disabled'} ? 'admin.user_disable' : 'admin.user_enable', {'user' => $user->{'username'}});
-
-        # running sessions end with their next request (Auth#require_login)
         $self->rights_changed($user->{'id'});
     }
     return $self->render('json' => $self->_user_json($users->find($user->{'id'})));
@@ -351,7 +355,7 @@ sub _description ($value) {
 }
 
 sub _boolean ($value) {
-    return !ref $value ? $value =~ m/\A[01]\z/x : ref $value eq 'JSON::PP::Boolean';
+    return !ref $value ? defined $value && $value =~ m/\A[01]\z/x : ref $value eq 'JSON::PP::Boolean';
 }
 
 1;

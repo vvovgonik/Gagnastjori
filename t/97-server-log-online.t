@@ -37,6 +37,7 @@ sub app ($options = {}) {
 sub connection ($test, $headers, $username, $password) {
     $test->post_ok(
         '/api/admin/servers' => $headers => 'json' => {
+            'ssl_mode'       => 'prefer', # the test server may have no TLS
             'name'           => $username // 'admin',
             'host'           => $url->host || 'localhost',
             'port'           => $url->port || 5432,

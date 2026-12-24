@@ -22,6 +22,12 @@ const ownedByObject = (value) => {
 };
 const withOwnedBy = (values) => ('owned_by' in values ? { ...values, owned_by: ownedByObject(values.owned_by) } : values);
 
+/** Column a sequence belongs to; null: none */
+function ownerLabel(props) {
+  if (props.hidden.owned_by) return t('(not visible to you)');
+  return props.owned_by ? `${props.owned_by.table}.${props.owned_by.column}` : null;
+}
+
 async function ownedByOptions(ctx, schema) {
   const options = await api.get(`${ddlPath(ctx, 'sequence')}/options`, { query: { schema }, toast: false });
   return options.columns.map((c) => [ownedByValue(c), `${c.table}.${c.column}`]);
@@ -112,24 +118,26 @@ export async function editSequence({ node, renameOnly = false }) {
       ...(props.identity ?
         [] :
         [
-            {
+            // The table of the column is not visible to the user: shown as info only
+            ...(props.hidden.owned_by ? [] : [{
               name: 'owned_by',
               label: t('Owned by column'),
               type: 'select',
               options: () => ownedByOptions(ctx, m.schema),
               emptyLabel: '–',
-            },
+            }]),
             { name: 'owner', label: t('Owner'), type: 'select', required: true, options: () => roleOptions(ctx) },
           ]),
       { name: 'comment', label: t('Comment'), type: 'textarea' },
     );
   }
-  const owner = props.owned_by ? `${props.owned_by.table}.${props.owned_by.column}` : null;
+  const owner = ownerLabel(props);
   const info = renameOnly ?
     [] :
     [
         [t('Last value'), props.last_value ?? t('(not used yet)')],
         ...(props.identity ? [[t('Identity column'), owner]] : []),
+        ...(!props.identity && props.hidden.owned_by ? [[t('Owned by column'), owner]] : []),
       ];
   openObjectDialog({
     title: renameOnly ? t('Rename “{name}”', { name: m.table }) : t('Sequence “{name}”', { name: `${m.schema}.${m.table}` }),
@@ -210,10 +218,10 @@ export function dropSequence({ node }) {
     warning: api.get(ddlPath(ctx, 'sequence'), { query: target, toast: false }).then((props) =>
       props.identity ?
         t('Belongs to the identity column {column}: drop the identity there instead.', {
-            column: `${props.owned_by.table}.${props.owned_by.column}`,
+            column: ownerLabel(props),
           }) :
-        props.owned_by ?
-          t('Owned by column {column}.', { column: `${props.owned_by.table}.${props.owned_by.column}` }) :
+        ownerLabel(props) ?
+          t('Owned by column {column}.', { column: ownerLabel(props) }) :
           null,
     ),
     cascadeLabel: t('Also drop column defaults using it (CASCADE)'),

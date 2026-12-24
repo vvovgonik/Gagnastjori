@@ -44,6 +44,7 @@ my ($bob,   $bob_headers)   = login('bob');
 
 $alice->post_ok(
     '/api/admin/servers' => $alice_headers => 'json' => {
+        'ssl_mode'       => 'prefer', # the test server may have no TLS
         'name'           => 'local',
         'host'           => $url->host || 'localhost',
         'port'           => $url->port || 5432,
@@ -96,7 +97,7 @@ subtest 'create' => sub {
         },
         )
         ->status_is(200)
-        ->json_is('/sql' => ['CREATE DOMAIN "public"."posint" AS integer DEFAULT 1 NOT NULL CONSTRAINT "positive" CHECK (VALUE > 0)']);
+        ->json_is('/sql' => ['CREATE DOMAIN "public"."posint" AS integer DEFAULT (1) NOT NULL CONSTRAINT "positive" CHECK (VALUE > 0)']);
     is rows_of(q{SELECT '[1.5,2)'::floatrange @> 1.7::float8})->[0][0], 1, 'range works';
 
     $alice->post_ok(

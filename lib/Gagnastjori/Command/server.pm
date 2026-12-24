@@ -84,7 +84,7 @@ sub _add ($self, $options, $name = undef, @ignored) {
         'host'           => $options->{'host'},
         'port'           => $options->{'port'}           // 5432,
         'maintenance_db' => $options->{'maintenance_db'} // 'postgres',
-        'ssl_mode'       => $options->{'ssl_mode'}       // 'prefer',
+        'ssl_mode'       => $options->{'ssl_mode'}       // 'require',
     );
     $self->_check_profile(\%profile);
     my $password = $self->_password($options);
@@ -297,6 +297,8 @@ sub _audit ($self, $action, $target) {
   the default credential (the first one; "credential default" changes it).
 
   Options:
+    --ssl-mode         disable, allow, prefer, require (default of new profiles),
+                       verify-ca or verify-full
     --password-stdin   Read the password from the first line of STDIN
                        instead of prompting (never pass it as argument)
     --no-password      No password (e.g. certificate or trust authentication)

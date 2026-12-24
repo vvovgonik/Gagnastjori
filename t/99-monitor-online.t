@@ -44,6 +44,7 @@ my ($alice, $alice_headers) = login('alice');
 my ($bob,   $bob_headers)   = login('bob');
 
 my %profile = (
+    'ssl_mode'       => 'prefer', # the test server may have no TLS
     'host'           => $url->host || 'localhost',
     'port'           => $url->port || 5432,
     'maintenance_db' => $url->path->parts->[0] // 'postgres',
@@ -169,6 +170,8 @@ subtest 'cancel own query from the query tool' => sub {
 
     Mojo::Promise->timer(0.4)->wait;
     $bob->post_ok("$database/query/cancel" => $bob_headers => 'json' => {'run_id' => 'tab-1'})->status_is(404, 'other user cannot cancel');
+    $alice->post_ok(($database =~ s{/$conn/}{/$limited/}xr) . '/query/cancel' => $alice_headers => 'json' => {'run_id' => 'tab-1'})
+        ->status_is(404, 'the process id belongs to another server');
     $alice->post_ok("$database/query/cancel" => $alice_headers => 'json' => {'run_id' => 'tab-1'})
         ->status_is(200)
         ->json_is('/cancelled' => 1);

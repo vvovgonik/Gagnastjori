@@ -24,6 +24,9 @@ my @ENCODINGS = qw(
 );
 my @PROVIDERS = qw(libc icu);
 
+# On every server: named to everyone and free to use as template
+my %STANDARD_TEMPLATE = map { $_ => 1 } qw(template0 template1);
+
 my $SQL_PROPERTIES = <<~'SQL';
   SELECT d.datname AS name,
          pg_catalog.pg_get_userbyid(d.datdba) AS owner,
@@ -63,6 +66,14 @@ sub transactional ($class, $request = undef) { return 0; }
 sub level ($class) { return 'server'; }
 
 sub label ($class, $target) { return $target->{'name'} // ''; }
+
+# The template of a new database, which is copied as a whole (a malformed one
+# is refused by create)
+sub references ($class, $action, $input, $target) {
+    my $template = $input->{'template'} // q{};
+    return if $action ne 'create' || ref $template || $template eq q{} || $STANDARD_TEMPLATE{$template};
+    return {'name' => $template, 'type' => 'database'};
+}
 
 # { name, owner?, template?, encoding?, locale_provider?, lc_collate?, lc_ctype?,
 #   icu_locale?, tablespace?, connection_limit?, comment? }
@@ -151,7 +162,7 @@ sub prepare ($class, $context, $action, $target, $input) {
     return;
 }
 
-sub properties_p ($class, $database, $target) {
+sub properties_p ($class, $database, $target, $visible) {
     my $name = check_name('name', $target->{'name'});
     return query_checked_p($database, $SQL_PROPERTIES, $name)->then(sub ($results) {
         my $row = $results->hash or
@@ -163,11 +174,11 @@ sub properties_p ($class, $database, $target) {
 }
 
 # Choices for the create dialog
-sub options_p ($class, $database, $query = {}) {
+sub options_p ($class, $database, $query, $visible) {
     return query_checked_p($database, $SQL_OPTIONS)->then(sub ($results) {
         my $row = $results->hash;
         return {
-            'templates'          => $row->{'templates'}   // [],
+            'templates'          => [grep { $STANDARD_TEMPLATE{$_} || $visible->({'dbname' => $_}) } @{$row->{'templates'} // []}],
             'tablespaces'        => $row->{'tablespaces'} // [],
             'locales'            => [_unique('C', 'POSIX', @{$row->{'locales'} // []})],
             'encodings'          => [@ENCODINGS],

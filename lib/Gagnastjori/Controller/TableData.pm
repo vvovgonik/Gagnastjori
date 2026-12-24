@@ -13,7 +13,6 @@ use Mojo::Util   qw(steady_time);
 use Scalar::Util qw(blessed);
 
 use Gagnastjori::Exception;
-use Gagnastjori::Plugin::Errors;
 use Gagnastjori::Service::PgResults qw(query_checked_p convert_row);
 use Gagnastjori::Service::Relation  qw(relation_p is_editable readable_columns column_json);
 
@@ -43,7 +42,7 @@ sub read ($self) { ## no critic (ProhibitBuiltinHomonyms) - Mojolicious action n
     } or return $self->reply->pg_error($@);
 
     my $started = steady_time;
-    my %page;
+    my (%page, @statement);
     $self->render_later;
 
     return relation_p($database, $schema, $table)->then(sub ($relation) {
@@ -55,8 +54,8 @@ sub read ($self) { ## no critic (ProhibitBuiltinHomonyms) - Mojolicious action n
         return $self->_total_p($database, \%page, \%params);
     })->then(sub ($total) {
         @page{qw(total total_is_estimate)} = @{$total};
-        my ($sql, @bind) = $self->_select_sql($database, $schema, $table, \%page, \%params);
-        return query_checked_p($database, $sql, @bind);
+        @statement = $self->_select_sql($database, $schema, $table, \%page, \%params);
+        return query_checked_p($database, @statement);
     })->then(sub ($results) {
         my @types = map { $_->{'type'} } @{$page{'columns'}};
         my $rows  = [map { convert_row($_, \@types) } @{$results->arrays->to_array}];
@@ -84,7 +83,7 @@ sub read ($self) { ## no critic (ProhibitBuiltinHomonyms) - Mojolicious action n
             },
         );
     })->catch(sub ($err) {
-        $self->reply->pg_error($err, $database);
+        $self->_reply_error($database, $err, 0, @statement);
     });
 }
 
@@ -108,13 +107,13 @@ sub insert ($self) {
         );
     } or return $self->reply->pg_error($@);
 
-    my $relation;
+    my ($relation, @statement);
     $self->render_later;
 
     return relation_p($database, $schema, $table)->then(sub ($meta) {
-        $relation = readable_columns($meta);
-        my ($sql, @bind) = $self->_insert_sql($database, $relation, $values);
-        return query_checked_p($database, $sql, @bind);
+        $relation  = readable_columns($meta);
+        @statement = $self->_insert_sql($database, $relation, $values);
+        return query_checked_p($database, @statement);
     })->then(sub ($results) {
         my @types = map { $_->{'type'} } @{$relation->{'columns'}};
         $self->app->log->info(
@@ -123,7 +122,7 @@ sub insert ($self) {
         );
         $self->render('status' => 201, 'json' => {'row' => convert_row($results->arrays->first, \@types)});
     })->catch(sub ($err) {
-        $self->reply->pg_error($err, $database);
+        $self->_reply_error($database, $err, 0, @statement);
     });
 }
 
@@ -147,14 +146,14 @@ sub update ($self) {
         );
     } or return $self->reply->pg_error($@);
 
-    my ($relation, $in_transaction);
+    my ($relation, $in_transaction, @statement);
     $self->render_later;
 
     return relation_p($database, $schema, $table)->then(sub ($meta) {
-        $relation = readable_columns($meta);
-        my ($sql, @bind) = $self->_update_sql($database, $relation, $key_values, $changes);
+        $relation       = readable_columns($meta);
+        @statement      = $self->_update_sql($database, $relation, $key_values, $changes);
         $in_transaction = 1;
-        return query_checked_p($database, 'BEGIN')->then(sub { query_checked_p($database, $sql, @bind); });
+        return query_checked_p($database, 'BEGIN')->then(sub { query_checked_p($database, @statement); });
     })->then(sub ($results) {
         my $rows = $results->arrays->to_array;
         if (@{$rows} != 1) {
@@ -174,7 +173,7 @@ sub update ($self) {
             $self->render('json' => {'row' => convert_row($rows->[0], \@types)});
         });
     })->catch(sub ($err) {
-        $self->_rollback_and_reply($database, $err, $in_transaction);
+        $self->_reply_error($database, $err, $in_transaction, @statement);
     });
 }
 
@@ -200,14 +199,14 @@ sub delete ($self) { ## no critic (ProhibitBuiltinHomonyms) - Mojolicious action
         );
     } or return $self->reply->pg_error($@);
 
-    my ($expected, $in_transaction);
+    my ($expected, $in_transaction, @statement);
     $self->render_later;
 
     return relation_p($database, $schema, $table)->then(sub ($relation) {
-        my ($sql, @bind);
-        ($sql, $expected, @bind) = $self->_delete_sql($database, $relation, $keys);
+        (my $sql, $expected, my @bind) = $self->_delete_sql($database, $relation, $keys);
+        @statement      = ($sql, @bind);
         $in_transaction = 1;
-        return query_checked_p($database, 'BEGIN')->then(sub { query_checked_p($database, $sql, @bind); });
+        return query_checked_p($database, 'BEGIN')->then(sub { query_checked_p($database, @statement); });
     })->then(sub ($results) {
         my $deleted = $results->rows;
         Gagnastjori::Exception->throw(
@@ -223,7 +222,7 @@ sub delete ($self) { ## no critic (ProhibitBuiltinHomonyms) - Mojolicious action
             $self->render('json' => {'deleted' => $deleted + 0});
         });
     })->catch(sub ($err) {
-        $self->_rollback_and_reply($database, $err, $in_transaction);
+        $self->_reply_error($database, $err, $in_transaction, @statement);
     });
 }
 
@@ -264,15 +263,11 @@ sub _check_key ($pk_columns, $key) {
     return;
 }
 
-# Roll back an open transaction, then answer with the (PostgreSQL) error
-sub _rollback_and_reply ($self, $database, $err, $in_transaction) {
-    my $info = Gagnastjori::Plugin::Errors::pg_error_info($err, $database);                              # before ROLLBACK resets it
-    my $done = $in_transaction ? $database->query_p('ROLLBACK')->catch(sub { }) : Mojo::Promise->resolve;
-    return $done->then(sub {
-        my $status = delete $info->{'status'};
-        my $error  = delete $info->{'error'};
-        $self->reply->json_error($status, $error, %{$info});
-    });
+# Answer with the (PostgreSQL) error, after rolling back an open transaction.
+# @statement: the SQL and its values, which the message may repeat
+sub _reply_error ($self, $database, $err, $in_transaction, @statement) {
+    my @known = map { ref $_ ? to_json($_) : $_ } @statement;
+    return $self->reply->visible_error_p($err, $database, 'known' => \@known, 'rollback' => $in_transaction);
 }
 
 # Build INSERT ... (<given columns>) VALUES (...) RETURNING <readable columns>.

@@ -68,10 +68,24 @@ API authentication uses an encrypted, signed session cookie (`SameSite=Strict`,
 `X-Forwarded-Proto`; `1` always, `0` never). HTTPS responses carry
 `Strict-Transport-Security` (`hsts: 0` switches it off). `POST /api/login` and
 `GET /api/me` return a `csrf_token`; every state-changing API request must send
-it as `X-CSRF-Token` header. After 5 failed logins per user and client address,
-or 30 from one client address for any user names, further attempts are
-rejected for 15 minutes (`429` with `Retry-After`). The failures are kept in
-the application database, so all worker processes share them. Behind a
+it as `X-CSRF-Token` header. The cookie is only valid as long as its session is
+listed in the application database (`login_sessions`): logout ends the session,
+a new password, disabling and deleting a user end all sessions of that user
+(also from the command line; an administrator who changes their own password
+keeps the current one), and `session_expiration` seconds without use end it
+too. After an update from a version without this list everybody has to log in
+again.
+
+After 5 failed logins per user and client address, 30 from one client address
+for any user names, or 50 for one user name from any addresses, further
+attempts are rejected for 15 minutes (`429` with `Retry-After`). An IPv6
+client counts by its /64 network. The limit per user name does not apply to
+browsers that have logged in as this user in the last 90 days (signed cookie
+`gagnastjori_known`, only sent to the login), so an attack from elsewhere does
+not lock users out of their own browsers. The failures are kept in
+the application database, so all worker processes share them. Passwords are
+checked in subprocesses, two at a time; with 50 more waiting the answer is
+`503`. Behind a
 reverse proxy enable its support (hypnotoad `proxy: 1`, otherwise
 `MOJO_REVERSE_PROXY=1`): without it every client has the proxy's address and
 failed logins of one user lock that user out for everyone – the application
@@ -106,9 +120,10 @@ rules of all groups of a user, the most specific rule wins and deny wins
 over allow at the same level; without a rule a capability is denied.
 
 Databases, schemas and objects without `tree.browse` are **hidden**: the
-object tree, ERD, AI context and maintenance lists leave them out, the
-monitor shows neither sessions nor statistics of hidden databases, and
-requests on them answer `404` (`Database not found`, `Schema not found`,
+object tree, ERD, AI context, maintenance lists and the choices of the DDL
+dialogs leave them out, the monitor shows neither sessions nor statistics of
+hidden databases nor maintenance of hidden tables, and requests on them
+answer `404` (`Database not found`, `Schema not found`,
 `Object not found`) – even with the capability of the request. Objects in
 the request body count as well: DDL targets (columns, constraints and
 triggers by their table, a created index by its table), every table of a
@@ -119,7 +134,30 @@ materialized view reads directly: each must be visible (`404`) and its rows
 readable (`data.read`, `403`), else the view is rolled back – a view on a
 visible view is fine, whatever that one reads. Functions the query calls
 (outside `pg_catalog` and `information_schema`) must be visible as well; their
-bodies are not inspected, which is why writing one needs `query.run`. Some capabilities cannot be
+bodies are not inspected, which is why writing one needs `query.run`, and so
+does a view calling a function that runs SQL given as text (`query_to_xml`,
+`ts_stat`, `crosstab`, `dblink`, …) or an expression doing so (default,
+`CHECK`, `USING`, index, trigger `WHEN`). Functions an expression calls by name
+must be visible too. The table a new foreign key refers to must be visible
+and its rows readable (`data.read`), because the key tells which values it
+holds; that also applies to the foreign keys of a copied table. The function
+of a new trigger must be visible. The template of a new database must be
+visible and `tree.browse` and `data.read` allowed on all of it, without a deny
+rule for a schema or object inside, because the copy contains everything
+(`template0` and `template1` are free to use). A new name or schema must not
+give the user a permission they lack now (`403` with `gained_permission`), on the object or on anything
+in a renamed database or schema or a moved extension, because rules go by names.
+An existing index needs the capability on
+its table as well as on its own name, and the index of a hidden table does not
+exist (`404`). Properties name no hidden object either: dependency lists only
+count them (`hidden: {"<list>": n}`), because `CASCADE` drops them all the
+same, and a constraint or trigger that refers to one has no `definition`
+(`hidden: {"definition": 1}`). An error of PostgreSQL in a DDL statement,
+in the data grid or in maintenance leaves
+out lines of its `detail` that name a hidden object (`hidden: {"detail": n}`),
+and a general message replaces a text whose message does (`hidden: {"error": 1}`);
+the query history stores the same. The table a sequence is assigned to must be visible.
+SQL written by users (view queries, defaults, running queries) is shown as it is. Some capabilities cannot be
 narrowed that far: `terminal.use`, `monitor.*`, `serverlog.*` and `role.manage` apply per
 server, `app.admin` and `query.history` only globally; their routes below
 `/db/:dbname` (psql terminal, rolling back prepared transactions, query
@@ -133,6 +171,11 @@ stay off for everyone, administrators included.
 > of a server profile may do. With `query.run` or `terminal.use` a user can
 > run any SQL the role allows – restrict such users with the role's grants
 > in PostgreSQL (column grants, views and row-level security included).
+> Users with DDL rights only write expressions and view queries, not
+> statements: these are checked with PostgreSQL's lexical rules
+> (`sql_lexer` in `Service::SQLScript`) and refused (`422`) unless they are
+> one expression or one query. The functions they call run with the role's
+> rights, so revoke `EXECUTE` in PostgreSQL where that matters.
 
 **Columns and rows** are restricted only in PostgreSQL, with the login of
 the group (see *Server profiles API*):
@@ -180,13 +223,13 @@ bin/gagnastjori user can alice data.read --server Prod --db shop
 New users without `--group` join `permissions.default_group` (configuration;
 none by default). The last enabled administrator can neither lose that role
 nor be disabled or deleted. Disabled users cannot log in (`403`), their
-running sessions end with the next request. On the update to this version
+running sessions end. On the update to this version
 all existing users become administrators, so nothing changes until you
 assign groups.
 
 A request without the capability is answered with `403`
 (`{"error": "Permission denied", "permission": "maintenance.run", ...}`).
-`GET /api/me` returns `is_admin` and `permissions` (the capabilities the
+`GET /api/me` returns `version`, `is_admin` and `permissions` (the capabilities the
 user has anywhere), which the user interface uses to hide what cannot be
 used; per profile it loads `GET /api/connections/:id/permissions` (see
 below).
@@ -267,8 +310,10 @@ server profile, credential and database (`Gagnastjori::Service::ConnMgr`) and ap
 looked up on every request, so changed assignments apply at once. Pools are
 closed on logout, when a profile, its credentials or assignments change in
 the user interface or API, and after `idle_timeout`. Changes made with the
-`server`, `user` and `group` commands reach running psql terminals only when
-they end.
+`server`, `user` and `group` commands apply to the next request; a query that
+is already running finishes. Running psql terminals are checked every 10
+seconds and end if the user lost `terminal.use` or the profile, or if its
+host, port, SSL mode, login or password changed.
 
 For safety, profiles never inherit credentials from the app process:
 `~/.pgpass`, `PGPASSWORD` & co. are ignored and Unix socket hosts are rejected
@@ -279,7 +324,7 @@ unless `connections.allow_pgpass` / `connections.allow_unix_sockets` are set.
 ```sh
 morbo bin/gagnastjori                         # development server, http://localhost:3000
 bin/gagnastjori prefork -m production         # production
-bin/gagnastjori get /api/health               # quick check
+bin/gagnastjori get /api/health               # quick check: {"status":"ok"}
 ```
 
 Use one of Mojolicious' own servers (`morbo`, `daemon`, `prefork`,
@@ -530,11 +575,22 @@ the `access` list (`group_id`, `group`, `credential_id`, `credential`,
 | Method | Path | |
 |---|---|---|
 | `GET`/`POST` | `/api/admin/servers` | list / create (`name`, `host`, `port`, `maintenance_db`, `ssl_mode`, `username`, `password`; the login becomes the credential `default`) |
-| `GET`/`PUT`/`DELETE` | `/api/admin/servers/:id` | read / update (`username`, `password` change the default credential; absent `password` keeps it, `null` removes it) / delete |
-| `POST` | `/api/admin/servers/test` | `SELECT version()` with the given parameters; with `id` the stored profile, with `credential_id` (default: the default credential) its stored login is the base |
+| `GET`/`PUT`/`DELETE` | `/api/admin/servers/:id` | read / update (`username`, `password` change the default credential; absent `password` keeps it, `null` removes it; `credential_passwords`: `{id: password}` changes those of the others) / delete |
+| `POST` | `/api/admin/servers/test` | `SELECT version()` with the given parameters; with `id` the stored profile, with `credential_id` (default: the default credential) its stored login is the base, without the stored password if `host`, `port` or `ssl_mode` differ |
 | `POST` | `/api/admin/servers/:id/credentials` | add a login (`name`, `username`, `password`, `is_default`) |
 | `PUT`/`DELETE` | `/api/admin/servers/:id/credentials/:cred_id` | change (`is_default: true` makes it the default) / delete with its assignments |
 | `PUT` | `/api/admin/servers/:id/access` | replace the assignments: `[{"group_id", "credential_id", "priority"}]` |
+
+New profiles use `ssl_mode` `require` unless another one is given: the
+connection is encrypted or fails. For a server without TLS choose `prefer` or
+`disable`; `verify-full` also checks the certificate. Existing profiles keep
+their mode.
+
+A stored password is only sent to the server it was entered for: an update
+that changes `host`, `port` or `ssl_mode` needs every stored password of the
+profile again (`password`, `credential_passwords`; `null` removes one), else
+it answers `422` and changes nothing. `gagnastjori server edit` keeps the
+passwords, as whoever runs it can read the master key anyway.
 
 Validation errors answer `422` with per-field messages in `fields`. Every
 change closes the profile's connections and terminals of all users and is
@@ -695,7 +751,7 @@ Tables (target `{"schema", "name"}`): `values` `schema`, `name`, `owner`,
 "columns": [...]}`) and `columns` (`name`, `type`, `length`, `not_null`, `default`,
 `identity` `always|by_default`, `primary_key`, `comment`); types are free text and
 resolved with `to_regtype`/`format_type` before anything is built, defaults are
-expressions without `;` or comments; changes `name`, `schema` (move), `owner`,
+single expressions (no `;`, comments or commas outside of quotes and brackets); changes `name`, `schema` (move), `owner`,
 `comment`; drop with `cascade`, several tables in one `DROP TABLE` with target
 `{"tables": [{"schema", "name"}, ...]}` (foreign keys between them need no
 CASCADE); `truncate` with `restart_identity`, `cascade`; `copy` with `schema`
@@ -705,7 +761,9 @@ columns, constraints, indexes, comments) plus the partition key and table
 comment, own sequences for `serial` columns, optionally the foreign keys (a
 self reference points to the copy) and the rows (`INSERT … OVERRIDING SYSTEM
 VALUE` without generated columns, sequences set after them) – in one
-transaction. Properties list dependent views and referencing foreign keys.
+transaction. Besides `ddl.action` on the source a copy needs `ddl.create` for
+the new table and, with `data`, `data.read` on the source. Properties list
+dependent views and referencing foreign keys.
 
 Autovacuum per table: changes `autovacuum` `{"name" | "toast.name": value |
 null}` build `ALTER TABLE … SET (…)` and `RESET (…)` (`null` or `""` resets)
@@ -752,7 +810,9 @@ the relations it reads must be visible and readable for the user (see
 [Permissions](#permissions)), checked in the same transaction. Views:
 options `security_barrier`, `security_invoker` (PG 15+), `check_option`
 (`local`/`cascaded`); a new definition uses `CREATE OR REPLACE VIEW` and keeps
-the current options. Materialized views: `tablespace`, `with_data`; a new
+the current options. Materialized views: `tablespace`, `with_data`; they are
+created `WITH NO DATA`, checked and then filled with `REFRESH`, so the query
+does not run on relations the user may not read; a new
 definition drops and recreates the view in one transaction and restores owner,
 comment, tablespace and indexes (not privileges); `refresh` with
 `concurrently` or `with_data: false`. Both: rename, move, owner, comment, drop.
@@ -842,7 +902,10 @@ versions (`pg_extension_update_paths`), `requires`, `required_by` and the
 objects outside the extension that depend on it (described in the server's
 language); `options` the available extensions (versions, `trusted`,
 `requires`) and whether the user is superuser or has `CREATE` on the
-database.
+database. An extension belongs to the whole database: installing, changing and
+removing one needs `ddl.create`, `ddl.alter` or `ddl.drop` on the database (or
+wider; `--kind extension` is possible), a right on a schema or object is not
+enough. A `schema` it is put into must be visible and allowed as well.
 
 ## Monitoring API
 
@@ -850,12 +913,14 @@ database.
   start time), `activity` (`pg_stat_activity` without the monitor's own connection,
   incl. wait events, duration, `pg_blocking_pids`), `databases` (`pg_stat_database`
   with cache hit ratio), `totals` and `maintenance` (see below); sessions,
-  statistics and maintenance of hidden databases are left out
+  statistics and maintenance of hidden databases are left out, and so are
+  autovacuum workers and maintenance on hidden tables
 - `POST /api/connections/:id/pids/:pid/cancel` – `pg_cancel_backend`, with
   `{"terminate": true}` `pg_terminate_backend`; missing privileges `403`,
-  unknown pid `404`
+  unknown pid `404`, as for a session the monitor does not list to the user
+  (hidden database, autovacuum worker on a hidden table)
 - `POST /api/connections/:id/db/:dbname/query/cancel` with `{"run_id": "..."}` cancels a
-  running query tool request of the same session (the request passes `run_id`)
+  running query tool request of the same session on this server (the request passes `run_id`)
 
 ### Running maintenance
 
@@ -911,7 +976,8 @@ with VACUUM (FREEZE).
   databases: [{datname, is_template, allow_connections, xid_age, mxid_age,
   xid: {age, level, remaining, share, thresholds}, mxid: {...}, level}],
   transactions, prepared, slots, vacuums}` (a list is `null` without the
-  privilege to read it; at most 50 entries each, the oldest first)
+  privilege to read it; at most 50 entries each, the oldest first; without
+  hidden databases and tables, `level` is the worst of the listed databases)
 - `GET /api/connections/:id/db/:dbname/maintenance/frozen` → `{settings,
   tables: [{schema, name, kind, xid_age, mxid_age, size_bytes, last_vacuum,
   last_autovacuum, xid, mxid, level}]}` (a lower `autovacuum_freeze_max_age`
@@ -1027,7 +1093,9 @@ in favour of `REPACK`); options it does not take are switched off.
   `POST .../query/cancel` with the `run_id` cancels it. Server messages are
   collected through DBD::Pg's warnings (`PrintWarn` only for this handle),
   one run per process at a time (`notices_collected: false` otherwise);
-  errors answer with `notices` too. The statement is logged and stored in the
+  errors answer with `notices` too. Notices that name an object the user may
+  not see (its table, an index or the TOAST table) are left out and counted
+  (`hidden: {"notices": n}`). The statement is logged and stored in the
   query history.
 
 **Rebuild indexes …** (tables incl. their TOAST table, partitioned tables,
@@ -1200,9 +1268,11 @@ How psql is started (`Service::Terminal`):
 - `sandbox: none` starts psql directly with `PAGER=less` (`LESSSECURE=1`).
 
 A terminal ends when its tab or the WebSocket closes, on logout, when its
-server profile is changed or deleted, and after `idle_timeout` seconds
-without input. psql gets `SIGHUP` (its process group, so commands started
-from it too), `SIGKILL` two seconds later.
+server profile is changed or deleted, when the user is disabled, deleted,
+gets a new password or loses the right to use it (after changes on the
+command line within 10 seconds), and after `idle_timeout` seconds without
+input. psql gets `SIGHUP` (its process group, so commands started from it
+too), `SIGKILL` two seconds later.
 
 **Leftover passfiles.** The temporary directory (`gagnastjori-psql-*` in
 `$TMPDIR`, else `/tmp`; mode `0700`, readable by the application user only)

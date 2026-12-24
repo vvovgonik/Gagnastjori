@@ -7,7 +7,7 @@ use feature 'signatures';
 
 use Test::More;
 
-use Gagnastjori::Service::Progress qw(progress_sql progress_entry);
+use Gagnastjori::Service::Progress qw(autovacuum_places progress_sql progress_entry);
 
 subtest 'views by server version' => sub {
     my $pg18 = progress_sql(180_000);
@@ -103,6 +103,17 @@ subtest 'ANALYZE, CREATE INDEX, CLUSTER, REPACK' => sub {
     is_deeply $cluster->{'details'}, [['tuples_scanned', 100, undef], ['tuples_written', 90, undef]], 'tuples';
     my $repack = progress_entry({'kind' => 'repack', 'progress' => {'pid' => 8, 'command' => 'REPACK', 'heap_tuples_inserted' => 5}});
     is_deeply $repack->{'details'}, [['tuples_written', 5, undef]], 'REPACK counts inserted tuples';
+};
+
+subtest 'tables named by autovacuum' => sub {
+    my $places = sub ($query) { return [map { [@{$_}{qw(schema object)}] } autovacuum_places($query)]; };
+    is_deeply $places->($_->[0]), [['hr', $_->[1]]], $_->[0]
+        for ['autovacuum: VACUUM hr.staff', 'staff'], ['autovacuum: ANALYZE hr.staff', 'staff'], ['autovacuum: VACUUM ANALYZE hr.staff', 'staff'],
+        ['autovacuum: VACUUM hr.staff (to prevent wraparound)', 'staff'], ['autovacuum: VACUUM hr.staff 2024', 'staff 2024'],
+        ['autovacuum: BRIN summarize hr.staff_idx 128', 'staff_idx'];
+    is_deeply $places->('autovacuum: VACUUM a.b.c'), [['a', 'b.c'], ['a.b', 'c']], 'dots in names: every way to read them';
+    is_deeply $places->($_), [[undef, undef]], "unknown form: $_" for 'autovacuum: something new', 'autovacuum: VACUUM staff';
+    is_deeply $places->($_), [], 'other queries' for undef, '', 'SELECT 1', 'VACUUM hr.staff';
 };
 
 done_testing;

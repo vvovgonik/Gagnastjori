@@ -69,8 +69,9 @@ sub _add ($self, $options, $username = undef, @ignored) {
 
 sub _passwd ($self, $options, $username = undef, @ignored) {
     my $user = $self->_user($username);
-    $self->app->users->set_password_hash($user->{'id'}, $self->_new_password_hash($options->{'from_stdin'}));
-    say qq{Password changed for "$user->{'username'}"};
+    $self->app->users->change_password($user->{'id'}, $self->_new_password_hash($options->{'from_stdin'}));
+    $self->_audit('admin.user_password', {'user' => $user->{'username'}});
+    say qq{Password changed for "$user->{'username'}" (running sessions ended)};
     return;
 }
 
@@ -110,7 +111,7 @@ sub _disable ($self, $options, $username = undef, @ignored) {
     $self->_keep_an_admin($user);
     $self->app->users->set_disabled($user->{'id'}, 1);
     $self->_audit('admin.user_disable', {'user' => $user->{'username'}});
-    say qq{Disabled "$user->{'username'}" (running sessions end with their next request)};
+    say qq{Disabled "$user->{'username'}" (running sessions ended)};
     return;
 }
 

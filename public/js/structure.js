@@ -5,7 +5,7 @@
 // (see Service::DDL::Column, ::Constraint, ::Index).
 
 import { api } from './api.js';
-import { confirmDropDialog, ddlPath, nodeId, openObjectDialog } from './ddl.js';
+import { confirmDropDialog, ddlPath, definitionText, nodeId, openObjectDialog } from './ddl.js';
 import { h } from './dom.js';
 import { formatBytes } from './format.js';
 import { t } from './i18n.js';
@@ -290,7 +290,7 @@ export async function editConstraint({ node, tree, onDone = null }) {
     context: context(rel),
     kind: 'constraint',
     info: [
-      [t('Definition'), props.definition],
+      [t('Definition'), definitionText(props)],
       [t('Validated'), props.validated ? t('yes') : t('no')],
     ],
     fields: [

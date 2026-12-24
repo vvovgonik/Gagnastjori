@@ -11,7 +11,6 @@ use Mojo::Promise;
 use Mojo::Util qw(encode steady_time);
 
 use Gagnastjori::Exception;
-use Gagnastjori::Plugin::Errors;
 use Gagnastjori::Service::Maintenance  qw(maintenance_options maintenance_sql reindex_sql rewrite_sql @COMMANDS);
 use Gagnastjori::Service::Notices      qw(collect_notices);
 use Gagnastjori::Service::VacuumStatus qw(table_status parse_reloptions @SETTINGS);
@@ -256,7 +255,7 @@ sub _execute_p ($self, $database, $sql, $run_id, $answer, $after = undef) {
         409, 'A transaction is open on the connection',
         'detail' => uc($self->param('command')) . ' cannot run inside a transaction',
     ) if $dbh->pg_ping != $TXN_IDLE;
-    $self->connmgr->register_run($self->session_id, $run_id, $database->pid) if defined $run_id;
+    $self->connmgr->register_run($self->session_id, $self->param('conn_id'), $run_id, $database->pid) if defined $run_id;
     my $collector = collect_notices($dbh);
     my $collected = $collector ? \1 : \0;
     my $started   = steady_time;
@@ -280,30 +279,42 @@ sub _execute_p ($self, $database, $sql, $run_id, $answer, $after = undef) {
             return {};
             }) :
             Mojo::Promise->resolve({});
-        return $extra->then(sub ($fields) {
+        my $fields;
+        return $extra->then(sub ($read) {
+            $fields = $read;
+            return $self->visible_notices_p(\@notices, $database, 'known' => [$sql]);
+        })->then(sub ($shown, $hidden) {
             return $self->render(
                 'json' => {
                     %{$answer},
                     %{$fields},
+                    $hidden ? ('hidden' => {'notices' => $hidden}) : (),
                     'executed'          => \1,
                     'duration_ms'       => $duration_ms,
-                    'notices'           => \@notices,
+                    'notices'           => $shown,
                     'notices_collected' => $collected,
                 },
             );
         });
     })->catch(sub ($err) {
-        my $info = Gagnastjori::Plugin::Errors::pg_error_info($err, $database);
         $stop->();
-        $self->_remember($sql, _ms($started), $info->{'error'});
-        my $status = delete $info->{'status'};
-        my $error  = delete $info->{'error'};
-        return $self->reply->json_error(
-            $status, $error, %{$info}, 'sql' => [$sql], 'notices' => \@notices,
-            'notices_collected' => $collected,
-        );
+        my $duration_ms = _ms($started);
+        my $info;
+        return $self->visible_error_p($err, $database, 'known' => [$sql])->then(sub ($visible) {
+            $info = $visible;
+            return $self->visible_notices_p(\@notices, $database, 'known' => [$sql]);
+        })->then(sub ($shown, $hidden) {
+            $info->{'hidden'}{'notices'} = $hidden if $hidden;
+            $self->_remember($sql, $duration_ms, $info->{'error'});
+            my $status = delete $info->{'status'};
+            my $error  = delete $info->{'error'};
+            return $self->reply->json_error(
+                $status, $error, %{$info}, 'sql' => [$sql], 'notices' => $shown,
+                'notices_collected' => $collected,
+            );
+        });
     })->finally(sub {
-        $self->connmgr->unregister_run($self->session_id, $run_id) if defined $run_id;
+        $self->connmgr->unregister_run($self->session_id, $self->param('conn_id'), $run_id) if defined $run_id;
     });
 }
 

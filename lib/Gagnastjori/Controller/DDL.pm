@@ -12,9 +12,10 @@ use Mojo::Util   qw(steady_time);
 use Scalar::Util qw(blessed);
 
 use Gagnastjori::Exception;
-use Gagnastjori::Plugin::Errors;
-use Gagnastjori::Service::DDL       qw(ddl_kind);
-use Gagnastjori::Service::PgResults qw(query_checked_p);
+use Gagnastjori::Service::DDL           qw(ddl_kind);
+use Gagnastjori::Service::DDL::RunsText qw(called_functions_p called_runs_text_p);
+use Gagnastjori::Service::DDL::Util     qw(calls_in_expressions);
+use Gagnastjori::Service::PgResults     qw(query_checked_p);
 
 # Create, change and drop database objects (see Gagnastjori::Service::DDL).
 #
@@ -41,10 +42,6 @@ my $MAX_BATCH = 100;
 # Kinds whose objects belong to a table: the table is the object of the
 # permission (column, constraint, trigger)
 my %OF_TABLE = map { $_ => 1 } qw(column constraint trigger);
-
-# Kinds without objects below the database or server (rights on the
-# database or server itself)
-my %WITHOUT_OBJECT = map { $_ => 1 } qw(extension role);
 
 # Kinds whose requests carry a routine body: arbitrary SQL that later runs with
 # the rights of the role, like a query (#150). Writing one needs query.run.
@@ -135,7 +132,9 @@ sub properties ($self) {
     return if !$self->_check_objects('properties', \%target);
     my $database = $self->_database or return;
     $self->render_later;
-    return Mojo::Promise->resolve->then(sub { $kind->properties_p($database, \%target); })->then(sub ($properties) {
+    return $self->_check_related_p($kind, $database, 'properties', \%target)->then(sub {
+        $kind->properties_p($database, \%target, $self->visible_places);
+    })->then(sub ($properties) {
         $self->render('json' => $properties);
     })->catch(sub ($err) {
         $self->reply->pg_error($err, $database);
@@ -148,7 +147,7 @@ sub options ($self) {
     return $self->render('json' => {}) if !$kind->can('options_p');
     my $database = $self->_database or return;
     $self->render_later;
-    return $kind->options_p($database, $self->req->query_params->to_hash)->then(sub ($options) {
+    return $kind->options_p($database, $self->req->query_params->to_hash, $self->visible_places)->then(sub ($options) {
         $self->render('json' => $options);
     })->catch(sub ($err) {
         $self->reply->pg_error($err, $database);
@@ -178,6 +177,8 @@ sub _run ($self, $build, $json, $action, $target, $input = undef) {
     my $kind = $self->_kind or return;
     return if !$self->_check_objects($action, $target, $input);
     return if !$self->_check_code($action, $input);
+    return if !$self->_check_copy($action, $target, $input);
+    return if !$self->_check_references($kind, $action, $input, $target);
     my $database = $self->_database or return;
     $self->render_later;
     my $validated = Mojo::Promise->resolve;
@@ -188,13 +189,18 @@ sub _run ($self, $build, $json, $action, $target, $input = undef) {
     } elsif ($kind->can('validate_p')) {
         $validated = $validated->then(sub { $kind->validate_p($database, $action, $input // {}, $target); });
     }
-    return $validated->then(sub { $self->_build_and_run($kind, $database, $build, $json, $action, $target); })->catch(sub ($err) {
+    return $validated->then(sub { $self->_check_related_p($kind, $database, $action, $target, $input); })->then(sub {
+        $self->_build_and_run($kind, $database, $build, $json, $action, $target);
+    })->catch(sub ($err) {
         $self->reply->pg_error($err, $database);
     });
 }
 
 sub _build_and_run ($self, $kind, $database, $build, $json, $action, $target) {
-    my @sql = eval { $build->($kind, $database->dbh) };
+    my @sql;
+    my $called = eval {
+        calls_in_expressions(sub { @sql = $build->($kind, $database->dbh); });
+    };
     return $self->reply->pg_error($@) if $@;
 
     # What leaves the server (answer, log, query history) - e.g. without passwords
@@ -207,9 +213,15 @@ sub _build_and_run ($self, $kind, $database, $build, $json, $action, $target) {
         $kind->prepare(\%context, $action, $target, $action eq 'alter' ? $json->{'changes'} : $json);
     }
 
-    # Views whose query the request writes: the relations they read are
-    # checked after the statements, before COMMIT (see _check_view_sources_p)
-    my @views = _defined_views($kind, $action, $target, $json);
+    # Views whose query the request writes, by the index of the statement that
+    # defines them: the relations they read are checked right after it, before
+    # another statement can run the query (see _check_view_sources_p)
+    my @views    = _defined_views($kind, $self->param('kind'), $action, $target, $json);
+    my @defining = $kind->can('defines_view') ? grep { $kind->defines_view($sql[$_]) } 0 .. $#sql : ();
+    return $self->reply->json_error(500, 'View definitions could not be checked', 'detail' => $self->param('kind'))
+        if @views != @defining;
+    my %defined_by;
+    @defined_by{@defining} = @views;
 
     my $started        = steady_time;
     my $in_transaction = $kind->transactional({'action' => $action, 'request' => $json}) && (@sql > 1 || @views);
@@ -218,18 +230,35 @@ sub _build_and_run ($self, $kind, $database, $build, $json, $action, $target) {
     my $chain    = $in_transaction ? query_checked_p($database, 'BEGIN') : Mojo::Promise->resolve;
     my $current  = 0;
     my $checking = 0;
-    for my $index (0 .. $#sql) {
-        $chain = $chain->then(sub { $current = $index; query_checked_p($database, $sql[$index]); });
-    }
-    $chain = $chain->then(sub { $checking = 1; $self->_check_view_sources_p($kind, $database, \@views); }) if @views;
-    $chain = $chain->then(sub { $checking = 0; query_checked_p($database, 'COMMIT'); })                    if $in_transaction;
 
+    # Expressions of the user go to PostgreSQL verbatim (? is a jsonb operator)
+    my $dbh = $database->dbh;
+    $dbh->{'pg_placeholder_dollaronly'} = 1;
+    $dbh->{'pg_placeholder_nocolons'}   = 1;
+    for my $index (0 .. $#sql) {
+
+        # Before the statement, as it may run an expression at once; before each
+        # one, as an expression can change the search_path for the next
+        $chain = $chain->then(sub { $checking = 1; $self->_check_called_p($database, $called); });
+        $chain = $chain->then(sub {
+            $checking = 0;
+            $current  = $index;
+            $self->connmgr->read_sql_as_checked($dbh);
+            return query_checked_p($database, $sql[$index]);
+        });
+        my $view = $defined_by{$index} or next;
+        $chain = $chain->then(sub { $checking = 1; $self->_check_view_sources_p($kind, $database, $view); });
+    }
+    $chain = $chain->then(sub { $checking = 0; query_checked_p($database, 'COMMIT'); }) if $in_transaction;
+
+    # The objects the permission check covered, as the logs name them
+    my @named = map { $kind->label($_) } @{_objects($target, $self->param('kind'), $action) // []};
     return $chain->then(sub {
         my $duration_ms = _ms($started);
         $self->app->log->info(
             sprintf 'User "%s" ran %s %s "%s" on server %s/%s',
             $self->current_user->{'username'}, $action, $self->param('kind'),
-            join(', ', map { $kind->label($_) } ref $target eq 'ARRAY' ? @{$target} : ($target)),
+            join(', ', @named),
             $self->param('conn_id'), $self->param('dbname') // $database->dbh->{'pg_db'},
         );
         $self->_remember($database, \@shown, $duration_ms, undef);
@@ -239,19 +268,18 @@ sub _build_and_run ($self, $kind, $database, $build, $json, $action, $target) {
             $self->audit(
                 "ddl.$action", {
                     'server_id' => $self->param('conn_id'), 'dbname' => $self->param('dbname'), 'kind' => $self->param('kind'),
-                    'objects'   => [map { $kind->label($_) } ref $target eq 'ARRAY' ? @{$target} : ($target)],
+                    'objects'   => \@named,
                 },
                 $action eq 'drop' ? 'ddl.drop' : 'ddl.action',
             );
         }
         $self->render('json' => {'sql' => \@shown, 'executed' => \1, 'duration_ms' => $duration_ms});
     })->catch(sub ($err) {
-        my $info = Gagnastjori::Plugin::Errors::pg_error_info($err, $database); # before ROLLBACK resets it
-        $info->{$_} = $redact->($info->{$_}) for grep { defined $info->{$_} } qw(error detail hint);
-        $self->_remember($database, \@shown, _ms($started), $info->{'error'});
-        $info->{'statement'} = $current + 1 if @sql > 1 && !$checking;
-        my $done = $in_transaction ? $database->query_p('ROLLBACK')->catch(sub { }) : Mojo::Promise->resolve;
-        $done->then(sub {
+        my $duration_ms = _ms($started);
+        $self->visible_error_p($err, $database, 'known' => \@sql, 'rollback' => $in_transaction)->then(sub ($info) {
+            $info->{$_} = $redact->($info->{$_}) for grep { defined $info->{$_} } qw(error detail hint);
+            $info->{'statement'} = $current + 1 if @sql > 1 && !$checking;
+            $self->_remember($database, \@shown, $duration_ms, $info->{'error'});
             my $status = delete $info->{'status'};
             my $error  = delete $info->{'error'};
             $self->reply->json_error($status, $error, %{$info}, 'sql' => \@shown);
@@ -281,12 +309,23 @@ sub _remember ($self, $database, $sql, $duration_ms, $error) {
 # section 7.1): every object must be visible (404) and allowed (403). The
 # objects are taken from the fields the statements use, never from others.
 # A new object needs its schema (database, server) to be visible, a moved or
-# renamed one the permission at its new place too.
+# renamed one the permission at its new place too, where the user must not gain
+# rights (_gain_error). Extensions belong to the
+# database as a whole and need the permission on it: the route check is also
+# satisfied by a right on a single schema (#6).
 sub _check_objects ($self, $action, $target, $input = undef) {
     my $kind = $self->param('kind');
-    return 1 if $WITHOUT_OBJECT{$kind};
+    return 1 if $kind eq 'role';                                 # role.manage on the server (Auth#require_login)
+    return 1 if $kind eq 'extension' && $action eq 'properties'; # as the list of extensions in the object tree
     my $capability = $action eq 'properties' ? 'tree.browse' : $self->stash('perm');
-    for my $object (_objects($target)) {
+    my $objects    = _objects($target, $kind, $action);
+    # Nothing to check means nothing was checked: refused, never allowed
+    if (!defined $objects || !@{$objects}) {
+        my $message = 'must be a non-empty list of objects';
+        $self->reply->json_error(422, 'Invalid input', 'detail' => "tables: $message", 'fields' => {'tables' => $message});
+        return 0;
+    }
+    for my $object (@{$objects}) {
 
         # [target, whether it names a new object]
         my @places = map { [$_, $action eq 'create'] } _permission_targets($kind, $action, $object);
@@ -304,8 +343,29 @@ sub _check_objects ($self, $action, $target, $input = undef) {
             }
             return 0 if !$self->require_object($capability, $where, \%visible);
         }
+        next if $action ne 'alter' || $kind eq 'extension'; # an extension: _check_related_p
+        my ($from, @new) = map { $_->[0] } @places;
+        for my $where (@new) {
+            my $error = $self->_gain_error($from, $where) // next;
+            $self->reply->json_error(403, 'Permission denied', %{$error});
+            return 0;
+        }
     }
     return 1;
+}
+
+# Rules go by names. An object renamed or moved from one place to another must
+# not give the user rights they lack now, on it or on something in it (#36):
+# {detail, gained_permission} for an error if it would, otherwise undef
+sub _gain_error ($self, $from, $where) {
+    my @targets    = map { $self->permission_target($_) } $from, $where;
+    my $capability = $self->authz->gained($self->current_user, $self->permission_rules, @targets) // return;
+    $self->log_denied($capability, $from);
+    return {
+        'detail' => 'The new name or place would give your account the permission ' .
+            "$capability on the object or something in it, which it lacks now",
+        'gained_permission' => $capability,
+    };
 }
 
 # A routine body is SQL the app rules cannot inspect (plpgsql, EXECUTE): a view
@@ -320,46 +380,156 @@ sub _check_code ($self, $action, $input) {
     return $self->require_permission('query.run', {'kind' => undef});
 }
 
+# A table copy also creates a table, which needs ddl.create at its place (by
+# default the schema of the source), and with data it reads the rows of the
+# source, which needs data.read. ddl.action on the source allows neither.
+sub _check_copy ($self, $action, $target, $options) {
+    return 1 if $action ne 'copy';
+    my $kind      = $self->param('kind');
+    my $schema    = $options->{'schema'};
+    my %copy      = ('schema' => defined $schema && $schema ne '' ? $schema : $target->{'schema'}, 'name' => $options->{'name'});
+    my ($created) = _permission_targets($kind, 'create', \%copy);
+    return 0 if !$self->require_object('ddl.create', $created, {'schema' => $created->{'schema'}});
+    return 1 if !$options->{'data'};
+
+    # kind => undef: a right on the rows, not on a kind of objects
+    my ($source) = _permission_targets($kind, $action, $target);
+    return $self->require_permission('data.read', {%{$source}, 'kind' => undef});
+}
+
+# Objects the request names besides its target (kinds with references, #9): the
+# table a foreign key refers to must be visible (404) and its rows readable
+# (data.read, 403), as the key tells which values it holds; the function of a
+# trigger must be visible, as one a view calls. The template of a database is
+# copied with everything in it: it must be visible, and nothing in it may be
+# hidden or unreadable (#32). The table a sequence belongs to must be visible (#34).
+sub _check_references ($self, $kind, $action, $input, $target) {
+    return 1 if !$kind->can('references');
+
+    # Several new objects at once: each is input and target
+    my @requests = ref $input eq 'ARRAY' ? map { [$_, $_] } @{$input} : [$input // {}, $target];
+    for my $reference (map { $kind->references($action, @{$_}) } @requests) {
+        if ($reference->{'type'} eq 'database') {
+            return 0 if !$self->_check_template($reference->{'name'});
+            next;
+        }
+        my %place = ('schema' => $reference->{'schema'}, 'object' => $reference->{'name'}, 'kind' => undef);
+        return 0 if !$self->require_visible($self->permission_target(\%place));
+        return 0 if $reference->{'type'} eq 'table' && !$self->require_permission('data.read', \%place);
+    }
+    return 1;
+}
+
+sub _check_template ($self, $dbname) {
+    my %place = ('dbname' => $dbname, 'kind' => undef);
+    return 0 if !$self->require_visible($self->permission_target(\%place));
+    my %options = ('throughout' => 1, 'reason' => qq{on everything in "$dbname", which the new database would contain});
+    for my $capability (qw(tree.browse data.read)) {
+        return 0 if !$self->require_permission($capability, \%place, %options);
+    }
+    return 1;
+}
+
+# The same for objects only the database knows. Those the user may not see are
+# not named.
+sub _check_related_p ($self, $kind, $database, $action, $target, $input = undef) {
+    if ($kind->can('catalog_references')) {
+        for my $table ($kind->catalog_references($action, $input)) {
+            my %place = ('schema' => $table->{'schema'}, 'object' => $table->{'name'}, 'kind' => undef);
+            Gagnastjori::Exception->throw(
+                404, 'Referenced table not found',
+                'detail' => 'A foreign key refers to a table that is not visible; copy without the foreign keys',
+            ) if !$self->visible(\%place);
+            $self->_require_or_throw('data.read', \%place, qq{on "$table->{'schema'}"."$table->{'name'}", to which a foreign key refers});
+        }
+    }
+
+    # The objects of an extension move with it
+    if ($kind->can('moved_from_p')) {
+        return $kind->moved_from_p($database, $action, $target, $input)->then(sub ($schema) {
+            return if !defined $schema;
+            my $error = $self->_gain_error({'schema' => $schema}, {'schema' => $input->{'schema'}}) // return;
+            return Gagnastjori::Exception->throw(403, 'Permission denied', %{$error});
+        });
+    }
+    return Mojo::Promise->resolve if !$kind->can('owning_table_p');
+
+    # An index is a part of its table: rights on both are needed, and the index
+    # of a hidden table does not exist
+    return $kind->owning_table_p($database, $action, $target)->then(sub ($table) {
+        return if !defined $table;
+        my %place = ('schema' => $table->{'schema'}, 'object' => $table->{'name'});
+        $kind->throw_missing($target) if !$self->visible(\%place);
+        return                        if $action eq 'properties';
+        return $self->_require_or_throw(
+            $self->stash('perm'), \%place,
+            qq{on "$table->{'schema'}"."$table->{'name'}", the table of the index},
+        );
+    });
+}
+
 # Views whose query the request writes ({schema, name}, kinds with defined_views)
-sub _defined_views ($kind, $action, $target, $json) {
+sub _defined_views ($kind, $name, $action, $target, $json) {
     return if !$kind->can('defined_views');
     my $changes = $action eq 'alter' ? $json->{'changes'} : undef;
-    return map { $kind->defined_views($action, $_, $changes) } _objects($target);
+    return map { $kind->defined_views($action, $_, $changes) } @{_objects($target, $name, $action) // []};
 }
 
 # The relations a written view query reads (directly) must be visible (404)
 # and their rows readable (data.read, 403): otherwise the view would show
 # what the user may not see (issue #149). Views on visible views are fine,
 # whatever those read. Functions it calls must be visible (#150): their
-# bodies are not checked, writing one needs query.run (_check_code). Runs
+# bodies are not checked, writing one needs query.run (_check_code). So does
+# calling a function that runs SQL given as text (#5, kind 'code'). Runs
 # inside the transaction, so a rejection rolls the view back.
-sub _check_view_sources_p ($self, $kind, $database, $views) {
-    my $chain = Mojo::Promise->resolve;
-    for my $view (@{$views}) {
-        $chain = $chain->then(sub { $kind->view_sources_p($database, $view); })->then(sub ($sources) {
-            $self->_check_view_source($_) for @{$sources};
-            return;
+sub _check_view_sources_p ($self, $kind, $database, $view) {
+    return $kind->view_sources_p($database, $view)->then(sub ($sources) {
+        $self->_check_view_source($_) for @{$sources};
+        return;
+    });
+}
+
+# Functions called in an expression (default, CHECK, USING, ...) must be
+# visible, and one that runs SQL given as text needs query.run, as in a view
+# (#23, #20): it could read what the user may not see. Only calls by name are
+# found, not operators and casts.
+sub _check_called_p ($self, $database, $calls) {
+    return Mojo::Promise->resolve if !@{$calls};
+    return called_functions_p($database, $calls)->then(sub ($functions) {
+        $self->_visible_or_throw({'schema' => $_->{'schema'}, 'object' => $_->{'name'}, 'kind' => undef}) for @{$functions};
+        return if $self->permitted('query.run', {'kind' => undef});
+        return called_runs_text_p($database, $calls)->then(sub ($function) {
+            return if !defined $function;
+            $self->_require_or_throw('query.run', {'kind' => undef}, qq{which an expression calling "$function" needs});
         });
-    }
-    return $chain;
+    });
 }
 
 sub _check_view_source ($self, $source) {
+    my $name = qq{"$source->{'schema'}"."$source->{'name'}"};
+    return $self->_require_or_throw('query.run', {'kind' => undef}, "which a view calling $name needs") if $source->{'kind'} eq 'code';
 
     # kind => undef: the rights of the source, not those of the view kind
-    my %place  = ('schema' => $source->{'schema'}, 'object' => $source->{'name'}, 'kind' => undef);
-    my $target = $self->permission_target(\%place);
-    if (defined(my $error = $self->authz->hidden($self->current_user, $self->permission_rules, $target))) {
-        my $name = join q{.}, grep { defined } @{$target}{qw(dbname schema object)};
-        Gagnastjori::Exception->throw(404, $error, 'detail' => qq{"$name" does not exist or is not visible});
-    }
-    return if ($source->{'kind'} // q{}) eq 'function';
-    return if $self->permitted('data.read', \%place);
-    $self->log_denied('data.read', \%place);
+    my %place = ('schema' => $source->{'schema'}, 'object' => $source->{'name'}, 'kind' => undef);
+    $self->_visible_or_throw(\%place);
+    return if $source->{'kind'} eq 'function';
+    return $self->_require_or_throw('data.read', \%place, "on $name, which the view reads");
+}
+
+sub _visible_or_throw ($self, $place) {
+    my $target = $self->permission_target($place);
+    my $error  = $self->authz->hidden($self->current_user, $self->permission_rules, $target) // return;
+    my $path   = join q{.}, grep { defined } @{$target}{qw(dbname schema object)};
+    return Gagnastjori::Exception->throw(404, $error, 'detail' => qq{"$path" does not exist or is not visible});
+}
+
+# require_permission for a check in the promise chain of the statements: throws,
+# so no further one runs and a transaction is rolled back
+sub _require_or_throw ($self, $capability, $place, $reason) {
+    return if $self->permitted($capability, $place);
+    $self->log_denied($capability, $place);
     return Gagnastjori::Exception->throw(
-        403, 'Permission denied',
-        'detail'     => qq{Your account lacks the permission data.read on "$source->{'schema'}"."$source->{'name'}", which the view reads},
-        'permission' => 'data.read',
+        403, 'Permission denied', 'detail' => "Your account lacks the permission $capability $reason", 'permission' => $capability,
     );
 }
 
@@ -368,19 +538,32 @@ sub _place_key ($place) {
     return join "\0", map { $place->{$_} // q{} } qw(dbname schema object);
 }
 
-# Objects of a request: one, a list (several at once) or {tables: [...]}
-sub _objects ($target) {
-    return grep { ref $_ eq 'HASH' } @{$target}             if ref $target eq 'ARRAY';
-    return ()                                               if ref $target ne 'HASH';
-    return grep { ref $_ eq 'HASH' } @{$target->{'tables'}} if ref $target->{'tables'} eq 'ARRAY';
-    return ($target);
+# Objects of a request (array of objects, or one object as a hash). Only a
+# table drop reads several objects from {tables: [...]}, the same key the
+# builder reads; for every other kind and action the key is ignored, so the
+# check covers the schema and name the statement uses. Undef for a malformed
+# tables list (the builder refuses it too).
+sub _objects ($target, $kind, $action) {
+    return [grep { ref $_ eq 'HASH' } @{$target}] if ref $target eq 'ARRAY';
+    return []                                     if ref $target ne 'HASH';
+    if ($kind eq 'table' && $action eq 'drop' && exists $target->{'tables'}) {
+        my $list = $target->{'tables'};
+        return if ref $list ne 'ARRAY' || !@{$list} || grep { ref $_ ne 'HASH' } @{$list};
+        return [@{$list}];
+    }
+    return [$target];
 }
 
-# Permission targets ({dbname} or {schema, object}) of one object
+# Permission targets ({dbname} or {schema, object}; {} is the database of the
+# route) of one object
 sub _permission_targets ($kind, $action, $object) {
     my %field = map { $_ => (defined $object->{$_} && !ref $object->{$_} ? $object->{$_} : undef) } qw(schema name table);
     return ({'dbname' => $field{'name'}}) if $kind eq 'database';
     return ({'schema' => $field{'name'}}) if $kind eq 'schema';
+    if ($kind eq 'extension') {
+        my $schema = $field{'schema'} // q{}; # where its objects are put, '': the default
+        return ({}, $schema ne q{} ? {'schema' => $schema} : ());
+    }
     my $place = sub ($name) { return {'schema' => $field{'schema'}, 'object' => $name}; };
     return $place->($field{'table'}) if $OF_TABLE{$kind};
     if ($kind eq 'index') {

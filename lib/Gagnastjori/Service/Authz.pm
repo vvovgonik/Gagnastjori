@@ -135,7 +135,36 @@ sub allowed ($self, $user, $rules, $capability, $target = {}) {
 sub allowed_within ($self, $user, $rules, $capability, $target = {}) {
     return 1 if $self->allowed($user, $rules, $capability, $target);
     return 0 if !$user || $user->{'disabled'};
-    return _allowed_below($rules, $capability, $target) ? 1 : 0;
+    return _rule_below($rules, $capability, 'allow', $target) ? 1 : 0;
+}
+
+# Like allowed(), but only true if no deny rule exists for something inside
+# the target either: for what takes the target as a whole (e.g. a copy of a
+# database). A narrower allow rule within the denied part does not help.
+sub allowed_throughout ($self, $user, $rules, $capability, $target = {}) {
+    return 0 if !$self->allowed($user, $rules, $capability, $target);
+    return 1 if $user->{'is_admin'};
+    return _rule_below($rules, $capability, 'deny', $target) ? 0 : 1;
+}
+
+# First capability the user would gain if what is at $from were at $to (targets
+# of its present and its new name or place), on it or on something in it; undef
+# if none.
+sub gained ($self, $user, $rules, $from, $to) {
+    return if !$user || $user->{'is_admin'};
+    my @inner = grep { !defined $from->{$_} && !defined $to->{$_} } @LEVELS;
+    for my $capability (@CAPABILITIES) {
+        my @rules  = grep { $_->{'capability'} eq $capability } @{$rules};
+        my %kinds  = map  { ($_->{'kind'} // q{}) => 1 } @rules, $from;
+        my @inside = _places_inside(\@rules, @inner);
+        for my $kind (keys %kinds) {
+            for my $place (@inside) {
+                my ($before, $after) = map { decide(\@rules, $capability, {%{$_}, %{$place}, 'kind' => $kind}) } $from, $to;
+                return $capability if $after && !$before;
+            }
+        }
+    }
+    return;
 }
 
 # Whether the user may see the target in the object tree (section 5.2: what
@@ -225,17 +254,32 @@ sub _matches ($level, $want, $have) {
     return $want eq $have;
 }
 
-# An allow rule for the capability that is narrower than the target and
-# lies inside it
-sub _allowed_below ($rules, $capability, $target) {
+# A rule for the capability with this effect that is narrower than the target
+# and lies inside it
+sub _rule_below ($rules, $capability, $effect, $target) {
     my @path = grep { defined $target->{$_} } @LEVELS;
     return 0 if @path == @LEVELS;
     my $next = $LEVELS[scalar @path];
     for my $rule (@{$rules}) {
-        next     if $rule->{'capability'} ne $capability || $rule->{'effect'} ne 'allow' || !defined $rule->{$next};
+        next     if $rule->{'capability'} ne $capability || $rule->{'effect'} ne $effect || !defined $rule->{$next};
         return 1 if !grep { !defined $rule->{$_} || !_matches($_, $rule->{$_}, $target->{$_}) } @path;
     }
     return 0;
+}
+
+# Places on these levels (the target itself, what is in it, ...) that stand for
+# all there can be. The names that exist are not known here, but to the rules
+# only these differ: the names they mention, one name per prefix (a name
+# matches all shorter prefixes of its longest one too) and any other name.
+sub _places_inside ($rules, @levels) {
+    my $level  = shift @levels // return {};
+    my %names  = ("\0" => 1, map { (s/[*]\z/\0/rx => 1) } map { $_->{$level} // () } @{$rules});
+    my @places = ({});
+    for my $name (keys %names) {
+        my @matching = grep { defined $_->{$level} && _matches($level, $_->{$level}, $name) } @{$rules};
+        push @places, map { +{$level => $name, %{$_}} } _places_inside(\@matching, @levels);
+    }
+    return @places;
 }
 
 sub _denied_everywhere ($rules, $capability) {

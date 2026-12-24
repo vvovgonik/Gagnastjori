@@ -66,7 +66,7 @@ feinste Ebene, auf der die Fähigkeit vergeben werden kann.
 | `query.run` | Query-Tool (freies SQL), Abbruch eigener Queries | `Query#run`, `Query#cancel` | database |
 | `query.history` | eigene Query-Historie sehen | `Query#history` | global |
 | `ddl.create` / `ddl.alter` / `ddl.drop` | Objekte anlegen / ändern / löschen. Funktionen und Prozeduren anlegen oder ersetzen (`definition`) braucht zusätzlich `query.run`: der Rumpf ist beliebiges SQL (plpgsql, `EXECUTE`), das keine Abhängigkeiten hinterlässt und mit den Rechten der Rolle läuft (#150) | `DDL#create/alter/drop`, `ERD#script` | object, zusätzlich je `kind` |
-| `ddl.action` | Zusatzaktionen (z. B. `TRUNCATE`) | `DDL#action` | object, je `kind` |
+| `ddl.action` | Zusatzaktionen (z. B. `TRUNCATE`). Eine Tabelle kopieren braucht zusätzlich `ddl.create` für die neue Tabelle und, mit Zeilen, `data.read` auf der Quelle | `DDL#action` | object, je `kind` |
 | `role.manage` | Rollen anlegen/ändern/löschen | `ddl/role` (Serverebene) | server |
 | `maintenance.view` | Vacuum-/Index-Status, eingefrorene Tabellen | `Maintenance#status/frozen/indexes/options` | database |
 | `maintenance.run` | `VACUUM`, `ANALYZE`, `REINDEX`, Rewrite | `Maintenance#run` | object |
@@ -195,6 +195,9 @@ Regeln:
   Profil-Liste zeigt Name, Host, Port, Datenbank). `GET /api/connections`
   wird für Nicht-Admins zur reinen Lese-Liste; `POST/PUT/DELETE
   /connections` und `/connections/test` wandern nach `/api/admin/servers`.
+- Ein gespeichertes Passwort geht nur an den Server, für den es eingegeben
+  wurde: Ändern sich Host, Port oder SSL-Modus, müssen alle Passwörter des
+  Profils neu eingegeben oder entfernt werden, auch beim Verbindungstest (#12).
 - Ist ein Benutzer über mehrere Gruppen auf demselben Profil berechtigt, hat
   jede Zuordnung eine **Priorität**; die höchste gewinnt. Kein stilles
   Mischen von Rechten zweier PG-Rollen. Bei gleicher Priorität gewinnt die
@@ -251,8 +254,11 @@ scheitern.
 
 Die Abfrage einer angelegten oder geänderten View bzw. Materialized View
 liest weitere Objekte, die nicht als Feld im Body stehen. Diese Relationen
-ermittelt `Controller::DDL` nach den Statements und vor dem `COMMIT` aus
-`pg_depend` der `_RETURN`-Regel (`Service::DDL::View::view_sources_p`).
+ermittelt `Controller::DDL` direkt nach dem Statement, das die View definiert,
+aus `pg_depend` der `_RETURN`-Regel (`Service::DDL::View::view_sources_p`).
+Eine Materialized View wird dafür immer `WITH NO DATA` angelegt und erst nach
+der Prüfung mit `REFRESH` gefüllt: Ihre Abfrage liefe sonst schon vorher, und
+eine Fehlermeldung könnte Werte zeigen (#21).
 Jede muss sichtbar sein (404) und `data.read` haben (403), sonst wird
 zurückgerollt (#149). Gezählt werden nur direkt gelesene Relationen: Eine
 sichtbare, lesbare View darf der Benutzer weiterverwenden, auch wenn sie
@@ -264,9 +270,44 @@ Ihre Rümpfe prüft die App nicht: `plpgsql` und `LANGUAGE sql` ohne
 `BEGIN ATOMIC` hinterlassen keine Abhängigkeiten, `EXECUTE` ist dynamisch.
 Deshalb braucht das Anlegen oder Ersetzen einer Funktion oder Prozedur
 zusätzlich `query.run` (#150). Weitere Stellen, an denen Code hinterlegt wird,
-lesen keine Relationen: Spalten-`DEFAULT`, `CHECK`, Index-Ausdrücke und
+nennen keine Relationen: Spalten-`DEFAULT`, `CHECK`, Index-Ausdrücke und
 Trigger-`WHEN` erlauben keine Unterabfragen, ein Trigger verweist nur auf eine
 Funktion.
+
+Funktionen, die als Text übergebenes SQL ausführen oder eine so benannte
+Tabelle lesen (`query_to_xml`, `table_to_xml`, `ts_stat`, `ts_rewrite` mit
+Text, `crosstab`, `dblink` …), hinterlassen ebenfalls keine Abhängigkeit auf
+das Gelesene, eingebaute Funktionen auch keine auf sich selbst. Eine View, die
+eine davon aufruft, braucht deshalb `query.run` (#5). Gesucht werden sie in der
+gespeicherten Abfrage (`pg_rewrite.ev_action`) nach ihrem C-Symbol
+(`@RUNS_TEXT` in `Service::DDL::RunsText`), weil sich Name und Schema mit
+`ddl.alter` ändern lassen. Die Liste nennt die bekannten Funktionen; andere
+Erweiterungen mit solchen Funktionen gehören in ein ausgeblendetes Schema.
+
+Für Ausdrücke (`DEFAULT`, `CHECK`, `USING`, Index, Trigger-`WHEN`, Domains) gilt
+dasselbe (#20), geprüft wird aber vor der ersten Anweisung: `ADD COLUMN` wertet
+den Default sofort aus, und schon eine Fehlermeldung kann Werte zeigen.
+`check_expression` sammelt die Namen aller Aufrufe, `called_runs_text_p` fragt
+die Datenbank, ob eine Funktion dieses Namens (egal in welchem Schema) eines der
+C-Symbole hat. Im Zweifel wird abgelehnt: auch `ts_rewrite` mit drei Argumenten
+braucht in einem Ausdruck `query.run`, und ein Funktionsname in der Schreibweise
+`U&"…"` ist ungültig (422).
+
+Funktionen, die ein Ausdruck aufruft, müssen wie bei Views sichtbar sein (404,
+#23). Ohne Schema zählt jede Funktion dieses Namens im `search_path`, außer sie
+gehört einer Erweiterung und überlädt eine eingebaute (`citext`: `replace` …).
+Geprüft wird vor jeder Anweisung, weil ein Ausdruck den `search_path` für die
+nächste ändern kann (`set_config`). Nur Aufrufe mit Namen werden erkannt,
+Operatoren, Casts und die Schreibweise `zeile.funktion` nicht.
+
+Andere Ausdrücke und View-Abfragen brauchen kein `query.run`. DBD::Pg schickt DDL mit
+`PQexec`, das alle Anweisungen eines Textes ausführt; dass es bei einer bleibt,
+stellt allein die Prüfung vor dem Senden sicher (`check_expression`,
+`check_query`). Sie folgt den lexikalischen Regeln von PostgreSQL
+(`Service::SQLScript::sql_lexer`); damit der Server den Text ebenso liest, setzt
+`ConnMgr::read_sql_as_checked` auf jeder Verbindung
+`standard_conforming_strings = on` und schaltet das Entfernen von Backslashes in
+DBD::Pg ab.
 
 Antwort bei Verweigerung (wie Abschnitt 6 der CLAUDE.md):
 
@@ -300,7 +341,9 @@ Benutzer sehen darf.
 
 Laufende Terminals und Pools eines Benutzers werden beendet, wenn ein Admin
 seine Gruppen, Rechte oder Zugangsdaten ändert (wie heute bei
-Profiländerungen).
+Profiländerungen). Bei Änderungen auf der Kommandozeile (anderer Prozess)
+prüft der Webprozess laufende Terminals alle 10 Sekunden und beendet sie, wenn
+`terminal.use`, das Profil oder die Verbindung nicht mehr dieselben sind.
 
 ## 8. Frontend
 
@@ -507,9 +550,43 @@ Benutzers) und niemals Passwörter.
    Routenebene nur „irgendwo darin erlaubt“; die Controller prüfen jedes
    Objekt aus dem Body exakt. Das Rechte-Ziel stammt nur aus Feldern, die
    das SQL nutzt (Spalte, Constraint, Trigger → Tabelle; Index → Name, beim
-   Anlegen die Tabelle; Datenbank-DDL → `dbname`), damit kein mitgeschicktes
-   Feld eine Prüfung umlenkt. Umbenennen/Verschieben prüft auch den neuen
-   Ort. Maintenance über ein Schema läuft nur auf den erlaubten Tabellen,
+   Anlegen die Tabelle; Datenbank-DDL → `dbname`; Erweiterung → die Datenbank
+   selbst, dazu das angegebene Zielschema), damit kein mitgeschicktes
+   Feld eine Prüfung umlenkt. Ein vorhandener Index braucht das Recht auf
+   seinen Namen und auf seine Tabelle (aus dem Katalog,
+   `DDL::Index::owning_table_p`). Worauf ein Statement sonst verweist, wird
+   ebenso geprüft: Zieltabelle eines Fremdschlüssels (sichtbar und
+   `data.read`, denn der Schlüssel verrät vorhandene Werte), auch beim
+   Kopieren einer Tabelle, und die Funktion eines Triggers (sichtbar).
+   Die Vorlage einer neuen Datenbank wird ganz kopiert, und für die Kopie
+   gelten Regeln mit dem alten Namen nicht mehr. Sie braucht deshalb
+   `tree.browse` und `data.read` auf der ganzen Datenbank ohne Verbot darin
+   (`Authz::allowed_throughout`); `template0` und `template1` sind frei (#32).
+   Regeln gelten für Namen. Umbenennen und Verschieben darf dem Benutzer
+   deshalb kein Recht geben, das ihm jetzt fehlt (403, #36), weder am Objekt
+   noch an etwas darin (Datenbank, Schema, Erweiterung). `Authz::gained`
+   vergleicht beide Orte für alle Rechte und alle Namen, die die Regeln
+   unterscheiden, ohne zu wissen, welche Objekte es gibt. Weniger Rechte am
+   neuen Ort sind erlaubt.
+   Namen aus dem Katalog in Antworten (Auswahllisten, Abhängigkeiten,
+   Constraint- und Trigger-Definitionen, Monitor) laufen durch dieselbe
+   Sichtbarkeit (`visible_places`, `Service::DDL::Visible`): Unsichtbares wird
+   nicht genannt, in Abhängigkeitslisten aber gezählt, weil `CASCADE` es
+   trotzdem löscht. Die Tabelle, der eine Sequenz zugeordnet wird, muss
+   sichtbar sein (#34). Auch Fehlermeldungen von PostgreSQL zu DDL,
+   Datenänderungen und Wartung (`visible_error_p`, #39) nennen
+   andere Objekte, im `detail` (abhängige Objekte), im `hint` und in der
+   Meldung selbst, in der Sprache des Servers. `Visible::hide_names_p` sucht
+   deshalb nach den Namen aus dem Katalog statt nach dem Wortlaut (#33):
+   Zeilen mit unsichtbaren Namen entfallen und werden gezählt, eine solche
+   Meldung wird samt `detail` ersetzt, auch im Abfrageverlauf. Was die
+   Anfrage selbst nennt (SQL, Werte), bleibt stehen: Sonst verriete das
+   Weglassen, welche verborgenen Namen es gibt. Abbrechen und Beenden geht nur
+   bei Sitzungen, die der Monitor dem Benutzer zeigt, sonst 404 (#10). Meldungen
+   der Wartung mit `VERBOSE` entfallen ganz, wenn sie Unsichtbares nennen, auch
+   einen Index oder die TOAST-Tabelle, und werden gezählt (`visible_notices_p`, #41). SQL-Texte von Benutzern (View-Abfragen, Defaults, laufende
+   Abfragen) werden nicht durchsucht.
+   Umbenennen/Verschieben prüft auch den neuen Ort. Maintenance über ein Schema läuft nur auf den erlaubten Tabellen,
    eine explizite Liste scheitert an der ersten verbotenen.
 5. **Admin-UI und Audit-Ansicht.**
    Umsetzung: `Controller::Admin` (`/api/admin/users`, `/groups`,

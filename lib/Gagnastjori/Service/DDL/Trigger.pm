@@ -10,8 +10,9 @@ use Mojo::Promise;
 use List::MoreUtils qw/any/;
 
 use Gagnastjori::Exception;
-use Gagnastjori::Service::DDL::Util qw(check_name check_comment check_choice check_expression qualified literal invalid);
-use Gagnastjori::Service::PgResults qw(query_checked_p);
+use Gagnastjori::Service::DDL::Util    qw(check_name check_comment check_choice check_expression qualified literal invalid);
+use Gagnastjori::Service::DDL::Visible qw(visible_rows is_hidden hide_definition);
+use Gagnastjori::Service::PgResults    qw(query_checked_p);
 
 # Triggers: CREATE TRIGGER, ALTER TRIGGER ... RENAME, COMMENT ON TRIGGER,
 # DROP TRIGGER and the actions enable/disable (ALTER TABLE ... ENABLE
@@ -38,6 +39,8 @@ my $SQL_PROPERTIES = <<~'SQL';
          pg_catalog.pg_get_triggerdef(t.oid, true) AS definition,
          fn.nspname AS function_schema,
          p.proname AS function_name,
+         rn.nspname AS from_schema,
+         r.relname AS from_name,
          ARRAY(SELECT a.attname FROM pg_catalog.unnest(t.tgattr) WITH ORDINALITY k(attnum, ord)
                  JOIN pg_catalog.pg_attribute a ON a.attrelid = t.tgrelid AND a.attnum = k.attnum
                 ORDER BY k.ord) AS update_columns,
@@ -49,13 +52,15 @@ my $SQL_PROPERTIES = <<~'SQL';
     JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
     JOIN pg_catalog.pg_proc p ON p.oid = t.tgfoid
     JOIN pg_catalog.pg_namespace fn ON fn.oid = p.pronamespace
+    LEFT JOIN pg_catalog.pg_class r ON r.oid = t.tgconstrrelid
+    LEFT JOIN pg_catalog.pg_namespace rn ON rn.oid = r.relnamespace
    WHERE n.nspname = $1 AND c.relname = $2 AND t.tgname = $3 AND NOT t.tgisinternal
   SQL
 
 # Functions usable for triggers: RETURNS trigger, no declared arguments
 # (trigger arguments arrive through TG_ARGV)
 my $SQL_FUNCTIONS = <<~'SQL';
-  SELECT n.nspname AS schema, p.proname AS name
+  SELECT n.nspname AS schema, p.proname AS object
     FROM pg_catalog.pg_proc p
     JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
    WHERE p.prorettype = 'pg_catalog.trigger'::pg_catalog.regtype AND p.pronargs = 0
@@ -87,6 +92,13 @@ sub label ($class, $target) {
 }
 
 sub actions ($class) { return qw(enable disable); }
+
+# The function of a new trigger; built-in ones are visible to everyone
+sub references ($class, $action, $input, $target) {
+    my $function = $input->{'function'};
+    return if $action ne 'create' || ref $function ne 'HASH' || ($function->{'schema'} // q{}) =~ m/\A(?:pg_catalog|information_schema)\z/x;
+    return {'schema' => $function->{'schema'}, 'name' => $function->{'name'}, 'type' => 'function'};
+}
 
 # The trigger function has to exist and return trigger
 sub validate_p ($class, $database, $action, $input, $target = undef) {
@@ -165,28 +177,36 @@ sub action ($class, $dbh, $action, $target, $options) {
     return ('ALTER TABLE ' . qualified($dbh, $schema, $table) . " $verb TRIGGER " . $dbh->quote_identifier($name));
 }
 
-sub properties_p ($class, $database, $target) {
+sub properties_p ($class, $database, $target, $visible) {
     my ($schema, $table, $name) = _target($target);
     return query_checked_p($database, $SQL_PROPERTIES, $schema, $table, $name)->then(sub ($results) {
         my $row = $results->hash or
             Gagnastjori::Exception->throw(404, 'Trigger not found', 'detail' => qq{"$name" on "$schema"."$table" does not exist});
         my $bits = delete $row->{'type_bits'};
-        $row->{'timing'}   = $bits & $BIT{'instead'} ? 'instead_of' : $bits & $BIT{'before'} ? 'before' : 'after';
-        $row->{'level'}    = $bits & $BIT{'row'}     ? 'row' : 'statement';
-        $row->{'events'}   = [grep { $bits & $BIT{$_} } @EVENTS];
-        $row->{'enabled'}  = $ENABLED{$row->{'enabled'}} // $row->{'enabled'};
-        $row->{'function'} = {'schema' => delete $row->{'function_schema'}, 'name' => delete $row->{'function_name'}};
-        $row->{$_}         = $row->{$_} ? \1 : \0 for qw(is_constraint inherited);
+        $row->{'timing'}  = $bits & $BIT{'instead'} ? 'instead_of' : $bits & $BIT{'before'} ? 'before' : 'after';
+        $row->{'level'}   = $bits & $BIT{'row'}     ? 'row' : 'statement';
+        $row->{'events'}  = [grep { $bits & $BIT{$_} } @EVENTS];
+        $row->{'enabled'} = $ENABLED{$row->{'enabled'}} // $row->{'enabled'};
+        $row->{$_}        = $row->{$_} ? \1 : \0 for qw(is_constraint inherited);
+        my %function = ('schema' => delete $row->{'function_schema'}, 'object' => delete $row->{'function_name'});
+        my %from     = ('schema' => delete $row->{'from_schema'},     'object' => delete $row->{'from_name'});
+        $row->{'function'} = is_hidden(\%function, $visible) ? undef : {'schema' => $function{'schema'}, 'name' => $function{'object'}};
+        hide_definition($row, $visible, \%function, \%from);
         return $row;
     });
 }
 
 # Trigger functions; with ?schema=...&table=... also the columns (UPDATE OF)
-sub options_p ($class, $database, $query = {}) {
+sub options_p ($class, $database, $query, $visible) {
     my %options = ('timings' => [@TIMINGS], 'events' => [@EVENTS], 'levels' => [@LEVELS], 'modes' => [@MODES]);
     return query_checked_p($database, $SQL_FUNCTIONS)->then(sub ($results) {
-        $options{'functions'} = $results->hashes->to_array;
+        $options{'functions'} =
+            [map { +{'schema' => $_->{'schema'}, 'name' => $_->{'object'}} } @{visible_rows($results->hashes->to_array, $visible)}];
         return if !defined $query->{'schema'} || !defined $query->{'table'};
+
+        # As for a table that does not exist
+        $options{'columns'} = [];
+        return if !$visible->({'schema' => $query->{'schema'}, 'object' => $query->{'table'}});
         return query_checked_p($database, $SQL_COLUMNS, $query->{'schema'}, $query->{'table'})->then(sub ($columns) {
             $options{'columns'} = [map { $_->[0] } @{$columns->arrays->to_array}];
         });

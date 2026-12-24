@@ -11,10 +11,10 @@ use Math::BigInt;
 use Mojo::Util qw(encode);
 
 use Gagnastjori::Exception;
-use Gagnastjori::Service::SQLScript qw(split_statements);
+use Gagnastjori::Service::SQLScript qw(sql_lexer split_statements);
 
 our @EXPORT_OK =
-    qw(check_name check_optional_name check_comment check_int check_bigint check_bool check_choice check_locale check_expression check_query qualified literal invalid);
+    qw(check_name check_optional_name check_comment check_int check_bigint check_bool check_choice check_locale check_expression calls_in_expressions check_query qualified literal invalid);
 
 # Validation and quoting shared by the object kinds of Gagnastjori::Service::DDL.
 # Invalid input dies with a 422 Gagnastjori::Exception naming the field.
@@ -90,17 +90,79 @@ sub check_locale ($field, $value) {
 }
 
 # SQL expression written by the user (column default, ...). It is inserted
-# as is - the user may run any SQL in the query tool anyway - but must stay
-# one expression: no statement separator or comment outside of string
-# literals and quoted identifiers.
+# as is, by users who may not run other SQL (query.run), so it must stay one
+# expression: outside of quotes no statement separator, comment, comma (the
+# next action of an ALTER TABLE) or bracket without its counterpart. This
+# check is what keeps it to one statement: DBD::Pg sends DDL with PQexec,
+# which runs every statement of the text.
+my %OPENING = (')' => '(', ']' => '[');
+
+# Functions called in the expressions checked since calls_in_expressions started
+my @called;
+
+# A word or quoted name (sql_lexer), not another token
+my $NAME = qr/\A["\w[:^ascii:]]/x;
+
 sub check_expression ($field, $value) {
     invalid($field, 'must be text')                            if !defined $value || ref $value;
     invalid($field, 'must not be longer than 1000 characters') if length $value > 1000;
-    my $rest = $value =~ s/'(?:[^']|'')*'|"(?:[^"]|"")*"//gxr;
-    invalid($field, 'has an unterminated quote')                        if $rest  =~ m/['"]/x;
-    invalid($field, 'must be a single expression (no ";" or comments)') if $rest  =~ m{;|--|/\*}x;
-    invalid($field, 'is required')                                      if $value !~ m/\S/x;
+    invalid($field, 'contains a NUL character')                if $value =~ m/\x00/x;
+    invalid($field, 'is required')                             if $value !~ m/\S/x;
+    my $not_single = 'must be a single expression (no ";" or comments)';
+    my @open;
+    my @recent     = (q{}) x 5;        # the last tokens without spaces, latest first
+    my $next_token = sql_lexer($value);
+
+    while (my ($type, $text, undef, $closed) = $next_token->()) {
+        invalid($field, $not_single)                 if $type eq 'comment';
+        invalid($field, 'has an unterminated quote') if !$closed;
+        next if $type eq 'space';
+        push @called, _called_function($field, $text, @recent);
+        @recent = ($text, @recent[0 .. 3]);
+        next if $type ne 'char';
+        invalid($field, $not_single) if $text eq ';' || ($text eq ',' && !@open);
+        push @open, $text if $text eq '(' || $text eq '[';
+        invalid($field, $not_single) if $OPENING{$text} && (pop(@open) // '') ne $OPENING{$text};
+    }
+    invalid($field, $not_single) if @open;
     return $value;
+}
+
+# The function if the token is the parenthesis of a call: a word or quoted name
+# before it, after a schema or not, as [schema or undef, name] in the spellings
+# PostgreSQL may look up.
+sub _called_function ($field, $text, @recent) {
+    my $is_escaped = sub ($index) { $recent[$index] =~ m/\A"/x && $recent[$index + 1] eq q{&} && lc $recent[$index + 2] eq 'u'; };
+    invalid($field, 'must not call a function by a name written as U&"..."')
+        if ($text eq '(' && ($is_escaped->(0) || ($recent[1] eq q{.} && $is_escaped->(2)))) ||
+        (lc $text eq 'uescape' && $is_escaped->(0));
+    return if $text ne '(' || $recent[0] !~ $NAME;
+    my @names = _spellings($recent[0]);
+    return map { [undef, $_] } @names                                       if $recent[1] ne q{.};
+    invalid($field, 'must call functions as name(...) or schema.name(...)') if $recent[2] !~ $NAME;
+    my @functions;
+    for my $schema (_spellings($recent[2])) {
+        push @functions, map { [$schema, $_] } @names;
+    }
+    return @functions;
+}
+
+# Names PostgreSQL may read from a name in SQL. Unquoted ones are folded to
+# lower case: ASCII letters always, others depending on the encoding.
+# (U&"..." can spell any name with escapes and is not accepted.)
+sub _spellings ($name) {
+    return $name =~ s/\A"|"\z//gxr =~ s/""/"/gxr if $name =~ m/\A"/x;
+    return ($name =~ tr/A-Z/a-z/r, lc $name);
+}
+
+# Runs a (synchronous) builder and returns the functions called in the
+# expressions it passed to check_expression, as [schema or undef, name].
+# Collected there, so no kind can leave one out.
+sub calls_in_expressions ($build) {
+    @called = ();
+    $build->();
+    my %seen;
+    return [grep { !$seen{join "\0", $_->[0] // q{}, $_->[1]}++ } splice @called];
 }
 
 # Query of a view: exactly one SELECT / WITH / VALUES / TABLE statement
@@ -108,6 +170,7 @@ sub check_expression ($field, $value) {
 sub check_query ($field, $value) {
     invalid($field, 'is required')                                if !defined $value || ref $value || $value !~ m/\S/x;
     invalid($field, 'must not be longer than 1000000 characters') if length $value > 1_000_000;
+    invalid($field, 'contains a NUL character')                   if $value =~ m/\x00/x;
     my @statements = split_statements($value);
     invalid($field, 'must be a single statement')                      if @statements != 1;
     invalid($field, 'must be a query (SELECT, WITH, VALUES or TABLE)') if !$statements[0]{'is_query'};
