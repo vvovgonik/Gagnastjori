@@ -28,6 +28,9 @@ export class ApiError extends Error {
     if (this.permission) {
       this.message = t('Permission denied');
       this.detail = t('Your account lacks the permission {permission}. Ask an administrator.', { permission: this.permission });
+    } else if (body?.gained_permission) { // 403: a rename or move that would get around the rules
+      this.message = t('Permission denied');
+      this.detail = t('With the new name or place, your account would gain the permission {permission} on the object or something in it. Ask an administrator.', { permission: body.gained_permission });
     }
   }
 }

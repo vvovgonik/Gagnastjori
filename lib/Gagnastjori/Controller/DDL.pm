@@ -311,7 +311,8 @@ sub _remember ($self, $database, $sql, $duration_ms, $error) {
 # section 7.1): every object must be visible (404) and allowed (403). The
 # objects are taken from the fields the statements use, never from others.
 # A new object needs its schema (database, server) to be visible, a moved or
-# renamed one the permission at its new place too. Extensions belong to the
+# renamed one the permission at its new place too, where the user must not gain
+# rights (_gain_error). Extensions belong to the
 # database as a whole and need the permission on it: the route check is also
 # satisfied by a right on a single schema (#6).
 sub _check_objects ($self, $action, $target, $input = undef) {
@@ -344,8 +345,29 @@ sub _check_objects ($self, $action, $target, $input = undef) {
             }
             return 0 if !$self->require_object($capability, $where, \%visible);
         }
+        next if $action ne 'alter' || $kind eq 'extension'; # an extension: _check_related_p
+        my ($from, @new) = map { $_->[0] } @places;
+        for my $where (@new) {
+            my $error = $self->_gain_error($from, $where) // next;
+            $self->reply->json_error(403, 'Permission denied', %{$error});
+            return 0;
+        }
     }
     return 1;
+}
+
+# Rules go by names. An object renamed or moved from one place to another must
+# not give the user rights they lack now, on it or on something in it (#36):
+# {detail, gained_permission} for an error if it would, otherwise undef
+sub _gain_error ($self, $from, $where) {
+    my @targets    = map { $self->permission_target($_) } $from, $where;
+    my $capability = $self->authz->gained($self->current_user, $self->permission_rules, @targets) // return;
+    $self->log_denied($capability, $from);
+    return {
+        'detail' => 'The new name or place would give your account the permission ' .
+            "$capability on the object or something in it, which it lacks now",
+        'gained_permission' => $capability,
+    };
 }
 
 # A routine body is SQL the app rules cannot inspect (plpgsql, EXECUTE): a view
@@ -419,6 +441,15 @@ sub _check_related_p ($self, $kind, $database, $action, $target, $input = undef)
             ) if !$self->visible(\%place);
             $self->_require_or_throw('data.read', \%place, qq{on "$table->{'schema'}"."$table->{'name'}", to which a foreign key refers});
         }
+    }
+
+    # The objects of an extension move with it
+    if ($kind->can('moved_from_p')) {
+        return $kind->moved_from_p($database, $action, $target, $input)->then(sub ($schema) {
+            return if !defined $schema;
+            my $error = $self->_gain_error({'schema' => $schema}, {'schema' => $input->{'schema'}}) // return;
+            return Gagnastjori::Exception->throw(403, 'Permission denied', %{$error});
+        });
     }
     return Mojo::Promise->resolve if !$kind->can('owning_table_p');
 

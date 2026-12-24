@@ -96,7 +96,7 @@ $app->servers->assign($server, $group, $app->server_credentials->default_of($ser
 $app->groups->add_member($group, $app->users->add('carol', $app->passwords->hash('carol-password-123')));
 $app->users->add('anna', $app->passwords->hash('anna-password-123'), 'is_admin' => 1);
 my %database = ('server_id' => $server, 'dbname' => $testdb);
-$app->groups->set_rule($group, $_,            'allow', {'server_id' => $server}) for qw(tree.browse monitor.view role.manage);
+$app->groups->set_rule($group, $_,            'allow', {'server_id' => $server}) for qw(tree.browse monitor.view role.manage ddl.alter);
 $app->groups->set_rule($group, 'tree.browse', 'deny',  {'server_id' => $server, 'dbname' => $hiddendb});
 $app->groups->set_rule($group, 'tree.browse', 'deny',  {%database, 'schema' => 'hr'});
 $app->groups->set_rule($group, 'tree.browse', 'deny',  {%database, 'schema' => 'sales', 'object' => 'secret_*'});
@@ -235,6 +235,34 @@ subtest 'owners of sequences, schemas of extensions' => sub {
     is shown("$db_url/ddl/extension?name=citext")->{'schema'},  'sales', 'in a visible one';
     my %node = map { $_->{'label'} => $_->{'metadata'}{'schema'} } @{shown("$db_url/extensions")};
     is_deeply [@node{qw(pg_trgm citext)}], [undef, 'sales'], 'in the tree';
+};
+
+# The old schema of an extension is only in the catalog (#36)
+subtest 'extension moved out of a hidden schema' => sub {
+    $carol->get_ok('/api/me')->status_is(200);
+    my %headers = ('X-CSRF-Token' => $carol->tx->res->json('/csrf_token'));
+    my $move    = sub ($name, $schema, %more) {
+        my %json = ('target' => {'name' => $name}, 'changes' => {'schema' => $schema}, %more);
+        return $carol->patch_ok("$db_url/ddl/extension" => \%headers => 'json' => \%json);
+    };
+    for my $preview ({}, {'preview' => \1}) {
+        $move->('pg_trgm', 'sales', %{$preview})
+            ->status_is(403)
+            ->json_is('/gained_permission' => 'tree.browse')
+            ->content_unlike($HIDDEN, 'its schema is not named');
+    }
+    is $fixture->db->query(q{SELECT extnamespace::regnamespace FROM pg_extension WHERE extname = 'pg_trgm'})->array->[0], 'hr', 'not moved';
+    $move->('missing', 'sales')->status_is(422);
+    $fixture->db->query('CREATE SCHEMA extra');
+    $fixture->db->query('CREATE SCHEMA other');
+    $fixture->db->query('CREATE EXTENSION fuzzystrmatch SCHEMA extra');
+
+    # (preview: PostgreSQL lets only a superuser move a trusted extension)
+    $move->('fuzzystrmatch', 'other', 'preview' => \1)->status_is(200, 'same rights in both schemas');
+    $carol->patch_ok("$db_url/ddl/schema" => \%headers => 'json' => {'target' => {'name' => 'sales'}, 'changes' => {'name' => 'shown'}})
+        ->status_is(403, 'a schema with hidden objects keeps its name')
+        ->content_unlike(qr/secret/x, 'which are not named');
+    is $fixture->db->query(q{SELECT to_regnamespace('shown')})->array->[0], undef, 'not renamed';
 };
 
 subtest 'monitor' => sub {

@@ -6,6 +6,8 @@ use v5.40;
 use utf8;
 use feature 'signatures';
 
+use Mojo::Promise;
+
 use Gagnastjori::Exception;
 use Gagnastjori::Service::DDL::Util    qw(check_name check_optional_name check_comment check_bool literal invalid);
 use Gagnastjori::Service::DDL::Visible qw(visible_schemas keep_visible dependents_p);
@@ -20,6 +22,13 @@ use Gagnastjori::Service::PgResults    qw(query_checked_p);
 # tells the dialog, PostgreSQL decides).
 
 my $MAX_LIST = 50;
+
+my $SQL_SCHEMA = <<~'SQL';
+  SELECT n.nspname AS schema
+    FROM pg_catalog.pg_extension e
+    JOIN pg_catalog.pg_namespace n ON n.oid = e.extnamespace
+   WHERE e.extname = $1
+  SQL
 
 my $SQL_PROPERTIES = <<~'SQL';
   SELECT e.oid,
@@ -135,6 +144,16 @@ sub alter ($class, $dbh, $target, $changes) {
 
 sub drop ($class, $dbh, $target, $options) {
     return ('DROP EXTENSION ' . $dbh->quote_identifier(_target($target)) . ($options->{'cascade'} ? ' CASCADE' : ''));
+}
+
+# Promise of the present schema of an extension that the request moves to
+# another one, otherwise undef (also if it is missing: PostgreSQL reports that)
+sub moved_from_p ($class, $database, $action, $target, $input) {
+    return Mojo::Promise->resolve(undef) if $action ne 'alter' || !defined $input->{'schema'};
+    return query_checked_p($database, $SQL_SCHEMA, _target($target))->then(sub ($results) {
+        my $row = $results->hash;
+        return $row ? $row->{'schema'} : undef;
+    });
 }
 
 sub properties_p ($class, $database, $target, $visible) {

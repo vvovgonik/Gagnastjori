@@ -1017,7 +1017,7 @@ msgstr ""
 msgid "Network error"
 msgstr ""
 
-#: public/js/api.js:29
+#: public/js/api.js:29 public/js/api.js:32
 msgid "Permission denied"
 msgstr ""
 
@@ -1025,7 +1025,11 @@ msgstr ""
 msgid "Your account lacks the permission {permission}. Ask an administrator."
 msgstr ""
 
-#: public/js/api.js:59
+#: public/js/api.js:33
+msgid "With the new name or place, your account would gain the permission {permission} on the object or something in it. Ask an administrator."
+msgstr ""
+
+#: public/js/api.js:62
 msgid "Server not reachable"
 msgstr ""
 
