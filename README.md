@@ -133,6 +133,11 @@ stay off for everyone, administrators included.
 > of a server profile may do. With `query.run` or `terminal.use` a user can
 > run any SQL the role allows – restrict such users with the role's grants
 > in PostgreSQL (column grants, views and row-level security included).
+> Users with DDL rights only write expressions and view queries, not
+> statements: these are checked with PostgreSQL's lexical rules
+> (`sql_lexer` in `Service::SQLScript`) and refused (`422`) unless they are
+> one expression or one query. The functions they call run with the role's
+> rights, so revoke `EXECUTE` in PostgreSQL where that matters.
 
 **Columns and rows** are restricted only in PostgreSQL, with the login of
 the group (see *Server profiles API*):
@@ -695,7 +700,7 @@ Tables (target `{"schema", "name"}`): `values` `schema`, `name`, `owner`,
 "columns": [...]}`) and `columns` (`name`, `type`, `length`, `not_null`, `default`,
 `identity` `always|by_default`, `primary_key`, `comment`); types are free text and
 resolved with `to_regtype`/`format_type` before anything is built, defaults are
-expressions without `;` or comments; changes `name`, `schema` (move), `owner`,
+single expressions (no `;`, comments or commas outside of quotes and brackets); changes `name`, `schema` (move), `owner`,
 `comment`; drop with `cascade`, several tables in one `DROP TABLE` with target
 `{"tables": [{"schema", "name"}, ...]}` (foreign keys between them need no
 CASCADE); `truncate` with `restart_identity`, `cascade`; `copy` with `schema`

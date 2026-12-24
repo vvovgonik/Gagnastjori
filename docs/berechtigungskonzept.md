@@ -268,6 +268,15 @@ lesen keine Relationen: Spalten-`DEFAULT`, `CHECK`, Index-Ausdrücke und
 Trigger-`WHEN` erlauben keine Unterabfragen, ein Trigger verweist nur auf eine
 Funktion.
 
+Ausdrücke und View-Abfragen brauchen kein `query.run`. DBD::Pg schickt DDL mit
+`PQexec`, das alle Anweisungen eines Textes ausführt; dass es bei einer bleibt,
+stellt allein die Prüfung vor dem Senden sicher (`check_expression`,
+`check_query`). Sie folgt den lexikalischen Regeln von PostgreSQL
+(`Service::SQLScript::sql_lexer`); damit der Server den Text ebenso liest, setzt
+`ConnMgr::read_sql_as_checked` auf jeder Verbindung
+`standard_conforming_strings = on` und schaltet das Entfernen von Backslashes in
+DBD::Pg ab.
+
 Antwort bei Verweigerung (wie Abschnitt 6 der CLAUDE.md):
 
 ```json

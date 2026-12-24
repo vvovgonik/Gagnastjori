@@ -11,7 +11,7 @@ use Math::BigInt;
 use Mojo::Util qw(encode);
 
 use Gagnastjori::Exception;
-use Gagnastjori::Service::SQLScript qw(split_statements);
+use Gagnastjori::Service::SQLScript qw(sql_lexer split_statements);
 
 our @EXPORT_OK =
     qw(check_name check_optional_name check_comment check_int check_bigint check_bool check_choice check_locale check_expression check_query qualified literal invalid);
@@ -90,16 +90,30 @@ sub check_locale ($field, $value) {
 }
 
 # SQL expression written by the user (column default, ...). It is inserted
-# as is - the user may run any SQL in the query tool anyway - but must stay
-# one expression: no statement separator or comment outside of string
-# literals and quoted identifiers.
+# as is, by users who may not run other SQL (query.run), so it must stay one
+# expression: outside of quotes no statement separator, comment, comma (the
+# next action of an ALTER TABLE) or bracket without its counterpart. This
+# check is what keeps it to one statement: DBD::Pg sends DDL with PQexec,
+# which runs every statement of the text.
+my %OPENING = (')' => '(', ']' => '[');
+
 sub check_expression ($field, $value) {
     invalid($field, 'must be text')                            if !defined $value || ref $value;
     invalid($field, 'must not be longer than 1000 characters') if length $value > 1000;
-    my $rest = $value =~ s/'(?:[^']|'')*'|"(?:[^"]|"")*"//gxr;
-    invalid($field, 'has an unterminated quote')                        if $rest  =~ m/['"]/x;
-    invalid($field, 'must be a single expression (no ";" or comments)') if $rest  =~ m{;|--|/\*}x;
-    invalid($field, 'is required')                                      if $value !~ m/\S/x;
+    invalid($field, 'contains a NUL character')                if $value =~ m/\x00/x;
+    invalid($field, 'is required')                             if $value !~ m/\S/x;
+    my $not_single = 'must be a single expression (no ";" or comments)';
+    my @open;
+    my $next_token = sql_lexer($value);
+    while (my ($type, $text, undef, $closed) = $next_token->()) {
+        invalid($field, $not_single)                 if $type eq 'comment';
+        invalid($field, 'has an unterminated quote') if !$closed;
+        next if $type ne 'char';
+        invalid($field, $not_single) if $text eq ';' || ($text eq ',' && !@open);
+        push @open, $text if $text eq '(' || $text eq '[';
+        invalid($field, $not_single) if $OPENING{$text} && (pop(@open) // '') ne $OPENING{$text};
+    }
+    invalid($field, $not_single) if @open;
     return $value;
 }
 
@@ -108,6 +122,7 @@ sub check_expression ($field, $value) {
 sub check_query ($field, $value) {
     invalid($field, 'is required')                                if !defined $value || ref $value || $value !~ m/\S/x;
     invalid($field, 'must not be longer than 1000000 characters') if length $value > 1_000_000;
+    invalid($field, 'contains a NUL character')                   if $value =~ m/\x00/x;
     my @statements = split_statements($value);
     invalid($field, 'must be a single statement')                      if @statements != 1;
     invalid($field, 'must be a query (SELECT, WITH, VALUES or TABLE)') if !$statements[0]{'is_query'};

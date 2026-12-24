@@ -165,11 +165,27 @@ sub _connect ($self, $pool) {
     my $database = eval {
         local @ENV{@LIBPQ_ENV} = ();
         delete @ENV{@LIBPQ_ENV};
-        $pool->db;
+        my $connected = $pool->db;
+        $self->read_sql_as_checked($connected->dbh);
+        $connected;
     };
     return $database if $database;
     my $info = Gagnastjori::Plugin::Errors::pg_error_info($@);
     return Gagnastjori::Exception->throw(400, $info->{'error'}, 'detail' => $info->{'detail'});
+}
+
+# Make the server read SQL the way Gagnastjori::Service::SQLScript does, which
+# the checks of user SQL rely on. Done for every handle, new or from the pool;
+# DDL repeats it before each statement, as one before may change the setting.
+sub read_sql_as_checked ($self, $dbh) {
+
+    # DBD::Pg removes the backslash of \?, \: and \$ where its own, simpler
+    # parser sees no quotes: PostgreSQL would get other SQL than was checked
+    $dbh->{'pg_placeholder_escaped'} = 0;
+
+    # Off (role, database, set_config): a backslash escapes quotes in '...'
+    $dbh->do('SET standard_conforming_strings = on') if ($dbh->{'pg_standard_conforming_strings'} // '') ne 'on';
+    return;
 }
 
 # DBD::Pg DSN with every value quoted libpq-style, so names containing
@@ -403,6 +419,10 @@ decrypted with associated data C<user:$user_id>) only when a pool is created.
 
 =item * Connection parameters are quoted libpq-style in the DSN; user name
 and password are passed separately to DBI.
+
+=item * Every handle reads SQL as L<Gagnastjori::Service::SQLScript> does
+(C<read_sql_as_checked>): C<standard_conforming_strings> is on, and DBD::Pg
+does not remove backslashes.
 
 =item * C<application_name> identifies Gagnastjori connections in
 C<pg_stat_activity>.

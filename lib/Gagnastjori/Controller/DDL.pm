@@ -218,8 +218,17 @@ sub _build_and_run ($self, $kind, $database, $build, $json, $action, $target) {
     my $chain    = $in_transaction ? query_checked_p($database, 'BEGIN') : Mojo::Promise->resolve;
     my $current  = 0;
     my $checking = 0;
+
+    # Expressions of the user go to PostgreSQL verbatim (? is a jsonb operator)
+    my $dbh = $database->dbh;
+    $dbh->{'pg_placeholder_dollaronly'} = 1;
+    $dbh->{'pg_placeholder_nocolons'}   = 1;
     for my $index (0 .. $#sql) {
-        $chain = $chain->then(sub { $current = $index; query_checked_p($database, $sql[$index]); });
+        $chain = $chain->then(sub {
+            $current = $index;
+            $self->connmgr->read_sql_as_checked($dbh);
+            return query_checked_p($database, $sql[$index]);
+        });
     }
     $chain = $chain->then(sub { $checking = 1; $self->_check_view_sources_p($kind, $database, \@views); }) if @views;
     $chain = $chain->then(sub { $checking = 0; query_checked_p($database, 'COMMIT'); })                    if $in_transaction;
