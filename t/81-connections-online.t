@@ -29,6 +29,7 @@ $test->post_ok('/api/login' => 'json' => {'username' => 'alice', 'password' => '
 my $headers = {'X-CSRF-Token' => $test->tx->res->json('/csrf_token')};
 
 my %profile = (
+    'ssl_mode'       => 'prefer', # the test server may have no TLS
     'host'           => $url->host || 'localhost',
     'port'           => $url->port || 5432,
     'maintenance_db' => $url->path->parts->[0] // 'postgres',

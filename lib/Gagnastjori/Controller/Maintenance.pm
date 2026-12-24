@@ -255,7 +255,7 @@ sub _execute_p ($self, $database, $sql, $run_id, $answer, $after = undef) {
         409, 'A transaction is open on the connection',
         'detail' => uc($self->param('command')) . ' cannot run inside a transaction',
     ) if $dbh->pg_ping != $TXN_IDLE;
-    $self->connmgr->register_run($self->session_id, $run_id, $database->pid) if defined $run_id;
+    $self->connmgr->register_run($self->session_id, $self->param('conn_id'), $run_id, $database->pid) if defined $run_id;
     my $collector = collect_notices($dbh);
     my $collected = $collector ? \1 : \0;
     my $started   = steady_time;
@@ -314,7 +314,7 @@ sub _execute_p ($self, $database, $sql, $run_id, $answer, $after = undef) {
             );
         });
     })->finally(sub {
-        $self->connmgr->unregister_run($self->session_id, $run_id) if defined $run_id;
+        $self->connmgr->unregister_run($self->session_id, $self->param('conn_id'), $run_id) if defined $run_id;
     });
 }
 

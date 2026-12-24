@@ -18,8 +18,8 @@ import { t } from './i18n.js';
 const SSL_MODES = [
   ['disable', t('disable – no encryption')],
   ['allow', 'allow'],
-  ['prefer', t('prefer (default)')],
-  ['require', t('require – enforce encryption')],
+  ['prefer', t('prefer – encrypt if the server can')],
+  ['require', t('require – enforce encryption (default)')],
   ['verify-ca', t('verify-ca – verify certificate')],
   ['verify-full', t('verify-full – verify certificate and host name')],
 ];
@@ -177,7 +177,7 @@ export function openServerDialog(conn = null) {
     ssl_mode: h(
       'select',
       { name: 'ssl_mode' },
-      SSL_MODES.map(([value, label]) => h('option', { value, text: label, selected: (conn?.ssl_mode ?? 'prefer') === value })),
+      SSL_MODES.map(([value, label]) => h('option', { value, text: label, selected: (conn?.ssl_mode ?? 'require') === value })),
     ),
   };
   // Stored passwords are only valid for the stored host, port and SSL mode:

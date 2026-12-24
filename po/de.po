@@ -1065,47 +1065,51 @@ msgstr "Willkommen bei Gagnastjóri"
 msgid "Select a server in the object tree to browse databases, run queries and edit tables."
 msgstr "Server im Objektbaum auswählen, um Datenbanken zu durchsuchen, Abfragen auszuführen und Tabellen zu bearbeiten."
 
-#: public/js/app.js:87
+#: public/js/app.js:83
 msgid "Version {version}"
 msgstr "Version {version}"
 
-#: public/js/app.js:106
+#: public/js/app.js:101
 msgid "Please enter username and password."
 msgstr "Bitte Benutzername und Passwort eingeben."
 
-#: public/js/app.js:118
+#: public/js/app.js:113
 msgid "Wrong username or password."
 msgstr "Benutzername oder Passwort ist falsch."
 
-#: public/js/app.js:120
+#: public/js/app.js:115
 msgid "Too many failed attempts. Please try again later."
 msgstr "Zu viele Fehlversuche. Bitte später erneut versuchen."
 
-#: public/js/app.js:122
+#: public/js/app.js:117
+msgid "Too many logins at the moment. Please try again shortly."
+msgstr "Gerade zu viele Anmeldungen. Bitte gleich noch einmal versuchen."
+
+#: public/js/app.js:119
 msgid "This account is disabled. Ask an administrator."
 msgstr "Dieses Konto ist deaktiviert. Wende dich an einen Administrator."
 
-#: public/js/app.js:123
+#: public/js/app.js:120
 msgid "Sign-in failed: {message}"
 msgstr "Anmeldung fehlgeschlagen: {message}"
 
-#: public/js/app.js:136
+#: public/js/app.js:133
 msgid "Signed out."
 msgstr "Abgemeldet."
 
-#: public/js/app.js:157
+#: public/js/app.js:154
 msgid "Theme: automatic"
 msgstr "Farbschema: automatisch"
 
-#: public/js/app.js:157
+#: public/js/app.js:154
 msgid "Theme: dark"
 msgstr "Farbschema: dunkel"
 
-#: public/js/app.js:157
+#: public/js/app.js:154
 msgid "Theme: light"
 msgstr "Farbschema: hell"
 
-#: public/js/app.js:180
+#: public/js/app.js:177
 msgid "Browser language"
 msgstr "Browsersprache"
 
@@ -1114,12 +1118,12 @@ msgid "disable – no encryption"
 msgstr "disable – keine Verschlüsselung"
 
 #: public/js/connections.js:21
-msgid "prefer (default)"
-msgstr "prefer (Standard)"
+msgid "prefer – encrypt if the server can"
+msgstr "prefer – verschlüsseln, wenn der Server es kann"
 
 #: public/js/connections.js:22
-msgid "require – enforce encryption"
-msgstr "require – Verschlüsselung erzwingen"
+msgid "require – enforce encryption (default)"
+msgstr "require – Verschlüsselung erzwingen (Standard)"
 
 #: public/js/connections.js:23
 msgid "verify-ca – verify certificate"
@@ -5926,3 +5930,6 @@ msgstr "Arbeitsbereich"
 
 #~ msgid "VACUUM"
 #~ msgstr "VACUUM"
+
+#~ msgid "prefer (default)"
+#~ msgstr "prefer (Standard)"

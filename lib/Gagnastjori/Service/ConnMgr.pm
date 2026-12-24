@@ -237,22 +237,23 @@ sub dbd_rewrites ($text) {
     return $text =~ m/(?:db|database)\s*=|dbname\s*=\s*"/x ? 1 : 0;
 }
 
-# Running queries of a session (run id chosen by the client -> backend pid),
-# so a session can cancel its own queries and nothing else.
-sub register_run ($self, $session_id, $run_id, $pid) {
-    $self->{'runs'}{$session_id}{$run_id} = $pid;
+# Running queries of a session (server and run id chosen by the client ->
+# backend pid), so a session can cancel its own queries and nothing else. A
+# pid means nothing on another server.
+sub register_run ($self, $session_id, $server_id, $run_id, $pid) {
+    $self->{'runs'}{$session_id}{"$server_id/$run_id"} = $pid;
     return;
 }
 
-sub unregister_run ($self, $session_id, $run_id) {
+sub unregister_run ($self, $session_id, $server_id, $run_id) {
     my $runs = $self->{'runs'}{$session_id} or return;
-    delete $runs->{$run_id};
+    delete $runs->{"$server_id/$run_id"};
     delete $self->{'runs'}{$session_id} unless %{$runs};
     return;
 }
 
-sub run_pid ($self, $session_id, $run_id) {
-    return $self->{'runs'}{$session_id // ''}{$run_id // ''};
+sub run_pid ($self, $session_id, $server_id, $run_id) {
+    return ($self->{'runs'}{$session_id // ''} // {})->{"$server_id/$run_id"};
 }
 
 # Close all pools of a session (logout).

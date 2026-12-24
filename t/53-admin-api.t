@@ -43,6 +43,12 @@ subtest 'users' => sub {
     $boss->post_ok('/api/admin/users' => $headers => 'json' => {'username' => 'Boss', 'password' => 'long-enough-pw-1'})
         ->status_is(422)
         ->json_is('/fields/username' => 'already exists');
+    for my $flag ('false', 'yes', [], undef) {
+        $boss->post_ok(
+            '/api/admin/users' => $headers => 'json' => {'username' => 'eve', 'password' => 'long-enough-pw-1', 'is_admin' => $flag},)
+            ->status_is(422)
+            ->json_is('/fields' => {'is_admin' => 'must be true or false'});
+    }
     $boss->post_ok('/api/admin/users' => $headers => 'json' => {'username' => " \t", 'password' => 'long-enough-pw-1'})
         ->status_is(422)
         ->json_has('/fields/username');

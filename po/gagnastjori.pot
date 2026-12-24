@@ -1060,47 +1060,51 @@ msgstr ""
 msgid "Select a server in the object tree to browse databases, run queries and edit tables."
 msgstr ""
 
-#: public/js/app.js:87
+#: public/js/app.js:83
 msgid "Version {version}"
 msgstr ""
 
-#: public/js/app.js:106
+#: public/js/app.js:101
 msgid "Please enter username and password."
 msgstr ""
 
-#: public/js/app.js:118
+#: public/js/app.js:113
 msgid "Wrong username or password."
 msgstr ""
 
-#: public/js/app.js:120
+#: public/js/app.js:115
 msgid "Too many failed attempts. Please try again later."
 msgstr ""
 
-#: public/js/app.js:122
+#: public/js/app.js:117
+msgid "Too many logins at the moment. Please try again shortly."
+msgstr ""
+
+#: public/js/app.js:119
 msgid "This account is disabled. Ask an administrator."
 msgstr ""
 
-#: public/js/app.js:123
+#: public/js/app.js:120
 msgid "Sign-in failed: {message}"
 msgstr ""
 
-#: public/js/app.js:136
+#: public/js/app.js:133
 msgid "Signed out."
 msgstr ""
 
-#: public/js/app.js:157
+#: public/js/app.js:154
 msgid "Theme: automatic"
 msgstr ""
 
-#: public/js/app.js:157
+#: public/js/app.js:154
 msgid "Theme: dark"
 msgstr ""
 
-#: public/js/app.js:157
+#: public/js/app.js:154
 msgid "Theme: light"
 msgstr ""
 
-#: public/js/app.js:180
+#: public/js/app.js:177
 msgid "Browser language"
 msgstr ""
 
@@ -1109,11 +1113,11 @@ msgid "disable – no encryption"
 msgstr ""
 
 #: public/js/connections.js:21
-msgid "prefer (default)"
+msgid "prefer – encrypt if the server can"
 msgstr ""
 
 #: public/js/connections.js:22
-msgid "require – enforce encryption"
+msgid "require – enforce encryption (default)"
 msgstr ""
 
 #: public/js/connections.js:23
