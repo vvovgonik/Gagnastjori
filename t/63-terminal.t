@@ -275,6 +275,9 @@ subtest 'closing the WebSocket ends psql' => sub {
     is $app->terminals->count, 0,        'unregistered';
 };
 
+$app->sqlite->db->insert('login_sessions', {'session_id' => $_, 'user_id' => $alice, 'created_at' => time, 'seen_at' => time})
+    for qw(session-a session-b);
+
 sub open_direct (%args) {
     return $app->terminals->open_terminal(
         'session_id' => 'session-a', 'user_id' => $alice, 'server_id' => $server, 'dbname' => 'sales', %args,
@@ -302,6 +305,17 @@ subtest 'limits and endings' => sub {
     $process = open_direct();
     $app->plugins->emit_hook('after_logout' => undef, 'session-a');
     is wait_exit($process)->{'reason'}, 'logout', 'logout ends terminals of the session';
+
+    # Session ended by another process (command line): found by the sweeper
+    my $kept = open_direct('session_id' => 'session-b');
+    $process = open_direct();
+    is $app->terminals->sweep_sessions, 0, 'both sessions open';
+    $app->sqlite->db->delete('login_sessions', {'session_id' => 'session-a'});
+    is $app->terminals->sweep_sessions, 1,        'one ended';
+    is wait_exit($process)->{'reason'}, 'logout', 'its terminal ends';
+    ok $kept->is_running, 'the other goes on';
+    $app->terminals->close_user($alice);
+    wait_exit($kept);
 
     $process = open_direct();
     $app->users->set_admin($alice, 1);

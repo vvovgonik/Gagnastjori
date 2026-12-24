@@ -55,14 +55,18 @@ sub login ($self) {
         $self->app->log->info(qq{Login of disabled user "$user->{'username'}" rejected});
         return $self->reply->json_error(403, 'Account disabled', 'detail' => 'Ask an administrator to enable it');
     }
+
+    # Fresh session: new id and CSRF token on every login
+    my $session_id = encode_b64u(random_bytes(32));
+    return $self->reply->json_error(401, 'Invalid username or password') # changed since it was checked
+        unless $self->login_sessions->start($session_id, $user);
     $self->users->set_password_hash($user->{'id'}, $passwords->hash($password))
         if $passwords->needs_rehash($user->{'password_hash'});
 
-    # Fresh session: new id and CSRF token on every login
     my $session = $self->session;
     %{$session} = ();
     $session->{'user_id'}    = $user->{'id'};
-    $session->{'session_id'} = encode_b64u(random_bytes(32));
+    $session->{'session_id'} = $session_id;
     $session->{'csrf_token'} = encode_b64u(random_bytes(32));
     $session->{'login_at'}   = time;
 
@@ -73,6 +77,7 @@ sub login ($self) {
 # POST /api/logout
 sub logout ($self) {
     my $session_id = $self->session('session_id');
+    $self->login_sessions->end($session_id);
     $self->app->plugins->emit_hook('after_logout' => $self, $session_id);
     $self->session('expires' => 1);
     return $self->rendered(204);
@@ -83,22 +88,22 @@ sub current ($self) {
     return $self->render('json' => $self->_me_json($self->current_user));
 }
 
-# under: requires a logged-in, enabled user, for state-changing requests a
+# under: requires an enabled user with an open login session (the cookie alone
+# is not enough, see Model::LoginSessions), for state-changing requests a
 # matching X-CSRF-Token header, and the permission the matched route names
 # in its "perm" default (routes without one are denied).
 sub require_login ($self) {
-    my $user_id = $self->session('user_id');
-    my $user    = defined $user_id ? $self->users->find($user_id) : undef;
+    my $user_id    = $self->session('user_id');
+    my $session_id = $self->session('session_id');
+    my $user       = defined $user_id ? $self->users->find($user_id) : undef;
+    my $is_open    = $user && !$user->{'disabled'} && $self->login_sessions->is_open($session_id, $user_id);
 
-    if ($user && $user->{'disabled'} && $self->session('session_id')) {
+    unless ($is_open) {
 
-        # Disabled meanwhile: end the session and its connections
-        $self->app->plugins->emit_hook('after_logout' => $self, $self->session('session_id'));
-        $user = undef;
-    }
-
-    unless ($user && $self->session('session_id')) {
-        $self->session('expires' => 1) if defined $user_id; # user deleted or disabled meanwhile
+        # Ended elsewhere (logout, new password, user disabled or deleted, also
+        # by another process): release what this one still holds
+        $self->app->plugins->emit_hook('after_logout' => $self, $session_id) if defined $session_id;
+        $self->session('expires' => 1)                                       if defined $user_id;
         $self->reply->json_error(401, 'Authentication required');
         return;
     }
@@ -237,7 +242,8 @@ Gagnastjori::Controller::Auth - Login, logout and API authentication
 
 Sessions are encrypted, signed cookies (C<SameSite=Strict>, C<HttpOnly>)
 holding C<user_id>, a random C<session_id> (key for per-session database
-connections) and a C<csrf_token>.
+connections) and a C<csrf_token>. A cookie is valid only as long as its session
+is listed in L<Gagnastjori::Model::LoginSessions>.
 
 State-changing API requests (anything but GET/HEAD/OPTIONS) must send
 C<X-CSRF-Token> with the token returned by C</api/login> and C</api/me>.

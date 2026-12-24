@@ -46,6 +46,8 @@ like $err, qr/No\ terminal;\ use\ --password-stdin/x, 'interactive prompt needs 
 ($err, $out) = run_cmd("new-admin-password\n", 'passwd', 'admin', '--password-stdin');
 is $err, undef, 'passwd succeeded';
 ok $app->passwords->verify($app->users->find($user->{'id'})->{'password_hash'}, 'new-admin-password'), 'changed';
+is $app->audit_log->list->[0]{'action'}, 'admin.user_password', 'audited';
+like $app->audit_log->list->[0]{'target'}, qr/"via":"cli"/x, 'as done on the command line';
 
 ($err, $out) = run_cmd('', 'list');
 like $out, qr/\A$user->{'id'}\tadmin\t\d{4}-/x, 'list';
@@ -163,6 +165,28 @@ subtest 'administrators, disabled users, groups' => sub {
 
     my $entries = $app->audit_log->list;
     ok((grep { $_->{'action'} eq 'admin.user_disable' } @{$entries}), 'changes are audited');
+};
+
+subtest 'sessions end' => sub {
+    my $login = sub ($password) {
+        my $client = Test::Mojo->new($app);
+        $client->post_ok('/api/login' => 'json' => {'username' => 'gina', 'password' => $password})->status_is(200);
+        return $client;
+    };
+    run_cmd("gina-password-12\n", 'add', 'gina', '--password-stdin');
+    my $client = $login->('gina-password-12');
+    run_cmd("gina-password-34\n", 'passwd', 'gina', '--password-stdin');
+    $client->get_ok('/api/me')->status_is(401, 'password changed');
+
+    $client = $login->('gina-password-34');
+    run_cmd('', 'disable', 'gina');
+    run_cmd('', 'enable',  'gina');
+    $client->get_ok('/api/me')->status_is(401, 'disabled, also when enabled again');
+
+    $client = $login->('gina-password-34');
+    run_cmd('', 'delete', 'gina');
+    $client->get_ok('/api/me')->status_is(401, 'deleted');
+    is $app->sqlite->db->query('SELECT count(*) FROM login_sessions')->array->[0], 0, 'nothing left';
 };
 
 subtest 'default group' => sub {

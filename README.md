@@ -68,7 +68,13 @@ API authentication uses an encrypted, signed session cookie (`SameSite=Strict`,
 `X-Forwarded-Proto`; `1` always, `0` never). HTTPS responses carry
 `Strict-Transport-Security` (`hsts: 0` switches it off). `POST /api/login` and
 `GET /api/me` return a `csrf_token`; every state-changing API request must send
-it as `X-CSRF-Token` header. After 5 failed logins per user and client address,
+it as `X-CSRF-Token` header. The cookie is only valid as long as its session is
+listed in the application database (`login_sessions`): logout ends the session,
+a new password, disabling and deleting a user end all sessions of that user
+(also from the command line; an administrator who changes their own password
+keeps the current one), and `session_expiration` seconds without use end it
+too. After an update from a version without this list everybody has to log in
+again. After 5 failed logins per user and client address,
 or 30 from one client address for any user names, further attempts are
 rejected for 15 minutes (`429` with `Retry-After`). The failures are kept in
 the application database, so all worker processes share them. Behind a
@@ -189,7 +195,7 @@ bin/gagnastjori user can alice data.read --server Prod --db shop
 New users without `--group` join `permissions.default_group` (configuration;
 none by default). The last enabled administrator can neither lose that role
 nor be disabled or deleted. Disabled users cannot log in (`403`), their
-running sessions end with the next request. On the update to this version
+running sessions end. On the update to this version
 all existing users become administrators, so nothing changes until you
 assign groups.
 
@@ -1213,7 +1219,8 @@ How psql is started (`Service::Terminal`):
 - `sandbox: none` starts psql directly with `PAGER=less` (`LESSSECURE=1`).
 
 A terminal ends when its tab or the WebSocket closes, on logout, when its
-server profile is changed or deleted, and after `idle_timeout` seconds
+server profile is changed or deleted, when the user is disabled, deleted or
+gets a new password (within 10 seconds if done on the command line), and after `idle_timeout` seconds
 without input. psql gets `SIGHUP` (its process group, so commands started
 from it too), `SIGKILL` two seconds later.
 

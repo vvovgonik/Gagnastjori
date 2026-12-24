@@ -61,13 +61,20 @@ subtest 'users' => sub {
     is_deeply [map { $_->{'name'} } @{$listed->{'groups'}}], ['Viewer'], 'list with groups';
 
     $boss->put_ok("/api/admin/users/$alice_id" => $headers => 'json' => {'password' => 'new-alice-password'})->status_is(200);
-    login('alice', 'new-alice-password');
+    $alice->get_ok('/api/me')->status_is(401, 'session ends with the password');
+    ($alice) = login('alice', 'new-alice-password');
     $boss->put_ok("/api/admin/users/$alice_id" => $headers => 'json' => {'is_admin' => 'yes'})
         ->status_is(422)
         ->json_has('/fields/is_admin');
     $boss->put_ok("/api/admin/users/$alice_id" => $headers => 'json' => {'disabled' => \1})->status_is(200)->json_is('/disabled' => 1);
     $alice->get_ok('/api/me')->status_is(401, 'session of a disabled user ends');
     $boss->put_ok("/api/admin/users/$alice_id" => $headers => 'json' => {'disabled' => \0})->status_is(200);
+    $alice->get_ok('/api/me')->status_is(401, 'and does not come back');
+
+    my ($elsewhere) = login('boss', 'boss-password-123');
+    $boss->put_ok("/api/admin/users/$boss_id" => $headers => 'json' => {'password' => 'boss-password-123'})->status_is(200);
+    $boss->get_ok('/api/me')->status_is(200, 'own password: this session goes on');
+    $elsewhere->get_ok('/api/me')->status_is(401, 'the others end');
 
     $boss->put_ok("/api/admin/users/$alice_id/groups" => $headers => 'json' => [])->status_is(200)->json_is('/groups' => []);
     $boss->put_ok("/api/admin/users/$alice_id/groups" => $headers => 'json' => ['x'])->status_is(422);
