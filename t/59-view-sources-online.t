@@ -6,6 +6,8 @@
 # the view would show them (issue #149), nor call functions the user may not
 # see (#150) or, without query.run, functions that run SQL given as text (#5).
 # Rejected statements are rolled back.
+# Expressions (defaults, CHECK, USING, ...) must not call such functions either
+# (#20); they are refused before a statement runs.
 
 use v5.40;
 use utf8;
@@ -174,6 +176,10 @@ subtest 'functions that run text' => sub {
     create_ok('view', 'x_moved', q{SELECT sales.harmless('SELECT * FROM hr.staff', true, false, '') AS x}, 403)
         ->json_is('/permission' => 'query.run');
 
+    $fixture->db->query($_)
+        for 'ALTER FUNCTION sales.harmless(text, boolean, boolean, text) SET SCHEMA pg_catalog',
+        'ALTER FUNCTION pg_catalog.harmless(text, boolean, boolean, text) RENAME TO query_to_xml';
+
     create_ok('view', 'x_plain', q{SELECT ts_rewrite('a'::tsquery, 'a'::tsquery, 'b'::tsquery) AS q, 'query_to_xml' AS "table_to_xml"},
         200);
 SKIP: {
@@ -186,6 +192,96 @@ SKIP: {
 
     $app->groups->set_rule($group, 'query.run', 'allow', \%database);
     create_ok('view', 'x_allowed', $code{'x_table'}, 200);
+    $app->groups->remove_rule($group, 'query.run', \%database);
+};
+
+# The same functions in expressions (issue #20). A default is evaluated by ADD
+# COLUMN and an error message can show values: nothing may run before the check
+subtest 'expressions that run text' => sub {
+    $fixture->db->query($_) for split m/;\n/x, <<~"SQL";
+      CREATE TABLE sales.item (id integer, name text);
+      INSERT INTO sales.item VALUES (1, 'x');
+      INSERT INTO hr.staff VALUES (1, 5000);
+      ALTER TABLE sales.item OWNER TO "$role";
+      CREATE DOMAIN sales.code AS text;
+      ALTER DOMAIN sales.code OWNER TO "$role";
+      CREATE FUNCTION sales.log_change() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RETURN NEW; END';
+      CREATE FUNCTION sales."Ödd ""name"(text, boolean, boolean, text) RETURNS xml LANGUAGE internal AS 'query_to_xml';
+      CREATE FUNCTION sales.${\('n' x 63)}(text, boolean, boolean, text) RETURNS xml LANGUAGE internal AS 'query_to_xml'
+      SQL
+    my %item   = ('schema' => 'sales', 'table' => 'item');
+    my $args   = q{('SELECT * FROM hr.staff', true, false, '')::text};
+    my $xml    = "query_to_xml$args";
+    my $send   = sub ($method, $path, $json) { return $carol->$method("$base/ddl/$path" => \%headers => 'json' => $json); };
+    my $create = sub ($kind, %values) { return $send->('post_ok', $kind, {'values' => \%values}); };
+    my $number = 0;
+    my $column = sub ($default) {
+        return $create->('column', %item, 'name' => 'c' . ++$number, 'type' => 'text', 'default' => $default);
+    };
+    my $change = sub (%changes) {
+        return $send->('patch_ok', 'column', {'target' => {%item, 'name' => 'name'}, 'changes' => \%changes});
+    };
+    my $domain  = sub (%changes) { return $send->('patch_ok', 'domain', {'target' => \%changes, 'changes' => {'default' => $xml}}); };
+    my $refused = sub ($what) {
+        $carol->status_is(403, $what)->json_is('/permission' => 'query.run')->content_unlike(qr/5000/x);
+    };
+
+    # calls written in other ways: PostgreSQL finds the function all the same
+    my %calls = (
+        'plain'       => $xml,
+        'cast error'  => "($xml)::integer",
+        'qualified'   => "pg_catalog . $xml",
+        'upper case'  => "QUERY_to_XML\n $args",
+        'quoted'      => qq{"query_to_xml"$args},
+        'nested'      => "coalesce(NULL, lower($xml))",
+        'other name'  => qq{sales."Ödd ""name"$args},
+        'cut name'    => 'sales.' . 'n' x 70 . $args,
+        'other table' => q{table_to_xml('hr.staff', true, false, '')::text},
+    );
+    for my $what (sort keys %calls) {
+        $column->($calls{$what});
+        $refused->("column default, $what");
+    }
+    $column->($_)->status_is(422)->json_has('/fields/default')
+        for qq{U&"query\\005fto_xml"$args}, qq{u&"query!005fto_xml" UESCAPE '!' $args};
+
+    $change->('default' => $xml);
+    $refused->('changed default');
+    $change->('type' => 'text', 'using' => $xml);
+    $refused->('USING');
+    $create->('table', 'schema' => 'sales', 'name' => 'x_table', 'columns' => [{'name' => 'a', 'type' => 'text', 'default' => $xml}]);
+    $refused->('CREATE TABLE');
+    my %defaults = ('a' => q{'a'}, 'b' => $xml);
+    my @columns  = map { +{%item, 'name' => $_, 'type' => 'text', 'default' => $defaults{$_}} } qw(a b);
+    $send->('post_ok', 'column', {'values' => \@columns});
+    $refused->('second of several columns');
+    $create->('constraint', %item, 'type' => 'check', 'expression' => "($xml || name)::integer > 0");
+    $refused->('CHECK');
+    $create->('index', %item, 'name' => 'x_index', 'keys' => [{'expression' => $xml}]);
+    $refused->('index expression');
+    $create->('index', %item, 'name' => 'x_index', 'keys' => [{'column' => 'id'}], 'where' => "$xml IS NULL");
+    $refused->('index WHERE');
+    $create->('trigger', %item, 'name' => 'x_trigger', 'timing' => 'before', 'events' => ['insert'],
+        'when' => "$xml IS NULL", 'function' => {'schema' => 'sales', 'name' => 'log_change'});
+    $refused->('trigger WHEN');
+    $create->('domain', 'schema' => 'sales', 'name' => 'x_domain', 'type' => 'text', 'default' => $xml);
+    $refused->('domain default');
+    $create->('domain', 'schema' => 'sales', 'name' => 'x_domain', 'type' => 'text', 'constraints' => [{'check' => "VALUE <> $xml"}]);
+    $refused->('domain CHECK');
+    $domain->('schema' => 'sales', 'name' => 'code');
+    $refused->('changed domain default');
+
+    is_deeply $fixture->db->query('SELECT * FROM sales.item')->hashes->to_array, [{'id' => 1, 'name' => 'x'}], 'table unchanged';
+    is $fixture->db->query(q{SELECT count(*) FROM pg_catalog.pg_type WHERE typname IN ('x_table', 'x_domain')})->array->[0], 0,
+        'nothing created';
+
+    # not a call, or another function
+    $column->(q{lower('query_to_xml(1)') || length($$ts_stat('a')$$)::text})->status_is(200);
+    $change->('default' => q{now()::text})->status_is(200);
+    $create->('constraint', %item, 'type' => 'check', 'expression' => q{id > 0 AND (name <> 'table_to_xml')})->status_is(200);
+
+    $app->groups->set_rule($group, 'query.run', 'allow', \%database);
+    $change->('default' => $xml)->status_is(200, 'allowed with query.run');
     $app->groups->remove_rule($group, 'query.run', \%database);
 };
 

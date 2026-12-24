@@ -121,7 +121,8 @@ visible view is fine, whatever that one reads. Functions the query calls
 (outside `pg_catalog` and `information_schema`) must be visible as well; their
 bodies are not inspected, which is why writing one needs `query.run`, and so
 does a view calling a function that runs SQL given as text (`query_to_xml`,
-`ts_stat`, `crosstab`, `dblink`, …). Some capabilities cannot be
+`ts_stat`, `crosstab`, `dblink`, …) or an expression doing so (default,
+`CHECK`, `USING`, index, trigger `WHEN`). Some capabilities cannot be
 narrowed that far: `terminal.use`, `monitor.*`, `serverlog.*` and `role.manage` apply per
 server, `app.admin` and `query.history` only globally; their routes below
 `/db/:dbname` (psql terminal, rolling back prepared transactions, query

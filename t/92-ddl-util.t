@@ -9,7 +9,7 @@ use Test::More;
 use Mojo::JSON;
 use Gagnastjori::Service::DDL::Util qw(
     check_name check_optional_name check_comment check_int check_bigint check_bool
-    check_choice check_locale check_expression check_query literal
+    check_choice check_locale check_expression calls_in_expressions check_query literal
 );
 
 # Field error message of a failing check, undef when it passes
@@ -130,6 +130,23 @@ subtest 'check_expression follows the lexer of PostgreSQL' => sub {
     {
         is check_expression('e', $valid), $valid, $valid;
     }
+};
+
+subtest 'functions called in expressions' => sub {
+    my $called = sub (@expressions) {
+        return calls_in_expressions(sub { check_expression('e', $_) for @expressions; });
+    };
+    is_deeply $called->('1 + a'),                               [],                    'none';
+    is_deeply $called->("Lower (a) || s.b(\n1)", 'lower(c)'),   [qw(lower b)],         'folded, each once, from every expression';
+    is_deeply $called->(q{"Odd ""x"(1) || "a b" ( 2 )}),        ['Odd "x', 'a b'],     'quoted';
+    is_deeply $called->('ÄB(1)'),                               ['Äb', 'äb'],          'both foldings of other letters';
+    is_deeply $called->('€x(1)'),                               ['€x'],                'any other character starts a name';
+    is_deeply $called->(q{'f(1)' || $$g(1)$$ || h || "i(1)"}),  [],                    'text and names are no calls';
+    is_deeply $called->(q{U&"\0061" = 1 AND (b) > 0}),          ['and'],               'escaped name of a column';
+    is error_of(sub { check_expression('e', $_); }), 'must not call a function by a name written as U&"..."', $_
+        for q{U&"\0061"(1)}, q{u&"\0061" (1)}, q{U&"!0061" UESCAPE '!' (1)};
+    is error_of(sub { $called->('f(1)', ';'); }), 'must be a single expression (no ";" or comments)', 'error of the builder passed on';
+    is_deeply $called->('g(1)'), ['g'], 'nothing left from the failed one';
 };
 
 subtest 'check_query' => sub {

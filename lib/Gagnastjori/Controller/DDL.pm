@@ -13,8 +13,10 @@ use Scalar::Util qw(blessed);
 
 use Gagnastjori::Exception;
 use Gagnastjori::Plugin::Errors;
-use Gagnastjori::Service::DDL       qw(ddl_kind);
-use Gagnastjori::Service::PgResults qw(query_checked_p);
+use Gagnastjori::Service::DDL           qw(ddl_kind);
+use Gagnastjori::Service::DDL::RunsText qw(called_runs_text_p);
+use Gagnastjori::Service::DDL::Util     qw(calls_in_expressions);
+use Gagnastjori::Service::PgResults     qw(query_checked_p);
 
 # Create, change and drop database objects (see Gagnastjori::Service::DDL).
 #
@@ -195,7 +197,10 @@ sub _run ($self, $build, $json, $action, $target, $input = undef) {
 }
 
 sub _build_and_run ($self, $kind, $database, $build, $json, $action, $target) {
-    my @sql = eval { $build->($kind, $database->dbh) };
+    my @sql;
+    my $called = eval {
+        calls_in_expressions(sub { @sql = $build->($kind, $database->dbh); });
+    };
     return $self->reply->pg_error($@) if $@;
 
     # What leaves the server (answer, log, query history) - e.g. without passwords
@@ -218,7 +223,10 @@ sub _build_and_run ($self, $kind, $database, $build, $json, $action, $target) {
         if @views && !$in_transaction;
     my $chain    = $in_transaction ? query_checked_p($database, 'BEGIN') : Mojo::Promise->resolve;
     my $current  = 0;
-    my $checking = 0;
+    my $checking = 1;
+
+    # Before the first statement: it may already run an expression
+    $chain = $chain->then(sub { $self->_check_called_p($database, $called); });
 
     # Expressions of the user go to PostgreSQL verbatim (? is a jsonb operator)
     my $dbh = $database->dbh;
@@ -226,7 +234,8 @@ sub _build_and_run ($self, $kind, $database, $build, $json, $action, $target) {
     $dbh->{'pg_placeholder_nocolons'}   = 1;
     for my $index (0 .. $#sql) {
         $chain = $chain->then(sub {
-            $current = $index;
+            $checking = 0;
+            $current  = $index;
             $self->connmgr->read_sql_as_checked($dbh);
             return query_checked_p($database, $sql[$index]);
         });
@@ -381,9 +390,19 @@ sub _check_view_sources_p ($self, $kind, $database, $views) {
     return $chain;
 }
 
+# A function that runs SQL given as text could read in an expression (default,
+# CHECK, USING, ...) what the user may not see. Calling one needs query.run,
+# as in a view (#20, #5).
+sub _check_called_p ($self, $database, $names) {
+    return Mojo::Promise->resolve if !@{$names} || $self->permitted('query.run', {'kind' => undef});
+    return called_runs_text_p($database, $names)->then(sub ($function) {
+        $self->_require_or_throw('query.run', {'kind' => undef}, qq{which an expression calling "$function" needs}) if defined $function;
+    });
+}
+
 sub _check_view_source ($self, $source) {
     my $name = qq{"$source->{'schema'}"."$source->{'name'}"};
-    return $self->_require_for_view('query.run', {'kind' => undef}, "which a view calling $name needs") if $source->{'kind'} eq 'code';
+    return $self->_require_or_throw('query.run', {'kind' => undef}, "which a view calling $name needs") if $source->{'kind'} eq 'code';
 
     # kind => undef: the rights of the source, not those of the view kind
     my %place  = ('schema' => $source->{'schema'}, 'object' => $source->{'name'}, 'kind' => undef);
@@ -393,12 +412,12 @@ sub _check_view_source ($self, $source) {
         Gagnastjori::Exception->throw(404, $error, 'detail' => qq{"$path" does not exist or is not visible});
     }
     return if $source->{'kind'} eq 'function';
-    return $self->_require_for_view('data.read', \%place, "on $name, which the view reads");
+    return $self->_require_or_throw('data.read', \%place, "on $name, which the view reads");
 }
 
-# require_permission for a check inside the transaction: throws, so the
-# statements are rolled back
-sub _require_for_view ($self, $capability, $place, $reason) {
+# require_permission for a check in the promise chain of the statements: throws,
+# so no further one runs and a transaction is rolled back
+sub _require_or_throw ($self, $capability, $place, $reason) {
     return if $self->permitted($capability, $place);
     $self->log_denied($capability, $place);
     return Gagnastjori::Exception->throw(

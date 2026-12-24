@@ -274,13 +274,20 @@ Text, `crosstab`, `dblink` …), hinterlassen ebenfalls keine Abhängigkeit auf
 das Gelesene, eingebaute Funktionen auch keine auf sich selbst. Eine View, die
 eine davon aufruft, braucht deshalb `query.run` (#5). Gesucht werden sie in der
 gespeicherten Abfrage (`pg_rewrite.ev_action`) nach ihrem C-Symbol
-(`@RUNS_TEXT` in `Service::DDL::View`), weil sich Name und Schema mit
+(`@RUNS_TEXT` in `Service::DDL::RunsText`), weil sich Name und Schema mit
 `ddl.alter` ändern lassen. Die Liste nennt die bekannten Funktionen; andere
 Erweiterungen mit solchen Funktionen gehören in ein ausgeblendetes Schema.
-Ausdrücke in `DEFAULT`, `CHECK`, `USING` und Indizes werden darauf noch nicht
-geprüft.
 
-Ausdrücke und View-Abfragen brauchen kein `query.run`. DBD::Pg schickt DDL mit
+Für Ausdrücke (`DEFAULT`, `CHECK`, `USING`, Index, Trigger-`WHEN`, Domains) gilt
+dasselbe (#20), geprüft wird aber vor der ersten Anweisung: `ADD COLUMN` wertet
+den Default sofort aus, und schon eine Fehlermeldung kann Werte zeigen.
+`check_expression` sammelt die Namen aller Aufrufe, `called_runs_text_p` fragt
+die Datenbank, ob eine Funktion dieses Namens (egal in welchem Schema) eines der
+C-Symbole hat. Im Zweifel wird abgelehnt: auch `ts_rewrite` mit drei Argumenten
+braucht in einem Ausdruck `query.run`, und ein Funktionsname in der Schreibweise
+`U&"…"` ist ungültig (422).
+
+Andere Ausdrücke und View-Abfragen brauchen kein `query.run`. DBD::Pg schickt DDL mit
 `PQexec`, das alle Anweisungen eines Textes ausführt; dass es bei einer bleibt,
 stellt allein die Prüfung vor dem Senden sicher (`check_expression`,
 `check_query`). Sie folgt den lexikalischen Regeln von PostgreSQL
