@@ -184,9 +184,10 @@ subtest 'roles are not ordinary DDL objects' => sub {
 subtest 'routine bodies are queries (#150)' => sub {
     my $body = {'values' => {'definition' => 'CREATE FUNCTION s.f() RETURNS int LANGUAGE sql AS $$ SELECT 1 $$'}};
     rules(qw(tree.browse ddl.create ddl.alter));
-    request('post', "$dbpath/ddl/function", $body)->status_is(403)->json_is('/permission' => 'query.run');
+    request('post',  "$dbpath/ddl/function", $body)->status_is(403)->json_is('/permission' => 'query.run');
     request('patch', "$dbpath/ddl/function", {'target' => {'schema' => 's', 'name' => 'f'}, 'changes' => {'definition' => 'x'}})
-        ->status_is(403)->json_is('/permission' => 'query.run');
+        ->status_is(403)
+        ->json_is('/permission' => 'query.run');
     request('patch', "$dbpath/ddl/function", {'target' => {'schema' => 's', 'name' => 'f'}, 'changes' => {'comment' => 'x'}});
     isnt $client->tx->res->json('/permission'), 'query.run', 'attribute changes need no query.run';
     rules(qw(tree.browse ddl.create ddl.alter query.run));

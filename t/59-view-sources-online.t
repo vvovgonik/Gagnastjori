@@ -130,7 +130,7 @@ subtest 'views reading hidden or unreadable relations' => sub {
 subtest 'functions a view calls (#150)' => sub {
     create_ok('view', 'v_rows', 'SELECT * FROM hr.staff_rows()', 404)->json_like('/detail' => qr/hr\.staff_rows/x);
     ok !exists_in_sales('v_rows'), 'rolled back';
-    create_ok('view', 'v_answer', 'SELECT sales.answer() AS a', 200);
+    create_ok('view', 'v_answer', 'SELECT sales.answer() AS a',          200);
     create_ok('view', 'v_lower',  q{SELECT lower('X') AS l, now() AS t}, 200);
     ok exists_in_sales($_), "$_ created" for qw(v_answer v_lower);
 
@@ -138,7 +138,7 @@ subtest 'functions a view calls (#150)' => sub {
     # routine names its schema only in the definition: ddl.create on the database)
     $app->groups->set_rule($group, 'ddl.create', 'allow', \%database);
     $carol->post_ok("$base/ddl/function" => \%headers => 'json' =>
-            {'values' => {'definition' => 'CREATE FUNCTION sales.f() RETURNS SETOF integer LANGUAGE sql AS $$ SELECT 1 $$'}})
+            {'values' => {'definition' => 'CREATE FUNCTION sales.f() RETURNS SETOF integer LANGUAGE sql AS $$ SELECT 1 $$'}},)
         ->status_is(403)
         ->json_is('/permission' => 'query.run');
 };
@@ -180,8 +180,10 @@ subtest 'functions that run text' => sub {
         for 'ALTER FUNCTION sales.harmless(text, boolean, boolean, text) SET SCHEMA pg_catalog',
         'ALTER FUNCTION pg_catalog.harmless(text, boolean, boolean, text) RENAME TO query_to_xml';
 
-    create_ok('view', 'x_plain', q{SELECT ts_rewrite('a'::tsquery, 'a'::tsquery, 'b'::tsquery) AS q, 'query_to_xml' AS "table_to_xml"},
-        200);
+    create_ok(
+        'view', 'x_plain', q{SELECT ts_rewrite('a'::tsquery, 'a'::tsquery, 'b'::tsquery) AS q, 'query_to_xml' AS "table_to_xml"},
+        200,
+    );
 SKIP: {
         skip 'extension tablefunc not available', 2 if !eval { $fixture->db->query('CREATE EXTENSION tablefunc SCHEMA sales'); 1 };
         create_ok(
@@ -213,7 +215,7 @@ subtest 'expressions that run text' => sub {
     my $args   = q{('SELECT * FROM hr.staff', true, false, '')::text};
     my $xml    = "query_to_xml$args";
     my $send   = sub ($method, $path, $json) { return $carol->$method("$base/ddl/$path" => \%headers => 'json' => $json); };
-    my $create = sub ($kind, %values) { return $send->('post_ok', $kind, {'values' => \%values}); };
+    my $create = sub ($kind,   %values) { return $send->('post_ok', $kind, {'values' => \%values}); };
     my $number = 0;
     my $column = sub ($default) {
         return $create->('column', %item, 'name' => 'c' . ++$number, 'type' => 'text', 'default' => $default);
@@ -261,8 +263,10 @@ subtest 'expressions that run text' => sub {
     $refused->('index expression');
     $create->('index', %item, 'name' => 'x_index', 'keys' => [{'column' => 'id'}], 'where' => "$xml IS NULL");
     $refused->('index WHERE');
-    $create->('trigger', %item, 'name' => 'x_trigger', 'timing' => 'before', 'events' => ['insert'],
-        'when' => "$xml IS NULL", 'function' => {'schema' => 'sales', 'name' => 'log_change'});
+    $create->(
+        'trigger', %item, 'name' => 'x_trigger', 'timing' => 'before', 'events' => ['insert'],
+        'when' => "$xml IS NULL", 'function' => {'schema' => 'sales', 'name' => 'log_change'},
+    );
     $refused->('trigger WHEN');
     $create->('domain', 'schema' => 'sales', 'name' => 'x_domain', 'type' => 'text', 'default' => $xml);
     $refused->('domain default');
@@ -307,7 +311,7 @@ subtest 'expressions that call hidden functions' => sub {
     };
     my $change = sub (%changes) {
         return $carol->patch_ok(
-            "$base/ddl/column" => \%headers => 'json' => {'target' => {%stock, 'name' => 'name'}, 'changes' => \%changes});
+            "$base/ddl/column" => \%headers => 'json' => {'target' => {%stock, 'name' => 'name'}, 'changes' => \%changes},);
     };
     my $refused = sub ($what, $error = 'Schema not found') {
         $carol->status_is(404, $what)->json_is('/error' => $error)->content_unlike(qr/500\d/x);
@@ -385,7 +389,7 @@ subtest 'several views at once' => sub {
 subtest 'changed view definitions' => sub {
     my %target = ('schema' => 'sales', 'name' => 'v_customer');
     $carol->patch_ok("$base/ddl/view" => \%headers => 'json' =>
-            {'target' => \%target, 'changes' => {'definition' => 'SELECT id, salary::text AS name FROM hr.staff'}})->status_is(404);
+            {'target' => \%target, 'changes' => {'definition' => 'SELECT id, salary::text AS name FROM hr.staff'}},)->status_is(404);
     like definition_of('v_customer'), qr/customer/x, 'definition kept';
 
     # The check follows a rename in the same change
@@ -393,13 +397,14 @@ subtest 'changed view definitions' => sub {
             {'target' => \%target, 'changes' => {'name' => 'v_moved', 'definition' => 'SELECT id, salary::text AS name FROM hr.staff'}},)
         ->status_is(404);
     ok exists_in_sales('v_customer') && !exists_in_sales('v_moved'), 'neither renamed nor changed';
-    $carol->patch_ok("$base/ddl/view" => \%headers => 'json' =>
+    $carol->patch_ok(
+        "$base/ddl/view" => \%headers => 'json' =>
             {'target' => \%target, 'changes' => {'name' => 'v_renamed', 'definition' => 'SELECT id, name FROM sales.customer ORDER BY id'}},
     )->status_is(200);
     ok exists_in_sales('v_renamed'), 'renamed with an allowed definition';
 
     $carol->patch_ok("$base/ddl/view" => \%headers => 'json' =>
-            {'target' => {'schema' => 'sales', 'name' => 'v_renamed'}, 'changes' => {'comment' => 'c'}})
+            {'target' => {'schema' => 'sales', 'name' => 'v_renamed'}, 'changes' => {'comment' => 'c'}},)
         ->status_is(200, 'other changes need no check');
 };
 
@@ -410,11 +415,11 @@ subtest 'materialized views' => sub {
 
     my %target = ('schema' => 'sales', 'name' => 'm_customer');
     $carol->patch_ok(
-        "$base/ddl/matview" => \%headers => 'json' => {'target' => \%target, 'changes' => {'definition' => 'SELECT id FROM hr.staff'}})
+        "$base/ddl/matview" => \%headers => 'json' => {'target' => \%target, 'changes' => {'definition' => 'SELECT id FROM hr.staff'}},)
         ->status_is(404);
     like definition_of('m_customer'), qr/customer/x, 'dropped and recreated view restored by the rollback';
     $carol->patch_ok("$base/ddl/matview" => \%headers => 'json' =>
-            {'target' => \%target, 'changes' => {'definition' => 'SELECT id, name FROM sales.customer'}})->status_is(200);
+            {'target' => \%target, 'changes' => {'definition' => 'SELECT id, name FROM sales.customer'}},)->status_is(200);
     like definition_of('m_customer'), qr/name/x, 'allowed definition';
 };
 

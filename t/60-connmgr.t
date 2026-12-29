@@ -54,8 +54,8 @@ subtest 'DSN' => sub {
     like $connmgr->dsn_for({%{$server}, 'host' => 'a;b'}), qr/host='a;b'/x, 'semicolon stays inside quotes';
 
     # DBD::Pg rewrites "db=", "database=" and dbname="..." in the DSN: such values are refused
-    throws(sub { $connmgr->dsn_for($server, 'shop db=other'); },   400, qr/Invalid/, 'db= in database name');
-    throws(sub { $connmgr->dsn_for($server, 'dbname="x"'); },      400, qr/Invalid/, 'dbname="..." in database name');
+    throws(sub { $connmgr->dsn_for($server, 'shop db=other'); },               400, qr/Invalid/, 'db= in database name');
+    throws(sub { $connmgr->dsn_for($server, 'dbname="x"'); },                  400, qr/Invalid/, 'dbname="..." in database name');
     throws(sub { $connmgr->dsn_for({%{$server}, 'host' => 'x database=y'}); }, 400, qr/Invalid/, 'database= in host');
     throws(sub { $connmgr->dsn_for($server, "\xFFdb=x"); }, 400, qr/Invalid/, 'db= after a byte DBD::Pg reads as a boundary');
 

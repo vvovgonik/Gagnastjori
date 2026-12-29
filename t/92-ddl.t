@@ -461,8 +461,9 @@ subtest 'views' => sub {
     is_deeply [ddl_kind('matview')->defined_views('create', {%target, 'definition' => 'SELECT 1'})], [\%target], 'materialized view';
 
     for my $kind (map { ddl_kind($_) } qw(view matview)) {
-        my %changes = ('definition' => 'SELECT 1', 'name' => 'w', '_keep' => {'populated' => 1, 'indexes' => ['CREATE INDEX i ON app.v (x)']});
-        my @create  = $kind->create($dbh, {%target, 'definition' => 'SELECT 1', 'owner' => 'o', 'comment' => 'CREATE VIEW x'});
+        my %changes =
+            ('definition' => 'SELECT 1', 'name' => 'w', '_keep' => {'populated' => 1, 'indexes' => ['CREATE INDEX i ON app.v (x)']});
+        my @create = $kind->create($dbh, {%target, 'definition' => 'SELECT 1', 'owner' => 'o', 'comment' => 'CREATE VIEW x'});
         is_deeply [map { $kind->defines_view($_) ? 1 : 0 } @create], [1, (0) x $#create], "$kind: defining statement of create";
         is scalar(grep { $kind->defines_view($_) } $kind->alter($dbh, \%target, \%changes)), 1, 'one in alter';
         is scalar(grep { $kind->defines_view($_) } $kind->alter($dbh, \%target, {'name' => 'w'}), $kind->drop($dbh, \%target, {})), 0,
@@ -499,7 +500,8 @@ subtest 'materialized views' => sub {
     ok $matview->transactional({'action' => 'refresh', 'request' => {}}), 'plain refresh in a transaction';
     is_deeply [$matview->create($dbh, {%target, 'definition' => 'SELECT 1', 'owner' => 'o', 'comment' => 'c', 'with_data' => 1})],
         [
-        qq{CREATE MATERIALIZED VIEW "app"."m" AS\nSELECT 1\nWITH NO DATA}, 'REFRESH MATERIALIZED VIEW "app"."m"', 'ALTER MATERIALIZED VIEW "app"."m" OWNER TO "o"',
+        qq{CREATE MATERIALIZED VIEW "app"."m" AS\nSELECT 1\nWITH NO DATA}, 'REFRESH MATERIALIZED VIEW "app"."m"',
+        'ALTER MATERIALIZED VIEW "app"."m" OWNER TO "o"',
         q{COMMENT ON MATERIALIZED VIEW "app"."m" IS 'c'},
         ],
         'create with owner and comment: filled apart, before the owner changes';
@@ -522,7 +524,10 @@ subtest 'materialized views' => sub {
         ],
         'changed values win over the kept ones; unpopulated stays without data; index without comment';
     is_deeply [$matview->alter($dbh, \%target, {'definition' => 'SELECT 1', '_keep' => {'populated' => 1}})],
-        ['DROP MATERIALIZED VIEW "app"."m"', qq{CREATE MATERIALIZED VIEW "app"."m" AS\nSELECT 1\nWITH NO DATA}, 'REFRESH MATERIALIZED VIEW "app"."m"'],
+        [
+        'DROP MATERIALIZED VIEW "app"."m"', qq{CREATE MATERIALIZED VIEW "app"."m" AS\nSELECT 1\nWITH NO DATA},
+        'REFRESH MATERIALIZED VIEW "app"."m"',
+        ],
         'no indexes kept';
     is error_of(sub { $matview->alter($dbh, \%target, {'definition' => 'SELECT 1'}); })->fields->{'definition'},
         'could not read the current view', 'definition needs the kept state';

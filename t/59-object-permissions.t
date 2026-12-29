@@ -138,8 +138,8 @@ subtest 'DDL targets in the body' => sub {
     is $delete->('view', {'schema' => 'hr', 'name' => 'x', 'tables' => []}), '404 Schema not found', 'view: hidden schema, empty tables';
     is Gagnastjori::Service::DDL::Table->label({'schema' => 'sales', 'name' => 'tmp_a', 'tables' => ['x']}), 'sales.tmp_a',
         'label names the object itself, not a tables list';
-    is $delete->('table', {'tables' => []}),                  '422 Invalid input', 'table drop: empty tables list refused';
-    is $delete->('table', {'tables' => ['sales.tmp_a']}),     '422 Invalid input', 'table drop: tables of strings refused';
+    is $delete->('table', {'tables' => []}),              '422 Invalid input', 'table drop: empty tables list refused';
+    is $delete->('table', {'tables' => ['sales.tmp_a']}), '422 Invalid input', 'table drop: tables of strings refused';
     is $delete->('table', {'tables' => [{'schema' => 'sales', 'name' => 'tmp_a'}, {'schema' => 'sales', 'name' => 'orders'}]}),
         '403 Permission denied', 'table drop: one denied table fails all';
     is $delete->('table', {'tables' => [{'schema' => 'sales', 'name' => 'tmp_a'}, {'schema' => 'hr', 'name' => 'staff'}]}),
@@ -206,16 +206,17 @@ subtest 'target of a foreign key' => sub {
     };
     my $denied = '403 Permission denied';
     rules(@browse, ['ddl.create', 'allow', 'schema' => 'sales'], ['data.read', 'allow', 'schema' => 'sales', 'object' => 'customer']);
-    is $add->('ref_table' => 'customer'),                            'passed',               'readable table';
-    is $add->('ref_table' => 'customer', 'ref_schema' => 'sales'),   'passed',               'schema given';
-    is $add->('ref_table' => 'secret_pay'),                          '404 Object not found', 'hidden table';
-    is $add->('ref_table' => 'staff', 'ref_schema' => 'hr'),         '404 Schema not found', 'table in a hidden schema';
-    is $add->('ref_table' => 'items'),                               $denied,                'rows not readable: keys would tell its values';
-    is $client->tx->res->json('/permission'),                        'data.read',            'the missing permission is named';
-    is $add->('ref_table' => 'customer', 'ref_schema' => 'public'),  $denied,                'the schema counts';
-    is $add->('ref_table' => 'orders'),                              'passed',               'the table itself';
-    is $add->('type' => 'unique', 'ref_table' => q{}),               'passed',               'other constraints refer to nothing';
-    my @list = map { {'schema' => 'sales', 'table' => 'orders', 'type' => 'foreign_key', 'columns' => ['a'], 'ref_table' => $_} } qw(customer secret_pay);
+    is $add->('ref_table' => 'customer'),                           'passed',               'readable table';
+    is $add->('ref_table' => 'customer', 'ref_schema' => 'sales'),  'passed',               'schema given';
+    is $add->('ref_table' => 'secret_pay'),                         '404 Object not found', 'hidden table';
+    is $add->('ref_table' => 'staff', 'ref_schema' => 'hr'),        '404 Schema not found', 'table in a hidden schema';
+    is $add->('ref_table' => 'items'),                              $denied,                'rows not readable: keys would tell its values';
+    is $client->tx->res->json('/permission'),                       'data.read',            'the missing permission is named';
+    is $add->('ref_table' => 'customer', 'ref_schema' => 'public'), $denied,                'the schema counts';
+    is $add->('ref_table' => 'orders'),                             'passed',               'the table itself';
+    is $add->('type' => 'unique', 'ref_table' => q{}),              'passed',               'other constraints refer to nothing';
+    my @list = map { {'schema' => 'sales', 'table' => 'orders', 'type' => 'foreign_key', 'columns' => ['a'], 'ref_table' => $_} }
+        qw(customer secret_pay);
     is outcome('post', "$db_url/ddl/constraint", 'json' => {'values' => \@list}), '404 Object not found', 'every one of several';
     is outcome('post', "$db_url/ddl/constraint", 'json' => {'values' => $list[1], 'preview' => \1}), '404 Object not found', 'preview';
 };
@@ -225,11 +226,13 @@ subtest 'function of a trigger' => sub {
         my %trigger = ('schema' => 'sales', 'table' => 'orders', 'name' => 't', 'timing' => 'after', 'events' => ['insert']);
         return outcome('post', "$db_url/ddl/trigger", 'json' => {'values' => {%trigger, 'function' => $function}});
     };
-    rules(['tree.browse', 'allow', 'schema' => 'sales'], ['tree.browse', 'deny', 'schema' => 'sales', 'object' => 'secret_*'],
-        ['ddl.create', 'allow', 'schema' => 'sales']);
-    is $add->({'schema' => 'sales', 'name' => 'log_change'}), 'passed',               'visible function';
-    is $add->({'schema' => 'sales', 'name' => 'secret_log'}), '404 Object not found', 'hidden function';
-    is $add->({'schema' => 'hr',    'name' => 'log_change'}), '404 Schema not found', 'function in a hidden schema';
+    rules(
+        ['tree.browse', 'allow', 'schema' => 'sales'], ['tree.browse', 'deny', 'schema' => 'sales', 'object' => 'secret_*'],
+        ['ddl.create',  'allow', 'schema' => 'sales'],
+    );
+    is $add->({'schema' => 'sales',      'name' => 'log_change'}),              'passed',               'visible function';
+    is $add->({'schema' => 'sales',      'name' => 'secret_log'}),              '404 Object not found', 'hidden function';
+    is $add->({'schema' => 'hr',         'name' => 'log_change'}),              '404 Schema not found', 'function in a hidden schema';
     is $add->({'schema' => 'pg_catalog', 'name' => 'tsvector_update_trigger'}), 'passed', 'built-in functions are for everyone';
 };
 
@@ -247,8 +250,9 @@ subtest 'template of a database' => sub {
     rules(@all, map { ['tree.browse', 'deny', 'dbname' => $_] } qw(hr template1));
     is $create->('shop'), 'passed',                 'visible and readable database';
     is $create->('hr'),   '404 Database not found', 'hidden database';
-    is outcome('post', $url, 'json' => {'values' => {'name' => 'copy', 'template' => 'hr'}, 'preview' => \1}), '404 Database not found', 'preview';
-    is $create->(@{$_}),  'passed', 'standard template: ' . ($_->[0] // 'none given') for [], [q{}], ['template0'], ['template1'];
+    is outcome('post', $url, 'json' => {'values' => {'name' => 'copy', 'template' => 'hr'}, 'preview' => \1}), '404 Database not found',
+        'preview';
+    is $create->(@{$_}), 'passed', 'standard template: ' . ($_->[0] // 'none given') for [], [q{}], ['template0'], ['template1'];
 
     rules(@create);
     is $create->('shop'),                     $denied,     'rows not readable';
@@ -265,12 +269,15 @@ subtest 'template of a database' => sub {
         }
         rules(@all, [$capability, 'deny', 'dbname' => 'stock', 'schema' => 'hr']);
         is $create->('shop'), 'passed', "$capability denied inside another database";
-        rules((grep { $_->[0] ne $capability } @all), ['tree.browse', 'allow', 'schema' => 'sales'], [$capability, 'allow', 'schema' => 'sales']);
+        rules(
+            (grep { $_->[0] ne $capability } @all), ['tree.browse', 'allow', 'schema' => 'sales'],
+            [$capability, 'allow', 'schema' => 'sales'],
+        );
         is $create->('shop'), $denied, "$capability allowed on a part only";
     }
 
     my %admin = ('id' => 1, 'is_admin' => 1);
-    ok $app->authz->allowed_throughout(\%admin, [], 'data.read', \%shop), 'administrators copy everything';
+    ok $app->authz->allowed_throughout(\%admin,                    [], 'data.read', \%shop), 'administrators copy everything';
     ok !$app->authz->allowed_throughout({%admin, 'disabled' => 1}, [], 'data.read', \%shop), 'unless disabled';
 };
 
@@ -291,13 +298,13 @@ subtest 'rename and move' => sub {
         for my $kind (qw(table view matview function sequence type domain index)) {
             is $change->($kind, \%orders, {'name' => 'x'}), $denied, "$kind: new name would give $capability";
         }
-        is $client->tx->res->json('/gained_permission'), $capability, 'the permission is named';
-        is $change->('table', \%orders, {'schema' => 'public'}),          $denied,  'move to another schema';
-        is $change->('table', \%orders, {'name' => 'x', 'comment' => 'c'}, 'preview' => \1), $denied, 'preview';
-        is $change->('table', \%orders, {'comment' => 'c'}),              'passed', 'other changes';
-        is $change->('table', \%orders, {'name' => 'orders'}),            'passed', 'same name';
-        is $change->('table', {%orders, 'name' => 'x'}, {'name' => 'y'}), 'passed', 'same rights';
-        is $change->('table', {%orders, 'name' => 'x'}, {'name' => 'orders'}), 'passed', 'fewer rights';
+        is $client->tx->res->json('/gained_permission'),                                     $capability, 'the permission is named';
+        is $change->('table', \%orders, {'schema' => 'public'}),                             $denied,     'move to another schema';
+        is $change->('table', \%orders, {'name' => 'x', 'comment' => 'c'}, 'preview' => \1), $denied,     'preview';
+        is $change->('table', \%orders, {'comment' => 'c'}),                                 'passed',    'other changes';
+        is $change->('table', \%orders, {'name' => 'orders'}),                               'passed',    'same name';
+        is $change->('table', {%orders, 'name' => 'x'}, {'name' => 'y'}),                    'passed',    'same rights';
+        is $change->('table', {%orders, 'name' => 'x'}, {'name' => 'orders'}),               'passed',    'fewer rights';
         is $change->('column', {'schema' => 'sales', 'table' => 'orders', 'name' => 'a'}, {'name' => 'b'}), 'passed', 'column of the table';
     }
     rules(@all, ['ddl.drop', 'allow', 'schema' => 'sales', 'object' => 'tmp_*']);
@@ -308,16 +315,17 @@ subtest 'rename and move' => sub {
     # What is inside keeps its name, but not the names above it
     for my $rule (
         ['tree.browse', 'deny', 'schema' => 'hr'], ['data.read', 'deny', 'schema' => 'hr', 'object' => 'staff'],
-        ['data.read', 'deny', 'schema' => 'h*', 'object' => 's*'], ['data.write', 'allow', 'dbname' => 'x', 'schema' => 'hr'],
-    ) {
+        ['data.read',   'deny', 'schema' => 'h*', 'object' => 's*'], ['data.write', 'allow', 'dbname' => 'x', 'schema' => 'hr'],
+        )
+    {
         rules(@all, $rule);
-        is $change->('database', {'name' => 'shop'}, {'name' => 'x'}), $denied, "database: @{$rule}";
-        is $client->tx->res->json('/gained_permission'), $rule->[0], 'the permission is named';
+        is $change->('database', {'name' => 'shop'}, {'name' => 'x'}), $denied,    "database: @{$rule}";
+        is $client->tx->res->json('/gained_permission'),               $rule->[0], 'the permission is named';
         unlike $client->tx->res->body, qr/hr|staff/x, 'but not what is in it';
         is $change->('database', {'name' => 'stock'}, {'name' => 'y'}), 'passed', 'database without such rules';
     }
     rules(@all, ['data.read', 'deny', 'schema' => 'sales', 'object' => 'secret_*']);
-    is $change->('schema', {'name' => 'sales'}, {'name' => 'x'}),  $denied,  'schema with a denied table';
+    is $change->('schema', {'name' => 'sales'},  {'name' => 'x'}), $denied,  'schema with a denied table';
     is $change->('schema', {'name' => 'public'}, {'name' => 'x'}), 'passed', 'schema without';
     rules(@all, map { ['data.read', 'deny', 'dbname' => $_, 'schema' => 'hr'] } qw(shop shop_*));
     is $change->('database', {'name' => 'shop'}, {'name' => 'shop_old'}), 'passed', 'the same rule holds at the new name';
@@ -337,13 +345,16 @@ subtest 'table of a sequence' => sub {
     rules(@browse, ['ddl.create', 'allow'], ['ddl.alter', 'allow']);
     for my $case (['create', $create], ['alter', $alter]) {
         my ($name, $assign) = @{$case};
-        is $assign->({'table' => 'orders', 'column' => 'id'}),     'passed',               "$name: visible table, without data.read";
+        is $assign->({'table' => 'orders',     'column' => 'id'}), 'passed',               "$name: visible table, without data.read";
         is $assign->({'table' => 'secret_pay', 'column' => 'id'}), '404 Object not found', "$name: hidden table";
-        is $assign->(undef),                                       'passed',               "$name: none";
+        is $assign->(undef), 'passed', "$name: none";
     }
     is $alter->({'table' => 'secret_pay', 'column' => 'id'}, 'schema' => 'public'), '404 Object not found',
         'the table is in the present schema of the sequence';
-    is outcome('patch', $url, 'json' => {'target' => \%target, 'changes' => {'owned_by' => {'table' => 'secret_pay', 'column' => 'id'}}, 'preview' => \1}),
+    is outcome(
+        'patch', $url,
+        'json' => {'target' => \%target, 'changes' => {'owned_by' => {'table' => 'secret_pay', 'column' => 'id'}}, 'preview' => \1},
+        ),
         '404 Object not found', 'preview';
 };
 
@@ -363,35 +374,43 @@ subtest 'extensions' => sub {
     my $denied  = '403 Permission denied';
     my @ddl     = qw(ddl.create ddl.alter ddl.drop);
 
-    for my $scope (['schema' => 'sales'], ['schema' => 'sales', 'object' => 'orders'], ['schema' => 'sales', 'kind' => 'extension'], ['kind' => 'table']) {
+    for my $scope (
+        ['schema' => 'sales'], ['schema' => 'sales', 'object' => 'orders'], ['schema' => 'sales', 'kind' => 'extension'],
+        ['kind'   => 'table'],
+        )
+    {
         my $name = "rights with @{$scope}";
         rules(@browse, map { [$_, 'allow', @{$scope}] } @ddl);
-        is $install->(),                    $denied, "$name: install";
-        is $install->('schema' => 'sales'), $denied, "$name: install into the schema";
-        is outcome('post', $url, 'json' => {'values' => [{'name' => 'citext'}]}), $denied, "$name: install several";
+        is $install->(),                                                                         $denied, "$name: install";
+        is $install->('schema' => 'sales'),                                                      $denied, "$name: install into the schema";
+        is outcome('post', $url, 'json' => {'values' => [{'name' => 'citext'}]}),                $denied, "$name: install several";
         is outcome('post', $url, 'json' => {'values' => {'name' => 'citext'}, 'preview' => \1}), $denied, "$name: preview";
-        is $change->('version' => undef),   $denied, "$name: update";
-        is $change->('schema'  => 'sales'), $denied, "$name: move";
-        is $remove->(),                     $denied, "$name: remove";
-        is $remove->('cascade' => \1),      $denied, "$name: remove with CASCADE";
+        is $change->('version' => undef),                                                        $denied, "$name: update";
+        is $change->('schema' => 'sales'),                                                       $denied, "$name: move";
+        is $remove->(),                                                                          $denied, "$name: remove";
+        is $remove->('cascade' => \1),                                                           $denied, "$name: remove with CASCADE";
     }
     is outcome('get', "$url?name=citext"), 'passed', 'properties stay readable';
 
     for my $scope ([], ['kind' => 'extension']) {
         my $name = @{$scope} ? 'rights on extensions of the database' : 'rights on the database';
-        rules(@browse, (map { [$_, 'allow', @{$scope}] } @ddl), ['ddl.create', 'deny', 'schema' => 'audit'], ['ddl.alter', 'deny', 'schema' => 'audit']);
-        is $install->(),                    'passed',               "$name: install";
+        rules(
+            @browse, (map { [$_, 'allow', @{$scope}] } @ddl), ['ddl.create', 'deny', 'schema' => 'audit'],
+            ['ddl.alter', 'deny', 'schema' => 'audit'],
+        );
+        is $install->(), 'passed', "$name: install";
         is $install->('schema' => q{}),     'passed',               "$name: install into the default schema";
         is $install->('schema' => 'sales'), 'passed',               "$name: install into a schema";
         is $install->('schema' => 'hr'),    '404 Schema not found', "$name: not into a hidden schema";
         is $install->('schema' => 'audit'), $denied,                "$name: not into a denied schema";
-        is outcome('post', $url, 'json' => {'values' => [{'name' => 'cube'}, {'name' => 'citext', 'schema' => 'hr'}]}), '404 Schema not found',
+        is outcome('post', $url, 'json' => {'values' => [{'name' => 'cube'}, {'name' => 'citext', 'schema' => 'hr'}]}),
+            '404 Schema not found',
             "$name: every one of several";
         is $change->('version' => undef),   'passed',               "$name: update";
         is $change->('schema'  => 'sales'), 'passed',               "$name: move";
         is $change->('schema'  => 'hr'),    '404 Schema not found', "$name: not to a hidden schema";
         is $change->('schema'  => 'audit'), $denied,                "$name: not to a denied schema";
-        is $remove->('cascade' => \1),      'passed',               "$name: remove";
+        is $remove->('cascade' => \1), 'passed', "$name: remove";
     }
 };
 

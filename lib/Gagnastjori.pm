@@ -508,7 +508,7 @@ sub _setup_terminals ($self, $options) {
         'connmgr'      => $self->connmgr,
         'log'          => $self->log,
         'session_open' => sub ($session_id, $user_id) { $sessions->is_open($session_id, $user_id); },
-        'permitted'    => sub ($user_id, $server_id) {
+        'permitted'    => sub ($user_id,    $server_id) {
             my $user = $users->find($user_id);
             return $authz->allowed($user, $authz->rules($user), 'terminal.use', {'server_id' => $server_id});
         },

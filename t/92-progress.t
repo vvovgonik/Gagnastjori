@@ -105,11 +105,14 @@ subtest 'ANALYZE, CREATE INDEX, CLUSTER, REPACK' => sub {
 };
 
 subtest 'tables named by autovacuum' => sub {
-    my $places = sub ($query) { return [map { [@{$_}{qw(schema object)}] } autovacuum_places($query)]; };
+    my $places = sub ($query) {
+        return [map { [@{$_}{qw(schema object)}] } autovacuum_places($query)];
+    };
     is_deeply $places->($_->[0]), [['hr', $_->[1]]], $_->[0]
-        for ['autovacuum: VACUUM hr.staff', 'staff'], ['autovacuum: ANALYZE hr.staff', 'staff'], ['autovacuum: VACUUM ANALYZE hr.staff', 'staff'],
+        for ['autovacuum: VACUUM hr.staff', 'staff'], ['autovacuum: ANALYZE hr.staff', 'staff'],
+        ['autovacuum: VACUUM ANALYZE hr.staff',                 'staff'],
         ['autovacuum: VACUUM hr.staff (to prevent wraparound)', 'staff'], ['autovacuum: VACUUM hr.staff 2024', 'staff 2024'],
-        ['autovacuum: BRIN summarize hr.staff_idx 128', 'staff_idx'];
+        ['autovacuum: BRIN summarize hr.staff_idx 128',         'staff_idx'];
     is_deeply $places->('autovacuum: VACUUM a.b.c'), [['a', 'b.c'], ['a.b', 'c']], 'dots in names: every way to read them';
     is_deeply $places->($_), [[undef, undef]], "unknown form: $_" for 'autovacuum: something new', 'autovacuum: VACUUM staff';
     is_deeply $places->($_), [], 'other queries' for undef, '', 'SELECT 1', 'VACUUM hr.staff';

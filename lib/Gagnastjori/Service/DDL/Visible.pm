@@ -162,8 +162,9 @@ sub hide_definition ($row, $visible, @places) {
 # Rows (label, schema, object) for the objects $source selects (classid,
 # objid, objsubid)
 sub dependents_p ($database, $source, @bind) {
-    return query_checked_p($database, sprintf($SQL_DEPENDENTS, $source), @bind)
-        ->then(sub ($results) { return $results->hashes->to_array; });
+    return query_checked_p($database, sprintf($SQL_DEPENDENTS, $source), @bind)->then(sub ($results) {
+        return $results->hashes->to_array;
+    });
 }
 
 sub dependent_views_p ($database, $oid) {

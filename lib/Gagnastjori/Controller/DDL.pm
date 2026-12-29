@@ -181,6 +181,7 @@ sub _run ($self, $build, $json, $action, $target, $input = undef) {
     my $database = $self->_database or return;
     $self->render_later;
     my $validated = Mojo::Promise->resolve;
+
     if ($kind->can('validate_p') && ref $input eq 'ARRAY') {
         for my $one (@{$input}) {
             $validated = $validated->then(sub { $kind->validate_p($database, $action, $one, $one); });
@@ -318,6 +319,7 @@ sub _check_objects ($self, $action, $target, $input = undef) {
     return 1 if $kind eq 'extension' && $action eq 'properties'; # as the list of extensions in the object tree
     my $capability = $action eq 'properties' ? 'tree.browse' : $self->stash('perm');
     my $objects    = _objects($target, $kind, $action);
+
     # Nothing to check means nothing was checked: refused, never allowed
     if (!defined $objects || !@{$objects}) {
         my $message = 'must be a non-empty list of objects';

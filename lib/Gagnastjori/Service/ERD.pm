@@ -5,7 +5,7 @@ package Gagnastjori::Service::ERD;
 use v5.40;
 use utf8;
 
-use Exporter qw(import);
+use Exporter   qw(import);
 use List::Util qw(all any);
 
 use Gagnastjori::Exception;
@@ -207,7 +207,7 @@ sub _diagram ($state, $keys) {
             'on_delete'      => $ACTION{$key->{'on_delete'}} // $key->{'on_delete'},
             'one_to_one'     => $unique{$key->{'oid'}}{join "\0", sort @{$key->{'columns'}}}                     ? \1 : \0,
             'optional'       => (grep { $columns->{$_} && !${$columns->{$_}{'not_null'}} } @{$key->{'columns'}}) ? \1 : \0,
-            'many_to_many'   => $links->{"$key->{'oid'}\0$key->{'name'}"}                                       ? \1 : \0,
+            'many_to_many'   => $links->{"$key->{'oid'}\0$key->{'name'}"}                                        ? \1 : \0,
         };
     }
     delete $_->{'oid'} for values %tables;
@@ -230,7 +230,8 @@ sub _junctions ($keys) {
     for my $key (grep { $_->{'type'} ne 'f' && $foreign{$_->{'oid'}} } @{$keys}) {
         my %in_key   = map { $_ => 1 } @{$key->{'columns'}};
         my @covering = grep {
-            all { $in_key{$_} } @{$_->{'columns'}}
+            all { $in_key{$_} }
+                @{$_->{'columns'}}
         } @{$foreign{$key->{'oid'}}};
         next if @covering != 2 || any { @{$_->{'columns'}} == keys %in_key } @covering;
         my %union = map { $_ => 1 } map { @{$_->{'columns'}} } @covering;
