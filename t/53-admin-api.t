@@ -9,6 +9,7 @@ use utf8;
 
 use Test::More;
 use Test::Mojo;
+use Mojo::JSON;
 
 local $ENV{'GAGNASTJORI_MASTER_KEY'} = 'k' x 32;
 my $app = Test::Mojo->new('Gagnastjori', {'app_db' => ':temp:', 'argon2' => {'t_cost' => 1, 'm_cost' => '1M'}})->app;
@@ -55,7 +56,7 @@ subtest 'users' => sub {
         '/api/admin/users' => $headers => 'json' => {'username' => 'alice', 'password' => 'alice-password-1', 'group_ids' => [$viewer]},)
         ->status_is(201)
         ->json_is('/username'      => 'alice')
-        ->json_is('/is_admin'      => 0)
+        ->json_is('/is_admin'      => Mojo::JSON->false)
         ->json_is('/groups/0/name' => 'Viewer');
     $alice_id = $boss->tx->res->json('/id');
     my ($alice) = login('alice', 'alice-password-1');
@@ -71,7 +72,9 @@ subtest 'users' => sub {
     $boss->put_ok("/api/admin/users/$alice_id" => $headers => 'json' => {'is_admin' => 'yes'})
         ->status_is(422)
         ->json_has('/fields/is_admin');
-    $boss->put_ok("/api/admin/users/$alice_id" => $headers => 'json' => {'disabled' => \1})->status_is(200)->json_is('/disabled' => 1);
+    $boss->put_ok("/api/admin/users/$alice_id" => $headers => 'json' => {'disabled' => \1})
+        ->status_is(200)
+        ->json_is('/disabled' => Mojo::JSON->true);
     $alice->get_ok('/api/me')->status_is(401, 'session of a disabled user ends');
     $boss->put_ok("/api/admin/users/$alice_id" => $headers => 'json' => {'disabled' => \0})->status_is(200);
     $alice->get_ok('/api/me')->status_is(401, 'and does not come back');
@@ -96,7 +99,9 @@ subtest 'the last administrator stays' => sub {
         ->json_is('/error' => 'The last enabled administrator must stay one');
     $boss->put_ok("/api/admin/users/$boss_id" => $headers => 'json' => {'disabled' => \1})->status_is(422);
     $boss->delete_ok("/api/admin/users/$boss_id" => $headers)->status_is(422, 'not oneself');
-    $boss->put_ok("/api/admin/users/$alice_id" => $headers => 'json' => {'is_admin' => \1})->status_is(200)->json_is('/is_admin' => 1);
+    $boss->put_ok("/api/admin/users/$alice_id" => $headers => 'json' => {'is_admin' => \1})
+        ->status_is(200)
+        ->json_is('/is_admin' => Mojo::JSON->true);
     $boss->put_ok("/api/admin/users/$alice_id" => $headers => 'json' => {'disabled' => \1})->status_is(200, 'another admin is left');
     $boss->put_ok("/api/admin/users/$boss_id"  => $headers => 'json' => {'is_admin' => \0})
         ->status_is(422, 'the disabled admin does not count');
@@ -196,7 +201,7 @@ subtest 'audit log' => sub {
         },
     );
 
-    $boss->get_ok('/api/admin/audit')->status_is(200)->json_is('/has_more' => 0);
+    $boss->get_ok('/api/admin/audit')->status_is(200)->json_is('/has_more' => Mojo::JSON->false);
     my $entries = $boss->tx->res->json('/entries');
     is $entries->[0]{'action'},   'terminal.start', 'newest first';
     is $entries->[0]{'username'}, 'boss',           'user name';

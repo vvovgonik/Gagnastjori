@@ -1,11 +1,12 @@
 pkgbase = gagnastjori
 	pkgdesc = Web-based PostgreSQL administration, built with Perl and Mojolicious
 	pkgver = 1.1.1
-	pkgrel = 1
+	pkgrel = 2
 	url = https://github.com/vvovgonik/Gagnastjori
 	install = gagnastjori.install
 	arch = any
 	license = AGPL-3.0-or-later
+	checkdepends = perl-cpanel-json-xs>=4.20
 	makedepends = git
 	depends = perl>=5.40
 	depends = perl-mojolicious>=9.34

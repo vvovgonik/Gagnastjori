@@ -6,6 +6,7 @@ use utf8;
 
 use Test::More;
 use Test::Mojo;
+use Mojo::JSON;
 
 local $ENV{'GAGNASTJORI_MASTER_KEY'} = 'k' x 32;
 my $test = Test::Mojo->new('Gagnastjori', {'app_db' => ':temp:', 'argon2' => {'t_cost' => 1, 'm_cost' => '1M'}});
@@ -71,9 +72,9 @@ subtest 'create' => sub {
         ->json_is('/maintenance_db'           => 'postgres', 'default maintenance_db')
         ->json_is('/ssl_mode'                 => 'require')
         ->json_is('/username'                 => 'admin')
-        ->json_is('/has_password'             => 1)
+        ->json_is('/has_password'             => Mojo::JSON->true)
         ->json_is('/credentials/0/name'       => 'default')
-        ->json_is('/credentials/0/is_default' => 1)
+        ->json_is('/credentials/0/is_default' => Mojo::JSON->true)
         ->json_is('/access'                   => [])
         ->json_hasnt('/password')
         ->json_hasnt('/encrypted_password');
@@ -87,7 +88,7 @@ subtest 'create' => sub {
 
     $alice->post_ok($admin => $alice_headers => 'json' => {%profile, 'name' => 'ohne pw', 'password' => undef})
         ->status_is(201)
-        ->json_is('/has_password' => 0);
+        ->json_is('/has_password' => Mojo::JSON->false);
     $alice->post_ok($admin => $alice_headers => 'json' => {%profile, 'name' => '  Dev  ', 'port' => '6432'})
         ->status_is(201)
         ->json_is('/name' => 'Dev', 'trimmed')
@@ -161,7 +162,7 @@ subtest 'credentials' => sub {
         ->status_is(201)
         ->json_is('/credentials/0/name'         => 'default', 'default first')
         ->json_is('/credentials/1/name'         => 'readonly')
-        ->json_is('/credentials/1/has_password' => 1);
+        ->json_is('/credentials/1/has_password' => Mojo::JSON->true);
     $default_id  = $alice->tx->res->json('/credentials/0/id');
     $readonly_id = $alice->tx->res->json('/credentials/1/id');
     is $app->crypto->decrypt(credential($id, 'readonly')->{'encrypted_password'}, "credential:$readonly_id"), 'ro-pw', 'own key context';
@@ -180,7 +181,7 @@ subtest 'credentials' => sub {
     $alice->put_ok("$admin/$id/credentials/$readonly_id" => $alice_headers => 'json' => {'password' => undef, 'username' => 'gs_reader'})
         ->status_is(200)
         ->json_is('/credentials/1/username'     => 'gs_reader')
-        ->json_is('/credentials/1/has_password' => 0, 'password removed');
+        ->json_is('/credentials/1/has_password' => Mojo::JSON->false, 'password removed');
     $alice->put_ok("$admin/$id/credentials/$readonly_id" => $alice_headers => 'json' => {'password' => 'ro-pw-2', 'is_default' => \1})
         ->status_is(200)
         ->json_is('/credentials/0/name' => 'readonly', 'is the default now')
@@ -229,7 +230,7 @@ subtest 'update' => sub {
         ->status_is(200)
         ->json_is('/maintenance_db' => 'app')
         ->json_is('/host'           => 'db.example.org', 'other fields kept')
-        ->json_is('/has_password'   => 1);
+        ->json_is('/has_password'   => Mojo::JSON->true);
     is credential($id, 'default')->{'encrypted_password'}, $cipher, 'password kept when absent';
     is_deeply $app->connmgr->stats, [], 'pools of every user invalidated on update';
 
@@ -242,7 +243,7 @@ subtest 'update' => sub {
 
     $alice->put_ok("$admin/$id" => $alice_headers => 'json' => {'password' => undef})
         ->status_is(200)
-        ->json_is('/has_password' => 0, 'password removed');
+        ->json_is('/has_password' => Mojo::JSON->false, 'password removed');
 
     $alice->put_ok("$admin/$id" => $alice_headers => 'json' => {'name' => 'Dev'})
         ->status_is(422)

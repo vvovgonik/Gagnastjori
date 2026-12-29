@@ -6,6 +6,7 @@ use utf8;
 
 use Test::More;
 use Test::Mojo;
+use Mojo::JSON;
 use Mojo::File qw(tempdir);
 
 local $ENV{'GAGNASTJORI_MASTER_KEY'} = 'k' x 32;
@@ -178,7 +179,8 @@ subtest 'ERD layouts' => sub {
         {'positions' => [{'schema' => 'public', 'name' => 'u', 'x' => 3, 'y' => 4}], 'details' => 1}, 'replaced, details shown by default';
     $layouts->save($alice, $other, 'db', 'schema:public', [{'schema' => 'public', 'name' => 'u', 'x' => 3, 'y' => 4, 'details' => \0}], 0);
     is_deeply $layouts->find($alice, $other, 'db', 'schema:public'),
-        {'positions' => [{'schema' => 'public', 'name' => 'u', 'x' => 3, 'y' => 4, 'details' => 0}], 'details' => 0}, 'details hidden';
+        {'positions' => [{'schema' => 'public', 'name' => 'u', 'x' => 3, 'y' => 4, 'details' => Mojo::JSON->false}], 'details' => 0},
+        'details hidden';
     is $layouts->find($alice, $other, 'other', 'schema:public'), undef, 'per database';
     is $layouts->find($bob,   $other, 'db',    'schema:public'), undef, 'per user';
     is $layouts->remove($alice, $other, 'db', 'schema:public'), 1, 'removed';
