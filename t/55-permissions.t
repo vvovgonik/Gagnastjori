@@ -204,7 +204,7 @@ subtest 'pg_terminate_backend needs monitor.terminate' => sub {
 
 subtest 'sample rows for the AI assistant' => sub {
     rules('ai.use');
-    $client->get_ok('/api/ai/settings')->status_is(200)->json_is('/sample_rows_allowed' => 0);
+    $client->get_ok('/api/ai/settings')->status_is(200)->json_is('/sample_rows_allowed' => Mojo::JSON->false);
     $client->put_ok('/api/ai/settings' => $headers, 'json' => {'sample_rows' => \1})
         ->status_is(403)
         ->json_is('/permission' => 'ai.sample_rows');
@@ -212,8 +212,8 @@ subtest 'sample rows for the AI assistant' => sub {
     rules(qw(ai.use ai.sample_rows));
     $client->put_ok('/api/ai/settings' => $headers, 'json' => {'sample_rows' => \1})
         ->status_is(200)
-        ->json_is('/sample_rows'         => 1)
-        ->json_is('/sample_rows_allowed' => 1);
+        ->json_is('/sample_rows'         => Mojo::JSON->true)
+        ->json_is('/sample_rows_allowed' => Mojo::JSON->true);
 };
 
 subtest 'EXPLAIN ANALYZE in the AI optimizer runs the statement' => sub {
@@ -254,7 +254,7 @@ subtest 'query parameters do not change the target' => sub {
 subtest 'everyone logged in' => sub {
     rules();
     $client->get_ok('/api/connections')->status_is(200);
-    $client->get_ok('/api/me')->status_is(200)->json_is('/is_admin' => 0)->json_is('/permissions' => []);
+    $client->get_ok('/api/me')->status_is(200)->json_is('/is_admin' => Mojo::JSON->false)->json_is('/permissions' => []);
     $client->put_ok('/api/me/theme' => $headers, 'json' => {'theme' => 'dark'})->status_is(200);
     $client->get_ok('/api/connections/999')->status_is(404);
 };
@@ -264,12 +264,12 @@ subtest 'permissions in /api/me' => sub {
     $client->get_ok('/api/me')
         ->status_is(200)
         ->json_is('/permissions' => [qw(tree.browse serverlog.view ai.use)], 'terminal is switched off in the configuration')
-        ->json_is('/terminal'    => 0)
-        ->json_is('/server_log'  => 1)
-        ->json_is('/ai'          => 1);
+        ->json_is('/terminal'    => Mojo::JSON->false)
+        ->json_is('/server_log'  => Mojo::JSON->true)
+        ->json_is('/ai'          => Mojo::JSON->true);
 
     my ($boss) = login('boss', 'boss-password-12');
-    $boss->get_ok('/api/me')->json_is('/is_admin' => 1)->json_has('/permissions/0');
+    $boss->get_ok('/api/me')->json_is('/is_admin' => Mojo::JSON->true)->json_has('/permissions/0');
     my @all = @{$boss->tx->res->json('/permissions')};
     ok !(grep { $_ eq 'terminal.use' } @all), 'administrators too are capped by the configuration';
     ok((grep { $_ eq 'app.admin' } @all), 'administrators have app.admin');

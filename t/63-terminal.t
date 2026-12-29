@@ -178,7 +178,7 @@ subtest 'environment and command' => sub {
 subtest 'switched off by default' => sub {
     my $test = app();
     my $csrf = login($test, 'alice');
-    $test->get_ok('/api/me')->json_is('/terminal' => 0);
+    $test->get_ok('/api/me')->json_is('/terminal' => Mojo::JSON->false);
     my $server = add_server($test->app, 'local');
     refused($test, "/api/connections/$server/db/postgres/terminal" => {'Origin' => origin($test)}, 404, 'no terminal route');
 };
@@ -206,7 +206,7 @@ $app->servers->assign($server, $terminal_group, $app->server_credentials->defaul
 my $path = "/api/connections/$server/db/sales/terminal";
 
 subtest 'handshake checks' => sub {
-    $test->get_ok('/api/me')->json_is('/terminal' => 1);
+    $test->get_ok('/api/me')->json_is('/terminal' => Mojo::JSON->true);
     refused($test, $path => {'Origin' => 'https://evil.example'}, 403, 'foreign origin');
     refused($test, $path, 403, 'no origin');
     refused($test, "/api/connections/$other/db/sales/terminal" => {'Origin' => origin($test)}, 404, 'server not assigned');
