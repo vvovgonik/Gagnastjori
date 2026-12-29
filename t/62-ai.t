@@ -7,6 +7,7 @@ use utf8;
 use Test::More;
 use Test::Mojo;
 use FindBin;
+use Mojo::JSON;
 use Mojo::IOLoop;
 use Mojo::Server::Daemon;
 use Mojolicious;
@@ -396,13 +397,13 @@ subtest 'names in SQL' => sub {
 };
 
 subtest 'settings' => sub {
-    $alice->get_ok('/api/me')->json_is('/ai' => 1, 'AI enabled for the frontend');
+    $alice->get_ok('/api/me')->json_is('/ai' => Mojo::JSON->true, 'AI enabled for the frontend');
     $alice->get_ok('/api/ai/settings')
         ->status_is(200)
         ->json_is('/provider'           => undef)
-        ->json_is('/has_api_key'        => 0)
-        ->json_is('/consent'            => 0)
-        ->json_is('/global_api_key'     => 0)
+        ->json_is('/has_api_key'        => Mojo::JSON->false)
+        ->json_is('/consent'            => Mojo::JSON->false)
+        ->json_is('/global_api_key'     => Mojo::JSON->false)
         ->json_is('/default_model'      => 'claude-opus-5-5')
         ->json_is('/providers/0/id'     => 'claude-api')
         ->json_is('/providers/1/id'     => 'claude-code')
@@ -416,11 +417,11 @@ subtest 'settings' => sub {
         },
         )
         ->status_is(200)
-        ->json_is('/has_api_key' => 1)
+        ->json_is('/has_api_key' => Mojo::JSON->true)
         ->json_is('/model'       => 'claude-sonnet-5-5')
         ->json_is('/effort'      => 'medium')
-        ->json_is('/sample_rows' => 1)
-        ->json_is('/consent'     => 1)
+        ->json_is('/sample_rows' => Mojo::JSON->true)
+        ->json_is('/consent'     => Mojo::JSON->true)
         ->json_like('/consent_at' => qr/\A\d{4}-/x)
         ->json_hasnt('/api_key');
     unlike $alice->tx->res->body, qr/sk-ant-secret-1/x, 'key never returned';
@@ -428,7 +429,7 @@ subtest 'settings' => sub {
     unlike $stored->{'api_key_encrypted'}, qr/secret/x, 'key stored encrypted';
     is $app->crypto->decrypt($stored->{'api_key_encrypted'}, "ai:$stored->{'user_id'}"), 'sk-ant-secret-1', 'bound to the user';
 
-    $bob->get_ok('/api/ai/settings')->json_is('/has_api_key' => 0, 'settings are per user');
+    $bob->get_ok('/api/ai/settings')->json_is('/has_api_key' => Mojo::JSON->false, 'settings are per user');
 
     for my $bad (
         [{'provider'    => 'gpt'}, 'provider'],    [{'model'   => 'a b'}, 'model'],   [{'effort'  => 'extreme'}, 'effort'],
@@ -442,13 +443,13 @@ subtest 'settings' => sub {
     $alice->put_ok('/api/ai/settings' => $alice_headers => 'json' => {'effort' => undef, 'model' => undef})
         ->status_is(200)
         ->json_is('/effort'      => undef)
-        ->json_is('/has_api_key' => 1, 'other fields unchanged');
+        ->json_is('/has_api_key' => Mojo::JSON->true, 'other fields unchanged');
 };
 
 subtest 'test request against the Claude API' => sub {
     $alice->post_ok('/api/ai/test' => $alice_headers => 'json' => {})
         ->status_is(200)
-        ->json_is('/ok' => 1)
+        ->json_is('/ok' => Mojo::JSON->true)
         ->json_like('/answer' => qr/SELECT 1/)
         ->json_is('/provider'                      => 'claude-api')
         ->json_is('/model'                         => 'claude-opus-5-5')
@@ -496,7 +497,7 @@ subtest 'test request against the Claude API' => sub {
     $bob->post_ok('/api/ai/test' => $bob_headers => 'json' => {})->status_is(422)->json_is('/error' => 'No API key for the Claude API');
     {
         local $ENV{'GAGNASTJORI_ANTHROPIC_API_KEY'} = 'sk-global';
-        $bob->get_ok('/api/ai/settings')->json_is('/global_api_key' => 1);
+        $bob->get_ok('/api/ai/settings')->json_is('/global_api_key' => Mojo::JSON->true);
         $bob->post_ok('/api/ai/test' => $bob_headers => 'json' => {})->status_is(200);
         is $mock{'headers'}{'x-api-key'}, 'sk-global', 'global key as fallback';
     }
@@ -604,7 +605,9 @@ subtest 'disabled' => sub {
     my $off =
         Test::Mojo->new('Gagnastjori', {'app_db' => ':temp:', 'argon2' => {'t_cost' => 1, 'm_cost' => '1M'}, 'ai' => {'enabled' => 0}});
     $off->app->users->add('carol', $off->app->passwords->hash('carol-password-1'), 'is_admin' => 1);
-    $off->post_ok('/api/login' => 'json' => {'username' => 'carol', 'password' => 'carol-password-1'})->status_is(200)->json_is('/ai' => 0);
+    $off->post_ok('/api/login' => 'json' => {'username' => 'carol', 'password' => 'carol-password-1'})
+        ->status_is(200)
+        ->json_is('/ai' => Mojo::JSON->false);
     $off->get_ok('/api/ai/settings')->status_is(404);
 };
 
