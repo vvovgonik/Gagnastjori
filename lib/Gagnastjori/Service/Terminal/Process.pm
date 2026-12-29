@@ -4,7 +4,6 @@ package Gagnastjori::Service::Terminal::Process;
 # SPDX-License-Identifier: AGPL-3.0-or-later
 use v5.40;
 use utf8;
-use feature 'signatures';
 
 use Mojo::Base 'Mojo::EventEmitter';
 use IO::Pty;

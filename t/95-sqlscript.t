@@ -3,7 +3,6 @@
 
 use v5.40;
 use utf8;
-use feature 'signatures';
 
 use Test::More;
 use Gagnastjori::Service::SQLScript qw(split_statements statement_at statement_number redact_passwords);

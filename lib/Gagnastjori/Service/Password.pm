@@ -4,7 +4,6 @@ package Gagnastjori::Service::Password;
 # SPDX-License-Identifier: AGPL-3.0-or-later
 use v5.40;
 use utf8;
-use feature 'signatures';
 
 use Mojo::Base -base;
 use Crypt::Argon2 qw(argon2id_pass argon2_verify argon2_needs_rehash);

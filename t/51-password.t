@@ -3,7 +3,6 @@
 
 use v5.40;
 use utf8;
-use feature 'signatures';
 
 use Test::More;
 use Gagnastjori::Service::Password;
