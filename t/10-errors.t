@@ -3,7 +3,6 @@
 
 use v5.40;
 use utf8;
-use feature 'signatures';
 
 use Test::More;
 use Test::Mojo;
@@ -12,7 +11,6 @@ use Gagnastjori::Plugin::Errors;
 # Minimal stand-in for a DBD::Pg database handle after a failed statement
 package FakeDbh { ## no critic (RequireFilenameMatchesPackage) - test double for DBD::Pg
     use v5.40;
-    use feature 'signatures';
     sub new            ($class, %fields) { return bless {%fields}, $class; }
     sub state          ($self)           { return $self->{'state'}; }       ## no critic (ProhibitBuiltinHomonyms) - DBI API
     sub pg_error_field ($self, $name)    { return $self->{$name}; }

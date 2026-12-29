@@ -3,7 +3,6 @@
 
 use v5.40;
 use utf8;
-use feature 'signatures';
 
 use Test::More;
 
@@ -73,7 +72,12 @@ subtest 'settings and privileges' => sub {
 subtest 'files and blocks' => sub {
     $test->get_ok("$log/files")->status_is(200)->json_has('/files');
     my $files = $test->tx->res->json('/files');
-    $test->get_ok("$log/files/..%2Fpostgresql.conf")->status_is(404, 'no paths (the route takes no slash)');
+    $test->get_ok("$log/files/sub%2Fpostgresql.conf")->status_is(404, 'no paths (the route takes no slash)');
+
+    # Newer Mojolicious releases refuse ".." path segments with 400 before the
+    # app sees the request, older ones leave it to the route (404)
+    $test->get_ok("$log/files/..%2Fpostgresql.conf");
+    like $test->tx->res->code, qr/\A40[04]\z/x, 'path traversal refused';
     $test->get_ok("$log/files/a%20b.log")->status_is(422, 'only plain file names');
     $test->get_ok("$log/files/no-such-file.log")->status_is(404);
     $test->get_ok("$log/files/x.log?offset=-1")->status_is(422, 'offset');

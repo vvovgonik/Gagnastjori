@@ -4,7 +4,6 @@ package Gagnastjori;
 # SPDX-License-Identifier: AGPL-3.0-or-later
 use v5.40;
 use utf8;
-use feature 'signatures';
 
 use Mojo::Base 'Mojolicious';
 use Crypt::Mac::HMAC qw(hmac_b64u);
@@ -33,7 +32,7 @@ use Gagnastjori::Service::Password;
 use Gagnastjori::Service::Terminal;
 use Gagnastjori::Sessions;
 
-our $VERSION = '1.1.0';
+our $VERSION = '1.1.1';
 
 my $MIN_MASTER_KEY_LENGTH = 32;
 

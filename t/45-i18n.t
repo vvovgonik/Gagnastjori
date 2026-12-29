@@ -3,7 +3,6 @@
 
 use v5.40;
 use utf8;
-use feature 'signatures';
 
 use Test::More;
 use Test::Mojo;
@@ -149,7 +148,11 @@ subtest 'catalog endpoint' => sub {
     $test->get_ok('/i18n/he.json')->status_is(200)->json_is('/dir'      => 'rtl');
     $test->get_ok('/i18n/en.json')->status_is(200)->json_is('/messages' => {});
     $test->get_ok('/i18n/xx.json')->status_is(404);
-    $test->get_ok('/i18n/..%2Fde.json')->status_is(404);
+
+    # Newer Mojolicious releases refuse ".." path segments with 400 before the
+    # app sees the request, older ones leave it to the route (404)
+    $test->get_ok('/i18n/..%2Fde.json');
+    like $test->tx->res->code, qr/\A40[04]\z/x, 'path traversal refused';
 };
 
 subtest 'user preference' => sub {
