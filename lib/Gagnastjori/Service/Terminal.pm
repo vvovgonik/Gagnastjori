@@ -94,6 +94,7 @@ sub open_terminal ($self, %args) {
     my $server   = $self->connmgr->resolve($user_id, $server_id);
     my $password = delete $server->{'password'};
     my $dbname   = $args{'dbname'} // $server->{'maintenance_db'};
+
     # validates host, port, ssl_mode and maintenance_db; psql gets the database
     # name through PGDATABASE, so it is not part of a DSN here
     $self->connmgr->dsn_for($server);

@@ -95,10 +95,11 @@ $app->servers->assign($server, $group, $app->server_credentials->default_of($ser
 $app->groups->add_member($group, $app->users->add('carol', $app->passwords->hash('carol-password-123')));
 $app->users->add('anna', $app->passwords->hash('anna-password-123'), 'is_admin' => 1);
 my %database = ('server_id' => $server, 'dbname' => $testdb);
-$app->groups->set_rule($group, $_,            'allow', {'server_id' => $server}) for qw(tree.browse monitor.view monitor.cancel monitor.terminate role.manage ddl.alter);
-$app->groups->set_rule($group, 'tree.browse', 'deny',  {'server_id' => $server, 'dbname' => $hiddendb});
-$app->groups->set_rule($group, 'tree.browse', 'deny',  {%database, 'schema' => 'hr'});
-$app->groups->set_rule($group, 'tree.browse', 'deny',  {%database, 'schema' => 'sales', 'object' => 'secret_*'});
+$app->groups->set_rule($group, $_, 'allow', {'server_id' => $server})
+    for qw(tree.browse monitor.view monitor.cancel monitor.terminate role.manage ddl.alter);
+$app->groups->set_rule($group, 'tree.browse', 'deny', {'server_id' => $server, 'dbname' => $hiddendb});
+$app->groups->set_rule($group, 'tree.browse', 'deny', {%database, 'schema' => 'hr'});
+$app->groups->set_rule($group, 'tree.browse', 'deny', {%database, 'schema' => 'sales', 'object' => 'secret_*'});
 
 sub client ($name) {
     my $client = Test::Mojo->new($app);

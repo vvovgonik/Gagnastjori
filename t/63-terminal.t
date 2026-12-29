@@ -311,7 +311,7 @@ subtest 'limits and endings' => sub {
     $process = open_direct();
     is $app->terminals->sweep_access, 0, 'both sessions open';
     $app->sqlite->db->delete('login_sessions', {'session_id' => 'session-a'});
-    is $app->terminals->sweep_access, 1,        'one ended';
+    is $app->terminals->sweep_access,   1,        'one ended';
     is wait_exit($process)->{'reason'}, 'logout', 'its terminal ends';
     ok $kept->is_running, 'the other goes on';
     $app->terminals->close_user($alice);
@@ -333,7 +333,7 @@ subtest 'limits and endings' => sub {
 # Rights taken away by another process (command line) reach a running terminal
 # with the sweeper (#11)
 subtest 'rights taken away' => sub {
-    $app->sqlite->db->insert('login_sessions', {'session_id' => 'session-c', 'user_id' => $bob,   'created_at' => time, 'seen_at' => time});
+    $app->sqlite->db->insert('login_sessions', {'session_id' => 'session-c', 'user_id' => $bob, 'created_at' => time, 'seen_at' => time});
     my $default  = $app->server_credentials->default_of($server)->{'id'};
     my $readonly = $app->server_credentials->add($server, {'name' => 'readonly', 'username' => 'reader'});
     my $assign   = sub ($credential) { $app->servers->assign($server, $terminal_group, $credential); };
@@ -349,10 +349,9 @@ subtest 'rights taken away' => sub {
         'left the group' => [
             sub { $app->groups->remove_member($terminal_group, $alice); }, sub { $app->groups->add_member($terminal_group, $alice); },
         ],
-        'server not assigned any more' =>
-            [sub { $app->servers->unassign($server, $terminal_group); }, sub { $assign->($default); }],
-        'other login assigned' => [sub { $assign->($readonly); }, sub { $assign->($default); }],
-        'other host'           => [
+        'server not assigned any more' => [sub { $app->servers->unassign($server, $terminal_group); }, sub { $assign->($default); }],
+        'other login assigned'         => [sub { $assign->($readonly); },                              sub { $assign->($default); }],
+        'other host'                   => [
             sub { $app->servers->update($server, {'host' => 'other.example.org'}); },
             sub { $app->servers->update($server, {'host' => 'db.example.org'}); },
         ],
@@ -385,7 +384,7 @@ subtest 'rights taken away' => sub {
 
     ok $admin->is_running, 'terminals of others go on';
     $app->users->set_admin($bob, 0);
-    is $app->terminals->sweep_access, 1, 'no administrator any more';
+    is $app->terminals->sweep_access, 1,                'no administrator any more';
     is wait_exit($admin)->{'reason'}, 'server_changed', 'reason';
     $app->users->set_admin($bob, 1);
 };
@@ -408,12 +407,12 @@ subtest 'group command ends a running terminal' => sub {
         ->send_ok({'text' => encode_json({'type' => 'start', 'cols' => 80, 'rows' => 24, 'csrf_token' => $token})});
     is next_control($web)->{'type'}, 'started', 'started';
 
-    my $cli     = app({}, $app_db);                                        # another process
+    my $cli     = app({}, $app_db);                                    # another process
     my $command = Gagnastjori::Command::group->new('app' => $cli->app);
     open(my $output, '>', \my $text) or die "Cannot capture output: $!\n";
-    my $stdout = select $output;    ## no critic (ProhibitOneArgSelect) - the command prints to the selected handle
+    my $stdout = select $output;                                       ## no critic (ProhibitOneArgSelect) - the command prints to the selected handle
     $command->run('leave', 'Terminal', 'carol');
-    select $stdout;                 ## no critic (ProhibitOneArgSelect)
+    select $stdout;                                                    ## no critic (ProhibitOneArgSelect)
     close $output;
 
     my $exit = next_control($web);

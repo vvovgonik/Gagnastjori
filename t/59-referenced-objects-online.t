@@ -55,8 +55,8 @@ my $app = Test::Mojo->new(
     },
 )->app;
 my $server = $app->add_server(
-    {'name'     => 'local', 'host' => $url->host || 'localhost', 'port' => $url->port || 5432, 'maintenance_db' => $testdb},
-    {'username' => $role, 'password' => 'pw'},
+    {'name'     => 'local', 'host'     => $url->host || 'localhost', 'port' => $url->port || 5432, 'maintenance_db' => $testdb},
+    {'username' => $role,   'password' => 'pw'},
 );
 
 # carol: works in schema sales, but does not see schema hr and sales.secret_*,
@@ -67,11 +67,11 @@ $app->groups->add_member($group, $app->users->add('carol', $app->passwords->hash
 my %sales = ('server_id' => $server, 'dbname' => $testdb, 'schema' => 'sales');
 my @ddl   = qw(ddl.create ddl.alter ddl.drop ddl.action);
 $app->groups->set_rule($group, 'tree.browse', 'allow', {'server_id' => $server});
-$app->groups->set_rule($group, 'tree.browse', 'deny', {%sales, 'schema' => 'hr'});
-$app->groups->set_rule($group, 'tree.browse', 'deny', {%sales, 'object' => 'secret_*'});
-$app->groups->set_rule($group, $_, 'allow', \%sales) for 'data.read', @ddl;
-$app->groups->set_rule($group, $_, 'deny', {%sales, 'object' => 'kept'}) for @ddl;
-$app->groups->set_rule($group, 'data.read', 'deny', {%sales, 'object' => 'price'});
+$app->groups->set_rule($group, 'tree.browse', 'deny',  {%sales, 'schema' => 'hr'});
+$app->groups->set_rule($group, 'tree.browse', 'deny',  {%sales, 'object' => 'secret_*'});
+$app->groups->set_rule($group, $_,            'allow', \%sales) for 'data.read', @ddl;
+$app->groups->set_rule($group, $_,            'deny',  {%sales, 'object' => 'kept'}) for @ddl;
+$app->groups->set_rule($group, 'data.read',   'deny',  {%sales, 'object' => 'price'});
 
 my $carol = Test::Mojo->new($app);
 $carol->post_ok('/api/login' => 'json' => {'username' => 'carol', 'password' => 'carol-password-123'})->status_is(200);
@@ -86,7 +86,7 @@ subtest 'copy of a table with its foreign keys' => sub {
     my $copy = sub ($name, $options = {}, %more) {
         my %target = ('schema' => 'sales', 'name' => $name);
         return $carol->post_ok("$ddl/table/action/copy" => \%headers => 'json' =>
-                {'target' => \%target, 'options' => {'name' => "${name}_copy", 'foreign_keys' => \1, %{$options}}, %more});
+                {'target' => \%target, 'options' => {'name' => "${name}_copy", 'foreign_keys' => \1, %{$options}}, %more},);
     };
     for my $preview ({}, {'preview' => \1}) {
         $copy->('to_hidden', {}, %{$preview})
@@ -107,17 +107,17 @@ subtest 'copy of a table with its foreign keys' => sub {
 
 subtest 'an index counts as part of its table' => sub {
     my %calls = (
-        'properties'   => sub ($name) { $carol->get_ok("$ddl/index?schema=sales&name=$name"); },
-        'drop'         => sub ($name, %more) {
+        'properties' => sub ($name) { $carol->get_ok("$ddl/index?schema=sales&name=$name"); },
+        'drop'       => sub ($name, %more) {
             $carol->delete_ok("$ddl/index" => \%headers => 'json' => {'target' => {'schema' => 'sales', 'name' => $name}, %more});
         },
         'alter' => sub ($name, %more) {
             $carol->patch_ok("$ddl/index" => \%headers => 'json' =>
-                    {'target' => {'schema' => 'sales', 'name' => $name}, 'changes' => {'comment' => 'x'}, %more});
+                    {'target' => {'schema' => 'sales', 'name' => $name}, 'changes' => {'comment' => 'x'}, %more},);
         },
         'reindex' => sub ($name, %more) {
             $carol->post_ok("$ddl/index/action/reindex" => \%headers => 'json' =>
-                    {'target' => {'schema' => 'sales', 'name' => $name}, 'options' => {}, %more});
+                    {'target' => {'schema' => 'sales', 'name' => $name}, 'options' => {}, %more},);
         },
     );
     for my $call (sort keys %calls) {
@@ -142,18 +142,23 @@ subtest 'a default is only an expression' => sub {
         $carol->post_ok("$ddl/column" => \%headers => 'json' => {'values' => {%column, 'default' => $default}})
             ->status_is(422)
             ->json_is('/sqlstate' => '42601', "new column: $default");
-        $carol->post_ok("$ddl/table" => \%headers => 'json' =>
-                {'values' => {'schema' => 'sales', 'name' => 'with_default', 'columns' => [{'name' => 'c', 'type' => 'integer', 'default' => $default}]}})
-            ->status_is(422)
-            ->json_is('/sqlstate' => '42601', "new table: $default");
+        $carol->post_ok(
+            "$ddl/table" => \%headers => 'json' => {
+                'values' => {
+                    'schema'  => 'sales', 'name' => 'with_default',
+                    'columns' => [{'name' => 'c', 'type' => 'integer', 'default' => $default}],
+                },
+            },
+        )->status_is(422)->json_is('/sqlstate' => '42601', "new table: $default");
     }
     $carol->post_ok("$ddl/domain" => \%headers => 'json' =>
-            {'values' => {'schema' => 'sales', 'name' => 'with_default', 'type' => 'integer', 'default' => '1 NOT NULL'}})
+            {'values' => {'schema' => 'sales', 'name' => 'with_default', 'type' => 'integer', 'default' => '1 NOT NULL'}},)
         ->status_is(422)
         ->json_is('/sqlstate' => '42601', 'new domain');
     is value_of(q{SELECT count(*) FROM pg_constraint WHERE confrelid = 'hr.secret'::regclass}), 1, 'no foreign key added';
 
-    $carol->post_ok("$ddl/column" => \%headers => 'json' => {'values' => {%column, 'default' => '1 + 2', 'not_null' => \1}})->status_is(200);
+    $carol->post_ok("$ddl/column" => \%headers => 'json' => {'values' => {%column, 'default' => '1 + 2', 'not_null' => \1}})
+        ->status_is(200);
     is value_of('SELECT c FROM sales.orders'), 3, 'expression with an operator';
 };
 

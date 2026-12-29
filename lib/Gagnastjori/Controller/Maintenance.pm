@@ -282,19 +282,21 @@ sub _execute_p ($self, $database, $sql, $run_id, $answer, $after = undef) {
         return $extra->then(sub ($read) {
             $fields = $read;
             return $self->visible_notices_p(\@notices, $database, 'known' => [$sql]);
-        })->then(sub ($shown, $hidden) {
-            return $self->render(
-                'json' => {
-                    %{$answer},
-                    %{$fields},
-                    $hidden ? ('hidden' => {'notices' => $hidden}) : (),
-                    'executed'          => \1,
-                    'duration_ms'       => $duration_ms,
-                    'notices'           => $shown,
-                    'notices_collected' => $collected,
-                },
-            );
-        });
+        })->then(
+            sub ($shown, $hidden) {
+                return $self->render(
+                    'json' => {
+                        %{$answer},
+                        %{$fields},
+                        $hidden ? ('hidden' => {'notices' => $hidden}) : (),
+                        'executed'          => \1,
+                        'duration_ms'       => $duration_ms,
+                        'notices'           => $shown,
+                        'notices_collected' => $collected,
+                    },
+                );
+            },
+        );
     })->catch(sub ($err) {
         $stop->();
         my $duration_ms = _ms($started);
@@ -302,16 +304,18 @@ sub _execute_p ($self, $database, $sql, $run_id, $answer, $after = undef) {
         return $self->visible_error_p($err, $database, 'known' => [$sql])->then(sub ($visible) {
             $info = $visible;
             return $self->visible_notices_p(\@notices, $database, 'known' => [$sql]);
-        })->then(sub ($shown, $hidden) {
-            $info->{'hidden'}{'notices'} = $hidden if $hidden;
-            $self->_remember($sql, $duration_ms, $info->{'error'});
-            my $status = delete $info->{'status'};
-            my $error  = delete $info->{'error'};
-            return $self->reply->json_error(
-                $status, $error, %{$info}, 'sql' => [$sql], 'notices' => $shown,
-                'notices_collected' => $collected,
-            );
-        });
+        })->then(
+            sub ($shown, $hidden) {
+                $info->{'hidden'}{'notices'} = $hidden if $hidden;
+                $self->_remember($sql, $duration_ms, $info->{'error'});
+                my $status = delete $info->{'status'};
+                my $error  = delete $info->{'error'};
+                return $self->reply->json_error(
+                    $status, $error, %{$info}, 'sql' => [$sql], 'notices' => $shown,
+                    'notices_collected' => $collected,
+                );
+            },
+        );
     })->finally(sub {
         $self->connmgr->unregister_run($self->session_id, $self->param('conn_id'), $run_id) if defined $run_id;
     });

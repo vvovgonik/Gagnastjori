@@ -164,7 +164,7 @@ subtest 'a copied cookie is worthless after logout' => sub {
 
     $client->post_ok('/api/logout' => {'X-CSRF-Token' => $token})->status_is(204);
     @logouts = ();
-    $late->get_ok('/')->status_is(200);    # renews the cookie, not the session
+    $late->get_ok('/')->status_is(200); # renews the cookie, not the session
     $late->get_ok('/api/me')->status_is(401, 'copy ended')->json_is('/error' => 'Authentication required');
     is scalar @logouts, 1, 'connections of the ended session released';
     $copy->post_ok('/api/test/protected' => {'X-CSRF-Token' => $token})->status_is(401, 'also with the CSRF token');
@@ -195,19 +195,19 @@ subtest 'list of sessions' => sub {
     my ($now, $max) = (time, $sessions->expiration);
     is $max, 8 * 3600, 'configured session_expiration';
     ok $sessions->start('s1', $user, $now), 'started';
-    ok $sessions->is_open('s1', $bob, $now), 'open';
-    ok !$sessions->is_open('s1', $alice, $now), 'not for another user';
-    ok !$sessions->is_open('s2', $bob,   $now), 'unknown';
-    ok !$sessions->is_open(undef, $bob, $now),  'without id';
-    ok $sessions->is_open('s1', $bob, $now + $max - 60),     'used again';
-    ok $sessions->is_open('s1', $bob, $now + 2 * $max - 90), 'as long as it is used';
-    ok !$sessions->is_open('s1', $bob, $now + 4 * $max),     'expired';
+    ok $sessions->is_open('s1',   $bob,   $now),                 'open';
+    ok !$sessions->is_open('s1',  $alice, $now),                 'not for another user';
+    ok !$sessions->is_open('s2',  $bob,   $now),                 'unknown';
+    ok !$sessions->is_open(undef, $bob,   $now),                 'without id';
+    ok $sessions->is_open('s1',   $bob,   $now + $max - 60),     'used again';
+    ok $sessions->is_open('s1',   $bob,   $now + 2 * $max - 90), 'as long as it is used';
+    ok !$sessions->is_open('s1',  $bob,   $now + 4 * $max),      'expired';
 
     $sessions->start('s3', $user, $now + 4 * $max);
     is $app->sqlite->db->query(q{SELECT count(*) FROM login_sessions WHERE session_id = 's1'})->array->[0], 0, 'expired ones removed';
     $app->sqlite->db->delete('login_sessions', {'session_id' => 's3'});
     ok !$sessions->start('s4', {%{$user}, 'password_hash' => 'old'}, $now), 'password changed during the login';
-    ok !$sessions->is_open('s4', $bob, $now), 'not started';
+    ok !$sessions->is_open('s4', $bob, $now),                               'not started';
 };
 
 subtest 'brute-force throttling' => sub {
@@ -243,7 +243,7 @@ subtest 'throttle per client address, shared and bounded' => sub {
     $failures->add('dana', '192.0.2.50', $now);
     ok $failures->retry_after('dana', '198.51.100.1', $now) > 0, 'one account from many addresses: blocked';
     is $failures->retry_after('dana', '198.51.100.1', $now, 1), 0, 'but not in a browser that has logged in before';
-    is $failures->retry_after('erin', '198.51.100.1', $now),    0, 'other account not affected';
+    is $failures->retry_after('erin', '198.51.100.1', $now), 0, 'other account not affected';
     $failures->clear;
 
     # An IPv6 client has a whole /64
@@ -295,8 +295,9 @@ sub parallel ($client, @logins) {
     my @codes;
     Mojo::Promise->all(
         map {
-            $agent->post_p('/api/login' => 'json' => {'username' => $_->[0], 'password' => $_->[1]})
-                ->then(sub ($transaction) { push @codes, $transaction->res->code; })
+            $agent->post_p('/api/login' => 'json' => {'username' => $_->[0], 'password' => $_->[1]})->then(sub ($transaction) {
+                push @codes, $transaction->res->code;
+            })
         } @logins,
     )->wait;
     return [sort @codes];
@@ -310,8 +311,9 @@ subtest 'logins at the same time' => sub {
     my @order;
     my $agent = $slow->ua;
     Mojo::Promise->all(
-        $agent->post_p('/api/login' => 'json' => {'username' => 'gina', 'password' => 'gina-password-12'})
-            ->then(sub ($transaction) { push @order, 'login ' . $transaction->res->code; }),
+        $agent->post_p('/api/login' => 'json' => {'username' => 'gina', 'password' => 'gina-password-12'})->then(sub ($transaction) {
+            push @order, 'login ' . $transaction->res->code;
+        }),
         Mojo::Promise->timer(0.02)->then(sub { return $agent->get_p('/api/health'); })->then(sub { push @order, 'health'; }),
     )->wait;
     is_deeply \@order, ['health', 'login 200'], 'others are served while a password is checked';
