@@ -7,7 +7,7 @@ use utf8;
 use Test::More;
 use Test::Mojo;
 use DBI;
-use DBD::Pg; # loaded first: the login stub below must not be replaced by the XS load
+use DBD::Pg; ## no critic (ProhibitUnusedImport) - loaded first: the login stub below must not be replaced by the XS load
 use Mojo::Util qw(steady_time);
 use Gagnastjori::Service::ConnMgr;
 
@@ -80,13 +80,13 @@ subtest 'DSN' => sub {
 subtest 'DBD::Pg passes the DSN to libpq unchanged' => sub {
     my $connection = $connmgr->connection($alice, $srv);
     my $seen;
-    no warnings 'redefine';
-    local *DBD::Pg::db::_login = sub { $seen = $_[1]; return 0; };
-    for my $dbname ('shop', 'my shop', "it's", 'a;b', 'db_x', 'dbname_y', 'x db', 'gs Neu "1"', q{x" host='evil'}) {
+    no warnings 'redefine';                                        ## no critic (ProhibitNoWarnings) - replaced for the test only
+    local *DBD::Pg::db::_login = sub { $seen = $_[1]; return 0; }; ## no critic (ProtectPrivateVars, RequireExplicitInclusion)
+    for my $dbname ('shop', 'my shop', q{it's}, 'a;b', 'db_x', 'dbname_y', 'x db', 'gs Neu "1"', q{x" host='evil'}) {
         my $dsn = $connmgr->dsn_for($connection, $dbname);
         undef $seen;
         DBI->connect($dsn, 'user', 'pw', {'RaiseError' => 0, 'PrintError' => 0});
-        is $seen, $dsn =~ s{\Adbi:Pg:}{}r, "database $dbname";
+        is $seen, $dsn =~ s{\Adbi:Pg:}{}rx, "database $dbname";
     }
 };
 
