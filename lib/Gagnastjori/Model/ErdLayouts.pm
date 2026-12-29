@@ -4,7 +4,6 @@ package Gagnastjori::Model::ErdLayouts;
 # SPDX-License-Identifier: AGPL-3.0-or-later
 use v5.40;
 use utf8;
-use feature 'signatures';
 
 use Mojo::Base -base;
 use Mojo::JSON qw(decode_json encode_json);

@@ -4,7 +4,6 @@ package Gagnastjori::Model::LoginFailures;
 # SPDX-License-Identifier: AGPL-3.0-or-later
 use v5.40;
 use utf8;
-use feature 'signatures';
 
 use Mojo::Base -base;
 use Socket qw(AF_INET6 inet_ntoa inet_ntop inet_pton);

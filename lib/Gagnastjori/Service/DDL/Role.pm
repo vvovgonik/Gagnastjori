@@ -4,7 +4,6 @@ package Gagnastjori::Service::DDL::Role;
 # SPDX-License-Identifier: AGPL-3.0-or-later
 use v5.40;
 use utf8;
-use feature 'signatures';
 
 use Crypt::Digest::SHA256 qw(sha256);
 use Crypt::KeyDerivation  qw(pbkdf2);
