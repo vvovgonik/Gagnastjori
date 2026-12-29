@@ -1,8 +1,8 @@
 # Maintainer: Ordoban <dirk dot langer at vvovgonik dot de>
 
 pkgname=gagnastjori
-pkgver=1.1.1
-pkgrel=2
+pkgver=1.1.2
+pkgrel=1
 pkgdesc='Web-based PostgreSQL administration, built with Perl and Mojolicious'
 arch=(any)
 url='https://github.com/vvovgonik/Gagnastjori'
